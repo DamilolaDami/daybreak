@@ -9,3 +9,6 @@ service-account*.json
 .DS_Store
 *.sqlite*
 .claude/settings.local.json
+apps/desktop/.signing.env
+*.p12
+*.pfx

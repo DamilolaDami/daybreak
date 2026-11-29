@@ -18,6 +18,32 @@ export async function call<C extends Channel>(channel: C, input: Input<C>): Prom
 export const useAppInfo = () =>
   useQuery({ queryKey: ['app.info'], queryFn: () => call('app.info', {}) });
 
+export const useUpdateStatus = () =>
+  useQuery({
+    queryKey: ['updates.check'],
+    queryFn: () => call('updates.check', {}),
+    staleTime: 6 * 60 * 60_000,
+    refetchInterval: (query) =>
+      query.state.data?.state === 'downloading' ? 1000 : 6 * 60 * 60_000,
+    retry: false,
+  });
+export function useCheckUpdates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => call('updates.check', { force: true }),
+    onSuccess: (status) => qc.setQueryData(['updates.check'], status),
+  });
+}
+export function useDownloadUpdate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => call('updates.download', {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['updates.check'] }),
+  });
+}
+export const useInstallUpdate = () =>
+  useMutation({ mutationFn: () => call('updates.install', {}) });
+
 export const useApps = () =>
   useQuery({ queryKey: ['apps.list'], queryFn: () => call('apps.list', {}) });
 

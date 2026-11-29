@@ -1,3 +1,4 @@
+import { useReleases } from '../releases/release-store';
 import { useAppRemoval } from '../apps/remove-app-store';
 import type { App, PlanSummary, Background } from '@daybreak/contracts';
 import type { AppTab, SettingsSection, Theme } from '../../lib/ui-store';
@@ -16,6 +17,11 @@ export interface Command {
 
 export interface CommandDeps {
   apps: App[];
+  checkUpdates?(): void;
+  downloadUpdate?(): void;
+  installUpdate?(): void;
+  updateReady?: boolean;
+  updateVersion?: string | null;
   plans: PlanSummary[];
   chatActions?: { id: string; label: string; hint: string; run(): void }[];
   go(view: 'brief' | 'reviews' | 'crashes' | 'aso'): void;
@@ -71,6 +77,40 @@ export function buildCommands(d: CommandDeps): Command[] {
   const waiting = d.plans.filter((p) => ['draft', 'partial', 'failed'].includes(p.status));
   const appName = (id: string) => d.apps.find((a) => a.id === id)?.name;
   return [
+    {
+      id: 'updates:check',
+      group: 'Actions',
+      label: 'Check for Daybreak updates',
+      keywords: 'version new release download',
+      run: () => {
+        d.openSettings('about');
+        d.checkUpdates?.();
+      },
+    },
+    ...(d.updateVersion
+      ? [
+          {
+            id: 'updates:download',
+            group: 'Actions' as const,
+            label: d.updateReady
+              ? `Restart to update Daybreak ${d.updateVersion}`
+              : `Download Daybreak ${d.updateVersion}`,
+            keywords: 'new version update installer',
+            run: () => {
+              d.openSettings('about');
+              if (d.updateReady) d.installUpdate?.();
+              else d.downloadUpdate?.();
+            },
+          },
+        ]
+      : []),
+    {
+      id: 'releases:open',
+      group: 'Go to',
+      label: 'What’s new in Daybreak',
+      keywords: 'releases release notes changelog updates version',
+      run: () => useReleases.getState().show(),
+    },
     ...d.apps.map<Command>((app) => ({
       id: `remove-app:${app.id}`,
       group: 'Apps',

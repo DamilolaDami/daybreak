@@ -1,7 +1,11 @@
+import { makeUpdateChecker } from '../services/updates';
+import { makeNativeUpdater } from '../services/native-updater';
+import { buildUpdateHandlers } from './updates';
 import { buildAppRemovalHandlers } from './apps';
 import { buildClipboardHandlers } from './clipboard';
 import { buildReleaseImpactHandlers } from './release-impact';
 import { app, nativeTheme, clipboard } from 'electron';
+import { contract } from '@daybreak/contracts';
 import type { App, ParsedInput, SettingsView } from '@daybreak/contracts';
 import type { AppEvent } from '@daybreak/contracts';
 import type { InternalChannel, WorkerChannel } from '../../shared/worker-protocol';
@@ -51,6 +55,20 @@ export function buildHandlers(deps: {
   /** The menu bar popover asks main to show the main window, or to close it. */
   menuBar?: { openMain(input: ParsedInput<'menubar.openMain'>): void; hide(): void };
 }): Handlers {
+  const updater = makeUpdateChecker({
+    version: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    installer: makeNativeUpdater(),
+    canRestart: async () => {
+      if (deps.interactions.currentTurn()) return false;
+      const plans = contract['plans.list'].output.parse(await deps.worker.call('plans.list', {}));
+      return (
+        !deps.interactions.currentTurn() &&
+        !plans.some((plan) => ['approved', 'running'].includes(plan.status))
+      );
+    },
+  });
   const { credentialDb } = deps;
   const listApps = () => deps.worker.call('apps.list', {}) as Promise<App[]>;
   const forward =
@@ -60,6 +78,7 @@ export function buildHandlers(deps: {
 
   return {
     ...buildClipboardHandlers(clipboard),
+    ...buildUpdateHandlers(updater),
     'app.info': async () => ({
       version: app.getVersion(),
       platform: process.platform,

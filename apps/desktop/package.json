@@ -1,6 +1,6 @@
 {
   "name": "@daybreak/desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
@@ -11,7 +11,8 @@
     "start": "node scripts/brand-dev-electron.mjs && electron-vite preview",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
     "test": "vitest run --passWithNoTests",
-    "rebuild:native": "electron-rebuild -f -o better-sqlite3"
+    "rebuild:native": "electron-rebuild -f -o better-sqlite3",
+    "release:mac": "bash ../../scripts/release-macos.sh"
   },
   "dependencies": {
     "@daybreak/agent": "workspace:*",
@@ -26,6 +27,7 @@
     "@daybreak/secrets": "workspace:*",
     "@daybreak/ui": "workspace:*",
     "better-sqlite3": "13.2.0",
+    "electron-updater": "6.8.12",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
     "zod": "4.6.7"
@@ -42,6 +44,7 @@
     "@vitejs/plugin-react": "6.3.0",
     "axe-core": "4.14.1",
     "electron": "45.5.0",
+    "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "jsdom": "31.0.1",
     "react": "19.3.1",
@@ -49,5 +52,9 @@
     "tailwindcss": "4.3.5",
     "vite": "8.4.0",
     "zustand": "5.1.0"
+  },
+  "productName": "Daybreak",
+  "author": {
+    "name": "Daybreak"
   }
 }

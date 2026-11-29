@@ -1,3 +1,5 @@
+import { UpdateCard } from '../features/releases/UpdateCard';
+import { ReleaseCard } from '../features/releases/ReleaseCard';
 import type { App } from '@daybreak/contracts';
 import { Button, IconButton, SidebarItem, cn } from '@daybreak/ui';
 import { AppIcon } from '../features/app/AppPage';
@@ -122,6 +124,8 @@ export function Sidebar({ translucent }: { translucent: boolean }) {
       </section>
 
       <footer className="shrink-0 border-t border-fg/[0.07] px-3 pt-2 pb-3">
+        <UpdateCard />
+        <ReleaseCard />
         <StatusCard />
         <div className="flex items-center gap-1">
           <div className="min-w-0 flex-1">

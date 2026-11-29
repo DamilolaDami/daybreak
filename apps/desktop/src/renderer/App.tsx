@@ -1,3 +1,4 @@
+import { ReleaseSheet } from './features/releases/ReleaseSheet';
 import { RemoveAppDialog } from './features/apps/RemoveAppDialog';
 import { AppStoreLink } from './features/app/AppStoreLink';
 import { useEffect } from 'react';
@@ -156,6 +157,7 @@ export function App() {
         />
       </div>
 
+      <ReleaseSheet />
       <RemoveAppDialog />
       <AddAppWizard />
       <CommandPalette />
