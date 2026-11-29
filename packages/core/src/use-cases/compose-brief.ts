@@ -7,6 +7,7 @@ import type {
   Review,
   SalesDay,
   StoreRejection,
+  AsoAlert,
 } from '@daybreak/contracts';
 
 export interface BriefInput {
@@ -27,6 +28,8 @@ export interface BriefInput {
     median7d: number;
     release: string | null;
   }[];
+  /** Search terms that fell, or conversion that dropped (see asoAlerts). */
+  asoAlerts?: AsoAlert[];
   /** App Store versions Apple rejected that are still waiting on the user. */
   rejections?: StoreRejection[];
   /** Apps that can't sync sales yet, and why. */
@@ -180,6 +183,20 @@ export function composeBrief(input: BriefInput, rules: BriefRules, now: number):
         target: { type: 'app', appId: a.id, tab: 'sales' },
         score: 50,
       });
+  }
+  for (const a of input.asoAlerts ?? []) {
+    if (!live.has(a.appId)) continue;
+    tasks.push({
+      id: `aso:${a.appId}:${a.kind}`,
+      kind: 'aso',
+      title: a.title,
+      why: a.why,
+      action: 'See search',
+      appId: a.appId,
+      target: { type: 'app', appId: a.appId, tab: 'aso' },
+      // Below crashes and unhappy reviews, above a plain downloads dip.
+      score: 45 + Math.min(20, Math.round(a.severity / 4)),
+    });
   }
   for (const s of input.setup) {
     if (s.appId && !live.has(s.appId)) continue;

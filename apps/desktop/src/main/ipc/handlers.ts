@@ -18,6 +18,7 @@ import {
   type StoreSetupDeps,
 } from '../services/store-setup';
 import type { AgentInteractions } from '../services/agent-interactions';
+import { asoInsights } from '../services/aso-insights';
 import {
   draftScreenshotPlan,
   screenshotsFor,
@@ -104,6 +105,12 @@ export function buildHandlers(deps: {
       return draftScreenshotPlan(deps.storeSetup, deps.staging, input);
     },
     'aso.funnel': forward('aso.funnel'),
+    'aso.overview': forward('aso.overview'),
+    'aso.insights': ({ appId }) =>
+      asoInsights(
+        { ...deps.storeSetup, worker: (channel, input) => deps.worker.call(channel, input) },
+        appId,
+      ),
     'aso.keywords': forward('aso.keywords'),
     'aso.setKeywords': forward('aso.setKeywords'),
     'aso.sync': forward('aso.sync'),

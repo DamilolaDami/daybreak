@@ -9,6 +9,7 @@ import {
   type PlanSummary,
   type Review,
   type StoreRejection,
+  type AsoAlert,
 } from '@daybreak/contracts';
 import { composeBrief, dayRange, salesSeries, type StoredCredential } from '@daybreak/core';
 import type { SalesRepo, SettingsRepo } from '@daybreak/db';
@@ -31,6 +32,8 @@ interface Deps {
   crashes?: { unresolved(appIds: string[]): CrashIssue[] };
   /** App Store versions sitting in a rejected state (from the status watcher). */
   rejections?: () => StoreRejection[];
+  /** Search terms that fell or conversion that dropped (Search & ASO). */
+  asoAlerts?: () => AsoAlert[];
   emit(e: AppEvent): void;
   now?: () => number;
 }
@@ -84,6 +87,7 @@ export function writeBrief(deps: Deps): DailyBrief {
         (c) => c.signal !== 'steady',
       ),
       rejections: deps.rejections?.() ?? [],
+      asoAlerts: deps.asoAlerts?.() ?? [],
       setup: needsVendor
         ? [
             {

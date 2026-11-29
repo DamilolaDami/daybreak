@@ -114,6 +114,29 @@ describe('daily brief', () => {
     expect(b.top[0]?.target).toEqual({ type: 'app', appId: B, tab: 'builds' });
   });
 
+  it('turns a search alert into a task that opens the Search & ASO tab', () => {
+    const b = composeBrief(
+      base({
+        asoAlerts: [
+          {
+            appId: A,
+            kind: 'rank_drop',
+            title: '“meal planner” dropped 8 places for EatWise',
+            why: 'Now #18.',
+            severity: 8,
+          },
+        ],
+      }),
+      rules,
+      NOW,
+    );
+    expect(b.top[0]).toMatchObject({
+      kind: 'aso',
+      target: { type: 'app', appId: A, tab: 'aso' },
+      score: 47,
+    });
+  });
+
   it('leaves out a rejection for a muted app', () => {
     const b = composeBrief(
       base({

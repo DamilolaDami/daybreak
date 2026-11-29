@@ -58,6 +58,7 @@ export const workerChannels = [
   'aso.keywords',
   'aso.setKeywords',
   'aso.sync',
+  'aso.overview',
 ] as const;
 
 /**
@@ -74,6 +75,7 @@ export const internalWorkerChannels = [
   'crashes.get',
   'store.recordStatus',
   'store.markDrafted',
+  'aso.ideas',
 ] as const;
 export type InternalChannel = (typeof internalWorkerChannels)[number];
 

@@ -4,7 +4,7 @@ import { Group, Kbd, Page, Row, Select, Switch } from './parts';
 
 const SHORTCUTS: [string, string][] = [
   ['Search and run any action', '⌘K'],
-  ['Today, Reviews, Crashes', '⌘1 – ⌘3'],
+  ['Today, Reviews, Crashes, Search & ASO', '⌘1 – ⌘4'],
   ['Add an app', '⌘N'],
   ['Fetch new reviews', '⌘R'],
   ['Show or hide the agent', '⌘J'],

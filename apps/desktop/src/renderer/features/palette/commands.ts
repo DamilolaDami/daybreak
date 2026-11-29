@@ -17,7 +17,7 @@ export interface CommandDeps {
   apps: App[];
   plans: PlanSummary[];
   chatActions?: { id: string; label: string; hint: string; run(): void }[];
-  go(view: 'brief' | 'reviews' | 'crashes'): void;
+  go(view: 'brief' | 'reviews' | 'crashes' | 'aso'): void;
   openApp(id: string, tab?: AppTab): void;
   openPlan(id: string): void;
   openPlans(): void;
@@ -106,6 +106,14 @@ export function buildCommands(d: CommandDeps): Command[] {
       shortcut: '⌘3',
       keywords: 'sentry errors spikes bugs',
       run: () => d.go('crashes'),
+    },
+    {
+      id: 'go:aso',
+      group: 'Go to',
+      label: 'Search & ASO',
+      shortcut: '⌘4',
+      keywords: 'aso keywords ranks impressions conversion funnel competitors search all apps',
+      run: () => d.go('aso'),
     },
     {
       id: 'go:plans',

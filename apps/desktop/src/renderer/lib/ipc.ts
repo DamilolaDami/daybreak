@@ -325,6 +325,16 @@ export const useAsoFunnel = (appId: string, days: 7 | 30 | 90) =>
     placeholderData: (prev) => prev,
   });
 
+export const useAsoOverview = () =>
+  useQuery({ queryKey: ['aso.overview'], queryFn: () => call('aso.overview', {}) });
+
+export const useAsoInsights = (appId: string) =>
+  useQuery({
+    queryKey: ['aso.insights', appId],
+    queryFn: () => call('aso.insights', { appId }),
+    staleTime: 5 * 60_000,
+  });
+
 export const useAsoKeywords = (appId: string) =>
   useQuery({ queryKey: ['aso.keywords', appId], queryFn: () => call('aso.keywords', { appId }) });
 
@@ -406,6 +416,8 @@ export function useAppEvents() {
         if (e.type === 'aso.synced') {
           void qc.invalidateQueries({ queryKey: ['aso.funnel', e.appId] });
           void qc.invalidateQueries({ queryKey: ['aso.keywords', e.appId] });
+          void qc.invalidateQueries({ queryKey: ['aso.overview'] });
+          void qc.invalidateQueries({ queryKey: ['aso.insights', e.appId] });
         }
         if (e.type === 'recap.ready') void qc.invalidateQueries({ queryKey: ['recap.latest'] });
         if (e.type === 'store.changed') void qc.invalidateQueries({ queryKey: ['store.builds'] });

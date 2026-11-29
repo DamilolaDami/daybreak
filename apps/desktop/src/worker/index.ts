@@ -63,6 +63,7 @@ import {
   setTrackedKeywords,
   syncAso,
 } from './aso-sync';
+import { asoOverview, briefAsoAlerts, ideasFor } from './aso-insights';
 import {
   SALES_JOB,
   salesCredentials,
@@ -178,6 +179,7 @@ async function main() {
     settings,
     crashes: crashRepo,
     rejections: () => currentRejections(storeDeps),
+    asoAlerts: () => briefAsoAlerts({ apps, aso: createAsoRepo(db), settings }),
     emit: (event: AppEvent) => send({ kind: 'event', event }),
   };
   const recapDeps = {
@@ -491,6 +493,9 @@ async function main() {
       return { queued: true };
     },
     'brief.rules': () => briefRules(settings),
+    'aso.overview': () => asoOverview(asoDeps),
+    // Main-only: keyword ideas, given the listing text main just read.
+    'aso.ideas': (raw) => ideasFor(raw, { ...asoDeps, reviews }),
     'aso.funnel': (raw) => {
       const q = contract['aso.funnel'].input.parse(raw);
       return readFunnel(q.appId, q.days, asoDeps);
