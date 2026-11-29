@@ -1,3 +1,4 @@
+import { buildAppRemovalHandlers } from './apps';
 import { buildClipboardHandlers } from './clipboard';
 import { buildReleaseImpactHandlers } from './release-impact';
 import { app, nativeTheme, clipboard } from 'electron';
@@ -119,6 +120,7 @@ export function buildHandlers(deps: {
     'recap.refresh': forward('recap.refresh'),
     'changes.list': forward('changes.list'),
     'plans.revert': forward('plans.revert'),
+    ...buildAppRemovalHandlers(deps.worker, deps.interactions),
     'apps.list': forward('apps.list'),
     'apps.create': forward('apps.create'),
     'reviews.list': forward('reviews.list'),

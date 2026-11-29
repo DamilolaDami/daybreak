@@ -295,6 +295,10 @@ export const contract = {
     input: z.object({}),
     output: z.array(AppSchema),
   },
+  'apps.remove': {
+    input: z.object({ appId: Id, confirmed: z.literal(true) }),
+    output: z.object({ removed: z.literal(true) }),
+  },
   'apps.create': {
     input: z.object({
       name: z.string().trim().min(1).max(100),

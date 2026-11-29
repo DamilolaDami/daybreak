@@ -1,3 +1,4 @@
+import { removeAppData } from '@daybreak/db';
 import { makeReadReleaseImpact, releaseCandidates } from './release-impact';
 import { DRAFTS_JOB, DRAFTS_KEY, prepareBriefDrafts, withPrepared } from './overnight-drafts';
 import {
@@ -348,6 +349,12 @@ async function main() {
 
   const handlers: { [C in WorkerChannel | InternalChannel]: (input: unknown) => unknown } = {
     'apps.list': () => apps.list(),
+    'apps.remove': (raw) => {
+      const { appId } = contract['apps.remove'].input.parse(raw);
+      removeAppData(db, appId);
+      send({ kind: 'event', event: { type: 'apps.changed' } });
+      return { removed: true };
+    },
     'apps.create': (raw) => {
       const created = apps.create(contract['apps.create'].input.parse(raw));
       send({ kind: 'event', event: { type: 'apps.changed' } });

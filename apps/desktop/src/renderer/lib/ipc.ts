@@ -21,6 +21,45 @@ export const useAppInfo = () =>
 export const useApps = () =>
   useQuery({ queryKey: ['apps.list'], queryFn: () => call('apps.list', {}) });
 
+// Local views depend on the app set. Store/network reads should keep their
+// normal freshness policy instead of being refetched in a burst after removal.
+const APP_DATA_QUERIES = new Set([
+  'apps.list',
+  'plans.list',
+  'brief.daily',
+  'brief.today',
+  'recap.latest',
+  'sales.summary',
+  'sales.overview',
+  'reviews.list',
+  'reviews.stats',
+  'reviews.detail',
+  'reviews.processing',
+  'reviews.syncState',
+  'aso.overview',
+  'aso.funnel',
+  'aso.keywords',
+  'crashes.all',
+  'crashes.list',
+  'changes.list',
+]);
+
+export function useRemoveApp() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Input<'apps.remove'>) => call('apps.remove', input),
+    onSuccess: (_result, { appId }) => {
+      qc.setQueryData<Output<'apps.list'>>(['apps.list'], (old) =>
+        old?.filter((app) => app.id !== appId),
+      );
+      qc.removeQueries({ predicate: (query) => query.queryKey.includes(appId) });
+      void qc.invalidateQueries({
+        predicate: (query) => APP_DATA_QUERIES.has(String(query.queryKey[0])),
+      });
+    },
+  });
+}
+
 export const useAgentStatus = () =>
   useQuery({
     queryKey: ['agent.status'],
@@ -394,7 +433,10 @@ export function useAppEvents() {
   useEffect(
     () =>
       window.daybreak.onEvent((e) => {
-        if (e.type === 'apps.changed') void qc.invalidateQueries({ queryKey: ['apps.list'] });
+        if (e.type === 'apps.changed')
+          void qc.invalidateQueries({
+            predicate: (query) => APP_DATA_QUERIES.has(String(query.queryKey[0])),
+          });
         if (e.type === 'reviews.syncing')
           void qc.invalidateQueries({ queryKey: ['reviews.syncState'] });
         if (e.type === 'reviews.changed') {

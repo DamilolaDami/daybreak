@@ -4,6 +4,7 @@ import type { AppEvent, AppError, Channel } from '@daybreak/contracts';
 export const workerChannels = [
   'apps.list',
   'apps.create',
+  'apps.remove',
   'reviews.list',
   'reviews.detail',
   'reviews.preferences',

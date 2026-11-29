@@ -1,3 +1,4 @@
+import { useAppRemoval } from '../apps/remove-app-store';
 import type { App, PlanSummary, Background } from '@daybreak/contracts';
 import type { AppTab, SettingsSection, Theme } from '../../lib/ui-store';
 
@@ -70,6 +71,13 @@ export function buildCommands(d: CommandDeps): Command[] {
   const waiting = d.plans.filter((p) => ['draft', 'partial', 'failed'].includes(p.status));
   const appName = (id: string) => d.apps.find((a) => a.id === id)?.name;
   return [
+    ...d.apps.map<Command>((app) => ({
+      id: `remove-app:${app.id}`,
+      group: 'Apps',
+      label: `Remove ${app.name} from Daybreak`,
+      keywords: 'delete disconnect app local data',
+      run: () => useAppRemoval.getState().request(app),
+    })),
     ...(d.chatActions ?? []).map<Command>((action) => ({
       ...action,
       group: 'Agent',

@@ -1,3 +1,4 @@
+import { RemoveAppDialog } from './features/apps/RemoveAppDialog';
 import { AppStoreLink } from './features/app/AppStoreLink';
 import { useEffect } from 'react';
 import { IconButton, cn } from '@daybreak/ui';
@@ -155,6 +156,7 @@ export function App() {
         />
       </div>
 
+      <RemoveAppDialog />
       <AddAppWizard />
       <CommandPalette />
       <PlanDialog />

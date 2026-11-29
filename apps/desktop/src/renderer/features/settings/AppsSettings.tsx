@@ -1,3 +1,4 @@
+import { useAppRemoval } from '../apps/remove-app-store';
 import type { App } from '@daybreak/contracts';
 import { Button } from '@daybreak/ui';
 import { useApps, useBriefRules, useSetBriefRules } from '../../lib/ipc';
@@ -39,6 +40,7 @@ export function AppsSettings() {
           </Button>
         }
       >
+        {apps.isError && <Row label="Couldn’t load apps" description={apps.error.message} />}
         {apps.isPending && <Row label="Loading…" />}
         {apps.data?.length === 0 && (
           <Row
@@ -106,6 +108,14 @@ export function AppsSettings() {
                   Mute for a week
                 </Button>
               )}
+              <Button
+                size="sm"
+                variant="ghost"
+                tooltip="Review removal of this app and its local data"
+                onClick={() => useAppRemoval.getState().request(a)}
+              >
+                Remove
+              </Button>
               <Button size="sm" variant="ghost" onClick={() => openApp(a.id)}>
                 Open
               </Button>
