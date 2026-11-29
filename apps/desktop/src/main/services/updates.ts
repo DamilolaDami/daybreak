@@ -1,4 +1,9 @@
-import { UpdateFeedSchema, UPDATE_FEED_URL, type UpdateStatus } from '@daybreak/contracts';
+import {
+  UpdateFeedSchema,
+  UPDATE_FEED_URL,
+  type UpdateStatus,
+  type UpdateFeed,
+} from '@daybreak/contracts';
 import { appError } from '@daybreak/core';
 
 const CHECK_EVERY_MS = 6 * 60 * 60_000;
@@ -23,19 +28,31 @@ export function makeUpdateChecker(deps: {
   arch: string;
   fetch?: typeof fetch;
   now?: () => number;
-  openExternal(url: string): Promise<unknown>;
+  installer: {
+    supported: boolean;
+    onError?(handler: () => undefined): void;
+    download(version: string, progress: (percent: number) => void): Promise<void>;
+    install(): void;
+  };
+  canRestart(): Promise<boolean>;
 }) {
   const fetcher = deps.fetch ?? fetch;
   const now = deps.now ?? Date.now;
   let cached: UpdateStatus | null = null;
   let inFlight: Promise<UpdateStatus> | null = null;
+  let downloading: Promise<void> | null = null;
   const base = () => ({ currentVersion: deps.version, checkedAt: now() });
+  deps.installer.onError?.(() => {
+    if (cached?.state === 'ready')
+      cached = { ...base(), state: 'available', release: cached.release };
+    return undefined;
+  });
   async function request(): Promise<UpdateStatus> {
-    if (deps.platform !== 'darwin' || deps.arch !== 'arm64')
+    if (deps.platform !== 'darwin' || deps.arch !== 'arm64' || !deps.installer.supported)
       return {
         ...base(),
         state: 'unsupported',
-        message: 'Automatic update checks are available for the Apple silicon build.',
+        message: 'Automatic updates are available in the installed Apple silicon app.',
       };
     try {
       const response = await fetcher(UPDATE_FEED_URL, {
@@ -82,25 +99,65 @@ export function makeUpdateChecker(deps: {
     }
   }
   function check(force = false): Promise<UpdateStatus> {
+    if (cached?.state === 'downloading' || cached?.state === 'ready')
+      return Promise.resolve(cached);
     if (inFlight) return inFlight;
     const ttl = cached?.state === 'error' ? ERROR_TTL_MS : CHECK_EVERY_MS;
     if (!force && cached && now() - cached.checkedAt < ttl) return Promise.resolve(cached);
     inFlight = request()
       .then((status) => {
         cached = status;
-        return status;
+        if (status.state === 'available') startDownload(status.release);
+        return cached;
       })
       .finally(() => {
         inFlight = null;
       });
     return inFlight;
   }
+  function startDownload(release: UpdateFeed) {
+    if (downloading) return downloading;
+    cached = { ...base(), state: 'downloading', release, percent: 0 };
+    downloading = deps.installer
+      .download(release.version, (percent) => {
+        if (Number.isFinite(percent))
+          cached = {
+            ...base(),
+            state: 'downloading',
+            release,
+            percent: Math.min(100, Math.max(0, percent)),
+          };
+      })
+      .then(() => {
+        cached = { ...base(), state: 'ready', release };
+      })
+      .catch(() => {
+        cached = { ...base(), state: 'available', release };
+      })
+      .finally(() => {
+        downloading = null;
+      });
+    return downloading;
+  }
   async function download() {
     const status = await check();
+    if (status.state === 'downloading' || status.state === 'ready')
+      return { opened: true as const };
     if (status.state !== 'available')
       throw appError('UNAVAILABLE', 'No newer compatible version is available to download.');
-    await deps.openExternal(status.release.downloadUrl);
+    void startDownload(status.release);
     return { opened: true as const };
   }
-  return { check, download };
+  async function install() {
+    if (cached?.state !== 'ready')
+      throw appError('UNAVAILABLE', 'Download the update before restarting.');
+    if (!(await deps.canRestart()))
+      throw appError(
+        'UNAVAILABLE',
+        'Finish the current agent turn and applied plans before restarting to update.',
+      );
+    deps.installer.install();
+    return { restarting: true as const };
+  }
+  return { check, download, install };
 }

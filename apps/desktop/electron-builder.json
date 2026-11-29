@@ -40,5 +40,8 @@
     "title": "Daybreak ${version}",
     "sign": true
   },
-  "publish": null
+  "publish": {
+    "provider": "generic",
+    "url": "https://github.com/DamilolaDami/daybreak-releases/releases/latest/download"
+  }
 }

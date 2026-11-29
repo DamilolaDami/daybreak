@@ -153,6 +153,7 @@ export const contract = {
     output: UpdateStatusSchema,
   },
   'updates.download': { input: z.object({}), output: z.object({ opened: z.literal(true) }) },
+  'updates.install': { input: z.object({}), output: z.object({ restarting: z.literal(true) }) },
   'app.info': {
     input: z.object({}),
     output: z.object({

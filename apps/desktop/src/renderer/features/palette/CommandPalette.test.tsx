@@ -26,6 +26,7 @@ vi.mock('../../lib/ipc', () => ({
   useSyncNow: () => ({ mutate: vi.fn() }),
   useSyncSales: () => ({ mutate: vi.fn() }),
   useCheckUpdates: () => ({ mutate: vi.fn() }),
+  useInstallUpdate: () => ({ mutate: vi.fn() }),
   useDownloadUpdate: () => ({ mutate: vi.fn() }),
   useUpdateStatus: () => ({ data: { state: 'current' } }),
   useReviewActions: () => ({ analyze: { mutate: vi.fn() } }),

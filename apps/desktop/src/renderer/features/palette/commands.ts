@@ -19,6 +19,8 @@ export interface CommandDeps {
   apps: App[];
   checkUpdates?(): void;
   downloadUpdate?(): void;
+  installUpdate?(): void;
+  updateReady?: boolean;
   updateVersion?: string | null;
   plans: PlanSummary[];
   chatActions?: { id: string; label: string; hint: string; run(): void }[];
@@ -90,11 +92,14 @@ export function buildCommands(d: CommandDeps): Command[] {
           {
             id: 'updates:download',
             group: 'Actions' as const,
-            label: `Download Daybreak ${d.updateVersion}`,
+            label: d.updateReady
+              ? `Restart to update Daybreak ${d.updateVersion}`
+              : `Download Daybreak ${d.updateVersion}`,
             keywords: 'new version update installer',
             run: () => {
               d.openSettings('about');
-              d.downloadUpdate?.();
+              if (d.updateReady) d.installUpdate?.();
+              else d.downloadUpdate?.();
             },
           },
         ]

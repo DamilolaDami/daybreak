@@ -9,7 +9,11 @@ it('round-trips update status and keeps the download URL out of renderer input',
   });
   const check = vi.fn(async () => status);
   const download = vi.fn(async () => contract['updates.download'].output.parse({ opened: true }));
-  const handlers = buildUpdateHandlers({ check, download });
+  const handlers = buildUpdateHandlers({
+    check,
+    download,
+    install: vi.fn(async () => ({ restarting: true as const })),
+  });
   expect(await handlers['updates.check'](contract['updates.check'].input.parse({}))).toEqual(
     status,
   );

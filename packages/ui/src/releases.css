@@ -5,9 +5,12 @@
   --release-card-radius: 0.75rem;
   --release-border: color-mix(in srgb, var(--accent) 22%, var(--border));
   --release-wash: color-mix(in srgb, var(--accent) 7%, var(--card));
+  --release-art-height: 5rem;
+  --release-art-width: 10rem;
 }
 .release-sidebar-card {
   display: flex;
+  flex-direction: column;
   width: 100%;
   height: auto;
   min-height: 4rem;
@@ -30,17 +33,19 @@
 .release-sidebar-card:hover {
   background: var(--release-wash);
 }
-.release-card-mark {
-  display: grid;
-  width: 1.75rem;
-  height: 1.75rem;
+.release-card-artwork {
+  display: block;
+  width: 100%;
+  height: var(--release-art-height);
+  object-fit: contain;
   flex-shrink: 0;
-  place-items: center;
-  color: var(--fg);
+  pointer-events: none;
 }
-.release-card-mark svg {
-  width: 1.25rem;
-  height: 1.25rem;
+.release-card-body {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.625rem;
 }
 .release-card-copy {
   display: flex;
@@ -122,9 +127,9 @@
     var(--surface-1);
   border-bottom: 1px solid var(--border);
 }
-.release-brand {
-  width: 5rem;
-  height: 5rem;
+.release-hero-artwork {
+  width: var(--release-art-width);
+  height: auto;
   flex-shrink: 0;
   object-fit: contain;
 }

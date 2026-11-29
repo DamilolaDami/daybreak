@@ -30,7 +30,12 @@ afterEach(() => {
 function setup(status = available, settings = false) {
   const invoke = vi.fn(async (channel: string) => ({
     ok: true,
-    data: channel === 'updates.download' ? { opened: true } : available,
+    data:
+      channel === 'updates.install'
+        ? { restarting: true }
+        : channel === 'updates.download'
+          ? { opened: true }
+          : available,
   }));
   Object.defineProperty(window, 'daybreak', { configurable: true, value: { invoke } });
   const client = new QueryClient({
@@ -83,6 +88,30 @@ it('allows an explicit keyboard check from About and shows the result accessibly
   await user.keyboard('{Enter}');
   expect(invoke).toHaveBeenCalledWith('updates.check', { force: true });
   await screen.findByText('Daybreak 0.3.0 is available.');
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
+});
+
+it('shows download progress without allowing duplicate downloads', async () => {
+  setup(UpdateStatusSchema.parse({ ...available, state: 'downloading', percent: 48 }));
+  expect(screen.getByRole('status').textContent).toContain('48%');
+  expect(screen.getByRole('button', { name: 'Downloading update' }).getAttribute('aria-busy')).toBe(
+    'true',
+  );
+});
+it('offers an accessible explicit restart only after download is ready', async () => {
+  const user = userEvent.setup();
+  const { invoke, container } = setup(UpdateStatusSchema.parse({ ...available, state: 'ready' }));
+  await user.tab();
+  const button = screen.getByRole('button', { name: 'Restart to update' });
+  expect(document.activeElement).toBe(button);
+  const tip = document.getElementById(button.getAttribute('aria-describedby') ?? '');
+  expect(tip?.hasAttribute('data-open')).toBe(true);
+  await user.keyboard('{Escape}');
+  expect(tip?.hasAttribute('data-open')).toBe(false);
+  await user.keyboard('{Enter}');
+  expect(invoke).toHaveBeenCalledWith('updates.install', {});
   expect(
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([]);

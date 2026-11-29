@@ -23,7 +23,8 @@ export const useUpdateStatus = () =>
     queryKey: ['updates.check'],
     queryFn: () => call('updates.check', {}),
     staleTime: 6 * 60 * 60_000,
-    refetchInterval: 6 * 60 * 60_000,
+    refetchInterval: (query) =>
+      query.state.data?.state === 'downloading' ? 1000 : 6 * 60 * 60_000,
     retry: false,
   });
 export function useCheckUpdates() {
@@ -33,8 +34,15 @@ export function useCheckUpdates() {
     onSuccess: (status) => qc.setQueryData(['updates.check'], status),
   });
 }
-export const useDownloadUpdate = () =>
-  useMutation({ mutationFn: () => call('updates.download', {}) });
+export function useDownloadUpdate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => call('updates.download', {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['updates.check'] }),
+  });
+}
+export const useInstallUpdate = () =>
+  useMutation({ mutationFn: () => call('updates.install', {}) });
 
 export const useApps = () =>
   useQuery({ queryKey: ['apps.list'], queryFn: () => call('apps.list', {}) });

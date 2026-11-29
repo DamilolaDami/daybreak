@@ -27,6 +27,7 @@
     "@daybreak/secrets": "workspace:*",
     "@daybreak/ui": "workspace:*",
     "better-sqlite3": "13.2.0",
+    "electron-updater": "6.8.12",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
     "zod": "4.6.7"

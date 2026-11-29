@@ -12,6 +12,7 @@ import {
   useSyncSales,
   useCheckUpdates,
   useDownloadUpdate,
+  useInstallUpdate,
   useUpdateStatus,
 } from '../../lib/ipc';
 import { pendingQuestions, useQuestionUi } from '../agent/question-state';
@@ -55,6 +56,7 @@ function PaletteBody({ close }: { close: () => void }) {
   const syncSales = useSyncSales();
   const checkUpdates = useCheckUpdates();
   const downloadUpdate = useDownloadUpdate();
+  const installUpdate = useInstallUpdate();
   const updateStatus = useUpdateStatus().data;
   const agent = useAgent();
   const reviewActions = useReviewActions();
@@ -88,7 +90,12 @@ function PaletteBody({ close }: { close: () => void }) {
         plans,
         checkUpdates: () => checkUpdates.mutate(),
         downloadUpdate: () => downloadUpdate.mutate(),
-        updateVersion: updateStatus?.state === 'available' ? updateStatus.release.version : null,
+        installUpdate: () => installUpdate.mutate(),
+        updateReady: updateStatus?.state === 'ready',
+        updateVersion:
+          updateStatus?.state === 'available' || updateStatus?.state === 'ready'
+            ? updateStatus.release.version
+            : null,
         chatActions: chatActionCommands(agent.messages, apps, agent.pending),
         go: ui.go,
         openApp: ui.openApp,
@@ -132,6 +139,7 @@ function PaletteBody({ close }: { close: () => void }) {
       syncSales,
       checkUpdates,
       downloadUpdate,
+      installUpdate,
       updateStatus,
       agent,
       questions,

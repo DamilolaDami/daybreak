@@ -28,6 +28,13 @@ const Checked = { currentVersion: ReleaseVersionSchema, checkedAt: z.number().in
 export const UpdateStatusSchema = z.discriminatedUnion('state', [
   z.object({ ...Checked, state: z.literal('current') }),
   z.object({ ...Checked, state: z.literal('available'), release: UpdateFeedSchema }),
+  z.object({
+    ...Checked,
+    state: z.literal('downloading'),
+    release: UpdateFeedSchema,
+    percent: z.number().min(0).max(100),
+  }),
+  z.object({ ...Checked, state: z.literal('ready'), release: UpdateFeedSchema }),
   z.object({ ...Checked, state: z.literal('error'), message: z.string().max(300) }),
   z.object({ ...Checked, state: z.literal('unsupported'), message: z.string().max(300) }),
 ]);

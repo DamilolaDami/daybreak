@@ -4,7 +4,7 @@ import type { ReleaseNote } from '@daybreak/contracts';
 import { CloseIcon, SearchIcon, StoreIcon, SparkIcon, SunriseIcon } from '../../icons';
 import { useAppInfo } from '../../lib/ipc';
 import { useUi } from '../../lib/ui-store';
-import brand from '../../assets/brand/daybreak.png';
+import artwork from '../../assets/releases/whats-new.png';
 import { installedReleases, releaseForVersion } from './notes';
 import { useReleases } from './release-store';
 
@@ -55,7 +55,7 @@ export function ReleaseSheet() {
           ) : release ? (
             <>
               <section className="release-hero" aria-label={`Daybreak ${release.version}`}>
-                <img src={brand} alt="" className="release-brand" />
+                <img src={artwork} alt="" className="release-hero-artwork" />
                 <div>
                   <p className="release-eyebrow">
                     Version {release.version} ·{' '}
