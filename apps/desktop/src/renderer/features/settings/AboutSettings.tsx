@@ -1,3 +1,4 @@
+import { UpdateSettings } from '../releases/UpdateSettings';
 import { Button } from '@daybreak/ui';
 import { useReleases } from '../releases/release-store';
 import { useAppInfo } from '../../lib/ipc';
@@ -16,6 +17,7 @@ export function AboutSettings() {
             What’s new
           </Button>
         </Row>
+        <UpdateSettings />
         <Row label="Platform">
           <span className="text-[13px]">
             {info ? (PLATFORM[info.platform] ?? info.platform) : '–'}

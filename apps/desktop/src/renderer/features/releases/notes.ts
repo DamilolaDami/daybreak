@@ -30,6 +30,12 @@ export const RELEASES = ReleaseNotesSchema.parse([
         icon: 'sunrise',
         action: { label: 'Make it yours', destination: 'appearance' },
       },
+      {
+        title: 'Know when there’s a new Daybreak',
+        description:
+          'Daybreak checks the public release feed and offers a signed installer in the sidebar when a newer compatible version is available.',
+        icon: 'apps',
+      },
     ],
     fixes: [
       'Dropdown arrows sit comfortably inside their controls.',

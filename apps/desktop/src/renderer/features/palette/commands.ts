@@ -17,6 +17,9 @@ export interface Command {
 
 export interface CommandDeps {
   apps: App[];
+  checkUpdates?(): void;
+  downloadUpdate?(): void;
+  updateVersion?: string | null;
   plans: PlanSummary[];
   chatActions?: { id: string; label: string; hint: string; run(): void }[];
   go(view: 'brief' | 'reviews' | 'crashes' | 'aso'): void;
@@ -72,6 +75,30 @@ export function buildCommands(d: CommandDeps): Command[] {
   const waiting = d.plans.filter((p) => ['draft', 'partial', 'failed'].includes(p.status));
   const appName = (id: string) => d.apps.find((a) => a.id === id)?.name;
   return [
+    {
+      id: 'updates:check',
+      group: 'Actions',
+      label: 'Check for Daybreak updates',
+      keywords: 'version new release download',
+      run: () => {
+        d.openSettings('about');
+        d.checkUpdates?.();
+      },
+    },
+    ...(d.updateVersion
+      ? [
+          {
+            id: 'updates:download',
+            group: 'Actions' as const,
+            label: `Download Daybreak ${d.updateVersion}`,
+            keywords: 'new version update installer',
+            run: () => {
+              d.openSettings('about');
+              d.downloadUpdate?.();
+            },
+          },
+        ]
+      : []),
     {
       id: 'releases:open',
       group: 'Go to',

@@ -1,3 +1,4 @@
+import { UpdateStatusSchema } from './updates';
 import {
   CrashListSchema,
   CrashOverviewSchema,
@@ -147,6 +148,11 @@ export type AgentEngineStatus = z.infer<typeof AgentEngineStatusSchema>;
  * Adding a call: AGENTS.md §4 "Adding an IPC call".
  */
 export const contract = {
+  'updates.check': {
+    input: z.object({ force: z.boolean().default(false) }),
+    output: UpdateStatusSchema,
+  },
+  'updates.download': { input: z.object({}), output: z.object({ opened: z.literal(true) }) },
   'app.info': {
     input: z.object({}),
     output: z.object({

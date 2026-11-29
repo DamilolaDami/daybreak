@@ -10,6 +10,9 @@ import {
   useReviews,
   useSyncNow,
   useSyncSales,
+  useCheckUpdates,
+  useDownloadUpdate,
+  useUpdateStatus,
 } from '../../lib/ipc';
 import { pendingQuestions, useQuestionUi } from '../agent/question-state';
 import { useAppearance } from '../../lib/appearance-store';
@@ -50,6 +53,9 @@ function PaletteBody({ close }: { close: () => void }) {
   const plans = useMemo(() => plansData ?? [], [plansData]);
   const syncNow = useSyncNow();
   const syncSales = useSyncSales();
+  const checkUpdates = useCheckUpdates();
+  const downloadUpdate = useDownloadUpdate();
+  const updateStatus = useUpdateStatus().data;
   const agent = useAgent();
   const reviewActions = useReviewActions();
   const scopeApp = ui.view === 'app' ? ui.selectedAppId : null;
@@ -80,6 +86,9 @@ function PaletteBody({ close }: { close: () => void }) {
       buildCommands({
         apps,
         plans,
+        checkUpdates: () => checkUpdates.mutate(),
+        downloadUpdate: () => downloadUpdate.mutate(),
+        updateVersion: updateStatus?.state === 'available' ? updateStatus.release.version : null,
         chatActions: chatActionCommands(agent.messages, apps, agent.pending),
         go: ui.go,
         openApp: ui.openApp,
@@ -121,6 +130,9 @@ function PaletteBody({ close }: { close: () => void }) {
       appearance,
       syncNow,
       syncSales,
+      checkUpdates,
+      downloadUpdate,
+      updateStatus,
       agent,
       questions,
       reviews,

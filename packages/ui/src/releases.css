@@ -250,3 +250,37 @@
     align-items: flex-start;
   }
 }
+
+.update-sidebar-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.625rem;
+  padding: 0.75rem;
+  border: 1px solid var(--release-border);
+  border-radius: var(--release-card-radius);
+  background: var(--release-wash);
+}
+.update-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+.update-card-heading svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.update-card-description {
+  font-size: 0.71875rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.update-card-error {
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: var(--danger);
+}
