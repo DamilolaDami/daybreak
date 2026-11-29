@@ -1,3 +1,4 @@
+import { useReleases } from '../releases/release-store';
 import { useAppRemoval } from '../apps/remove-app-store';
 import type { App, PlanSummary, Background } from '@daybreak/contracts';
 import type { AppTab, SettingsSection, Theme } from '../../lib/ui-store';
@@ -71,6 +72,13 @@ export function buildCommands(d: CommandDeps): Command[] {
   const waiting = d.plans.filter((p) => ['draft', 'partial', 'failed'].includes(p.status));
   const appName = (id: string) => d.apps.find((a) => a.id === id)?.name;
   return [
+    {
+      id: 'releases:open',
+      group: 'Go to',
+      label: 'What’s new in Daybreak',
+      keywords: 'releases release notes changelog updates version',
+      run: () => useReleases.getState().show(),
+    },
     ...d.apps.map<Command>((app) => ({
       id: `remove-app:${app.id}`,
       group: 'Apps',

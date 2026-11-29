@@ -11,14 +11,23 @@ export const APP_NAME = 'Daybreak';
  * what people see: the menus below, the About panel and the app bundle.
  */
 export function setAppIdentity() {
+  // Packaging uses productName for the display name; keep the preexisting
+  // profile and Keychain service so upgrading does not strand saved keys.
+  app.setName('@daybreak/desktop');
   app.setAboutPanelOptions({ applicationName: APP_NAME, applicationVersion: app.getVersion() });
 }
 
 /** The standard menus, with Daybreak's name in the app menu. */
 export function installAppMenu(opts: { openSettings(): void }) {
-  const iconPath = join(app.getAppPath(), 'resources/icon.png');
+  const iconPath = app.isPackaged
+    ? join(process.resourcesPath, 'icon.png')
+    : join(app.getAppPath(), 'resources/icon.png');
   app.dock?.setIcon(iconPath);
-  app.setAboutPanelOptions({ iconPath });
+  app.setAboutPanelOptions({
+    applicationName: APP_NAME,
+    applicationVersion: app.getVersion(),
+    iconPath,
+  });
   const isMac = process.platform === 'darwin';
   const template: MenuItemConstructorOptions[] = [
     ...(isMac

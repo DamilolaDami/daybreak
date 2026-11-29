@@ -2,6 +2,7 @@
 @import '@daybreak/ui/styles.css';
 @import '@daybreak/ui/chat.css';
 @import '@daybreak/ui/impact.css';
+@import '@daybreak/ui/releases.css';
 
 @source '../../../../packages/ui/src';
 

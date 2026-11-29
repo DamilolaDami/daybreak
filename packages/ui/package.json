@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css",
     "./chat.css": "./src/chat.css",
-    "./impact.css": "./src/impact.css"
+    "./impact.css": "./src/impact.css",
+    "./releases.css": "./src/releases.css"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

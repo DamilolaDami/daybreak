@@ -16,3 +16,4 @@ export * from './store-status';
 export * from './aso';
 export * from './screenshots';
 export * from './screenshot-sizes';
+export * from './releases';

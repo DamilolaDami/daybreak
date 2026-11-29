@@ -1,3 +1,5 @@
+import { Button } from '@daybreak/ui';
+import { useReleases } from '../releases/release-store';
 import { useAppInfo } from '../../lib/ipc';
 import { Group, Mono, Page, Row, Status } from './parts';
 
@@ -10,6 +12,9 @@ export function AboutSettings() {
       <Group>
         <Row label="Version">
           <span className="text-[13px] tabular-nums">{info?.version ?? '–'}</span>
+          <Button size="sm" variant="secondary" onClick={() => useReleases.getState().show()}>
+            What’s new
+          </Button>
         </Row>
         <Row label="Platform">
           <span className="text-[13px]">
