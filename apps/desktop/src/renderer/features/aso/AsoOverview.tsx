@@ -169,25 +169,15 @@ function AppCard({
 }) {
   const openApp = useUi((s) => s.openApp);
   const ready = a.setup === 'ready';
-  const gets = change(a.totals.gets, a.previous.gets);
   return (
     <li>
       <Button
         variant="ghost"
         onClick={() => openApp(a.appId, 'aso')}
         className={cn(
-          'relative isolate h-auto w-full flex-col items-stretch gap-0 overflow-hidden rounded-[20px] border border-border bg-card px-5 py-4 text-left font-normal whitespace-normal text-fg hover:bg-card',
+          'h-auto w-full flex-col items-stretch gap-0 overflow-hidden rounded-[20px] border border-border bg-card px-5 py-4 text-left font-normal whitespace-normal text-fg hover:bg-card',
         )}
       >
-        {ready && gets !== null && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10"
-            style={{
-              background: `radial-gradient(90% 70% at 100% 0%, color-mix(in oklab, var(${gets < 0 ? '--danger' : '--success'}) 8%, transparent) 0%, transparent 70%)`,
-            }}
-          />
-        )}
         <span className="flex items-center gap-2.5">
           <PlanAppIcon app={app} size={28} />
           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{a.name}</span>

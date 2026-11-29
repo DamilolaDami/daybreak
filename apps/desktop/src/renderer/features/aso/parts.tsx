@@ -62,12 +62,11 @@ export const ZONES: { zone: Zone; title: string; hint: string; dot: string }[] =
   },
 ];
 
-/** A section card with a quiet tinted wash at the top left, like the brief. */
+/** A section card: title, optional hint and action, then its content. */
 export function Panel({
   title,
   hint,
   action,
-  wash = 'var(--accent)',
   children,
   className,
   labelledBy,
@@ -75,7 +74,6 @@ export function Panel({
   title: ReactNode;
   hint?: ReactNode;
   action?: ReactNode;
-  wash?: string;
   children: ReactNode;
   className?: string;
   labelledBy: string;
@@ -83,18 +81,8 @@ export function Panel({
   return (
     <section
       aria-labelledby={labelledBy}
-      className={cn(
-        'relative isolate overflow-hidden rounded-[22px] border border-border bg-card px-6 py-5',
-        className,
-      )}
+      className={cn('rounded-[22px] border border-border bg-card px-6 py-5', className)}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background: `radial-gradient(90% 60% at 0% 0%, color-mix(in oklab, ${wash} 7%, transparent) 0%, transparent 70%)`,
-        }}
-      />
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <h3 id={labelledBy} className="text-[15px] font-semibold tracking-[-0.01em]">

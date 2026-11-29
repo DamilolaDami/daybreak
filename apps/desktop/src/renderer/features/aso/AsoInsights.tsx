@@ -68,14 +68,12 @@ function ListingCheck({ app, audit }: { app: App; audit: ListingAudit }) {
   const notes = audit.findings.filter(
     (f) => f.severity !== 'ok' && !['keywords-repeat-title', 'keywords-duplicates'].includes(f.id),
   );
-  const fixes = audit.findings.filter((f) => f.severity === 'fix');
   const wasted = audit.terms.filter((t) => t.waste).length;
 
   return (
     <Panel
       labelledBy="aso-audit"
       title="Listing check"
-      wash={fixes.length ? 'var(--danger)' : 'var(--success)'}
       hint={`${audit.version === 'next' ? 'Version being prepared' : 'Live version'}. Search reads the name, subtitle and keywords together.`}
     >
       <dl className="mt-4 grid grid-cols-3 gap-4">

@@ -146,16 +146,8 @@ function Hero({ children }: { children: ReactNode }) {
   return (
     <section
       aria-label="App Store funnel"
-      className="relative isolate overflow-hidden rounded-[26px] border border-border bg-card px-8 py-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-32px_rgb(0_0_0/0.25)]"
+      className="rounded-[26px] border border-border bg-card px-8 py-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-32px_rgb(0_0_0/0.25)]"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background:
-            'radial-gradient(55% 90% at 100% 120%, color-mix(in oklab, var(--accent) 22%, transparent) 0%, transparent 65%), radial-gradient(60% 70% at 0% 0%, color-mix(in oklab, var(--accent) 7%, transparent) 0%, transparent 70%)',
-        }}
-      />
       {children}
     </section>
   );
