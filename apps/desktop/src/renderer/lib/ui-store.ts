@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { WizardPrefill } from '../features/apps/wizard-state';
 
 export type Theme = 'system' | 'light' | 'dark';
-export type View = 'brief' | 'reviews' | 'crashes' | 'settings' | 'app';
+export type View = 'brief' | 'reviews' | 'crashes' | 'aso' | 'settings' | 'app';
 export type AppTab =
   'overview' | 'builds' | 'sales' | 'aso' | 'impact' | 'reviews' | 'subscriptions';
 export type SettingsSection =
@@ -35,7 +35,7 @@ export function applyTheme(t: Theme) {
 
 /** Where the user was, restored on launch. Per-viewer convenience only. */
 const NAV_KEY = 'daybreak.nav';
-const VIEWS: readonly View[] = ['brief', 'reviews', 'crashes', 'settings', 'app'];
+const VIEWS: readonly View[] = ['brief', 'reviews', 'crashes', 'aso', 'settings', 'app'];
 const TABS: readonly AppTab[] = [
   'overview',
   'builds',

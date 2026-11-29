@@ -1,3 +1,4 @@
+import { RemoveAppDialog } from './features/apps/RemoveAppDialog';
 import { AppStoreLink } from './features/app/AppStoreLink';
 import { useEffect } from 'react';
 import { IconButton, cn } from '@daybreak/ui';
@@ -9,6 +10,7 @@ import { AgentPanel } from './layout/AgentPanel';
 import { chrome, TRAFFIC_LIGHT_INSET } from './layout/chrome';
 import { NAV, Sidebar } from './layout/Sidebar';
 import { CrashesView } from './features/crashes/CrashesView';
+import { AsoOverview } from './features/aso/AsoOverview';
 import { PlanDialog } from './features/plans/PlanDialog';
 import { RecapDialog } from './features/recap/RecapDialog';
 import { ScreenshotsDialog } from './features/screenshots/ScreenshotsDialog';
@@ -27,6 +29,7 @@ const TITLES: Record<View, string> = {
   brief: 'Today',
   reviews: 'Reviews',
   crashes: 'Crashes',
+  aso: 'Search & ASO',
   settings: 'Settings',
   app: 'App',
 };
@@ -153,6 +156,7 @@ export function App() {
         />
       </div>
 
+      <RemoveAppDialog />
       <AddAppWizard />
       <CommandPalette />
       <PlanDialog />
@@ -192,6 +196,7 @@ function Content({ view, appId }: { view: View; appId: string | null }) {
   if (view === 'brief') return <BriefView />;
   if (view === 'reviews') return <ReviewInbox appId={null} />;
   if (view === 'crashes') return <CrashesView />;
+  if (view === 'aso') return <AsoOverview />;
   if (view === 'app' && appId) return <AppPage appId={appId} />;
   if (view === 'settings') return <SettingsView />;
   return <ComingSoon view={view} />;

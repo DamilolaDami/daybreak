@@ -33,7 +33,14 @@ import { AskUserRequestSchema, AskUserResponseSchema } from './interaction';
 import { AppliedChangeSchema, WeeklyRecapSchema } from './store-status';
 import { UiNavigateSchema } from './events';
 import { ScreenshotOrderSchema, ScreenshotsViewSchema, StagedShotSchema } from './screenshots';
-import { AsoFunnelSchema, AsoKeywordsSchema, KeywordSchema, StorefrontSchema } from './aso';
+import {
+  AsoInsightsSchema,
+  AsoOverviewSchema,
+  AsoFunnelSchema,
+  AsoKeywordsSchema,
+  KeywordSchema,
+  StorefrontSchema,
+} from './aso';
 import {
   AppSchema,
   BetaGroupSchema,
@@ -192,6 +199,10 @@ export const contract = {
     input: z.object({ appId: z.string().uuid() }),
     output: z.object({ queued: z.boolean() }),
   },
+  /** Every app's funnel and keyword movement at a glance (the sidebar Search & ASO view). */
+  'aso.overview': { input: z.object({}), output: AsoOverviewSchema },
+  /** Listing audit, keyword ideas and Product Page Optimization tests for one app. */
+  'aso.insights': { input: z.object({ appId: z.string().uuid() }), output: AsoInsightsSchema },
   /** Draft a plan that turns on App Store analytics reports (needs an Admin key). */
   'aso.enable': { input: z.object({ appId: z.string().uuid() }), output: PlanSchema },
   /** Screenshot sets of the version being prepared (or the live one), for one locale. */
@@ -283,6 +294,10 @@ export const contract = {
   'apps.list': {
     input: z.object({}),
     output: z.array(AppSchema),
+  },
+  'apps.remove': {
+    input: z.object({ appId: Id, confirmed: z.literal(true) }),
+    output: z.object({ removed: z.literal(true) }),
   },
   'apps.create': {
     input: z.object({

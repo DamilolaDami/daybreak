@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@daybreak/ui';
+import { ChevronIcon } from '../../icons';
 
 /** One settings page: a title, a line on what it is for, then groups. */
 export function Page({
@@ -160,21 +161,32 @@ export function Select<T extends string | number>({
   disabled?: boolean;
 }) {
   return (
-    <select
-      aria-label={label}
-      value={String(value)}
-      disabled={disabled}
-      onChange={(e) => {
-        const o = options.find((x) => String(x.value) === e.target.value);
-        if (o) onChange(o.value);
-      }}
-      className="h-8 rounded-lg border border-border bg-card px-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-    >
-      {options.map((o) => (
-        <option key={String(o.value)} value={String(o.value)}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <span className="relative inline-flex max-w-full shrink-0">
+      <select
+        aria-label={label}
+        value={String(value)}
+        disabled={disabled}
+        onChange={(e) => {
+          const o = options.find((x) => String(x.value) === e.target.value);
+          if (o) onChange(o.value);
+        }}
+        className="h-8 rounded-lg border border-border bg-card appearance-none pr-9 pl-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+      >
+        {options.map((o) => (
+          <option key={String(o.value)} value={String(o.value)}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-fg [&>svg]:size-3.5',
+          disabled && 'opacity-50',
+        )}
+      >
+        <ChevronIcon />
+      </span>
+    </span>
   );
 }

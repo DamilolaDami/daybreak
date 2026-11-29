@@ -8,6 +8,7 @@ type ToolPart = Extract<MessagePart, { kind: 'tool' }>;
 const TITLES: Record<string, [string, string]> = {
   present_in_chat: ['Preparing a card', 'Presented a card'],
   get_store_funnel: ['Reading the App Store funnel', 'Read the App Store funnel'],
+  audit_listing: ['Auditing the App Store listing', 'Audited the App Store listing'],
   get_keyword_ranks: ['Checking keyword ranks', 'Checked keyword ranks'],
   search_app_store: ['Searching the App Store', 'Searched the App Store'],
   compare_listings: ['Comparing App Store listings', 'Compared App Store listings'],

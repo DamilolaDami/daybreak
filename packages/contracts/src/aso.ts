@@ -74,3 +74,110 @@ export const TrackedKeywordsSchema = z.object({
   keywords: z.array(KeywordSchema).max(25).default([]),
 });
 export type TrackedKeywords = z.infer<typeof TrackedKeywordsSchema>;
+
+// ── Listing audit and keyword ideas ─────────────────────────────────────
+
+export const AuditFindingSchema = z.object({
+  id: z.string(),
+  /** fix: costs you rankings or conversion now; improve: room to do better; ok: checked and fine. */
+  severity: z.enum(['fix', 'improve', 'ok']),
+  field: z.enum(['name', 'subtitle', 'keywords', 'promotionalText', 'screenshots']),
+  title: z.string(),
+  detail: z.string(),
+});
+export type AuditFinding = z.infer<typeof AuditFindingSchema>;
+
+export const ListingAuditSchema = z.object({
+  /** Which version's text was checked. */
+  version: z.enum(['live', 'next']).nullable(),
+  findings: z.array(AuditFindingSchema),
+  /** Characters used of Apple's limits. */
+  usage: z.object({
+    name: z.number().int(),
+    subtitle: z.number().int(),
+    keywords: z.number().int(),
+  }),
+  /** Each keyword as it is now, and why it's wasted (null = earning its place). */
+  terms: z.array(
+    z.object({ term: z.string(), waste: z.enum(['in_name', 'duplicate']).nullable() }),
+  ),
+  /** The keyword field with wasted characters removed, when that changes anything. */
+  cleanedKeywords: z.string().nullable(),
+  /** Whether the cleaned keywords can be proposed now (a version is being prepared). */
+  canApply: z.boolean(),
+});
+export type ListingAudit = z.infer<typeof ListingAuditSchema>;
+
+export const KeywordIdeaSchema = z.object({
+  term: z.string(),
+  source: z.enum(['starter', 'near_miss', 'competitors', 'reviews']),
+  /** Why it's suggested, in a sentence. */
+  why: z.string(),
+  /** Current rank for near misses. */
+  rank: z.number().int().positive().nullable(),
+  tracked: z.boolean(),
+});
+export type KeywordIdea = z.infer<typeof KeywordIdeaSchema>;
+
+export const ExperimentSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Apple's state, e.g. PREPARE_FOR_SUBMISSION, APPROVED, COMPLETED, STOPPED. */
+  state: z.string(),
+  trafficProportion: z.number().int().nullable(),
+  startDate: Timestamp.nullable(),
+  endDate: Timestamp.nullable(),
+  treatments: z.array(z.string()),
+});
+export type Experiment = z.infer<typeof ExperimentSchema>;
+
+export const AsoInsightsSchema = z.object({
+  audit: ListingAuditSchema.nullable(),
+  ideas: z.array(KeywordIdeaSchema),
+  experiments: z.array(ExperimentSchema),
+  /** Parts that couldn't be read (e.g. no App Store key), in words. */
+  notes: z.array(z.string()),
+});
+export type AsoInsights = z.infer<typeof AsoInsightsSchema>;
+
+// ── Across all apps ─────────────────────────────────────────────────────
+
+export const AsoOverviewSchema = z.object({
+  apps: z.array(
+    z.object({
+      appId: z.string(),
+      name: z.string(),
+      setup: FunnelSetupSchema,
+      totals: FunnelCountsSchema,
+      previous: FunnelCountsSchema,
+      daysAvailable: z.number().int(),
+      trackedKeywords: z.number().int(),
+    }),
+  ),
+  /** Biggest 7-day rank moves across every app's tracked terms. */
+  movers: z.array(
+    z.object({
+      appId: z.string(),
+      appName: z.string(),
+      keyword: z.string(),
+      rank: z.number().int().positive().nullable(),
+      change: z.number().int(),
+    }),
+  ),
+  /** Competitors ranking in the top 10 for more than one of your apps. */
+  sharedCompetitors: z.array(
+    RankedAppSchema.extend({ appIds: z.array(z.string()), appearances: z.number().int() }),
+  ),
+});
+export type AsoOverview = z.infer<typeof AsoOverviewSchema>;
+
+/** What the brief raises about search: a tracked term falling, or conversion dropping. */
+export const AsoAlertSchema = z.object({
+  appId: z.string(),
+  kind: z.enum(['rank_drop', 'conversion_drop']),
+  title: z.string(),
+  why: z.string(),
+  /** Bigger is worse. */
+  severity: z.number(),
+});
+export type AsoAlert = z.infer<typeof AsoAlertSchema>;

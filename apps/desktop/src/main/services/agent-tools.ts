@@ -2,6 +2,7 @@ import { buildPresentationTools, presentChatCard } from './agent-tools-presentat
 import { buildReleaseImpactTools } from './agent-tools-impact';
 import { buildCrashTools } from './agent-tools-crashes';
 import { buildAsoTools } from './agent-tools-aso';
+import { asoInsights } from './aso-insights';
 import { z } from 'zod';
 import {
   AskUserInputSchema,
@@ -177,7 +178,7 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildPresentationTools(deps),
     ...buildAppTools(deps),
     ...buildCrashTools(deps),
-    ...buildAsoTools(deps),
+    ...buildAsoTools({ ...deps, insights: (appId) => asoInsights(deps, appId) }),
     ...buildReleaseImpactTools({
       ...deps,
       currentTurn: () => deps.interactions.currentTurn(),

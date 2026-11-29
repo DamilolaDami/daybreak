@@ -48,7 +48,7 @@ export type AppProposal = z.infer<typeof AppProposalSchema>;
 /** Show the user a screen in the main window. */
 export const UiNavigateSchema = z.object({
   type: z.literal('ui.navigate'),
-  view: z.enum(['brief', 'reviews', 'crashes', 'plans', 'app', 'settings', 'recap']),
+  view: z.enum(['brief', 'reviews', 'crashes', 'aso', 'plans', 'app', 'settings', 'recap']),
   appId: z.string().optional(),
   tab: z
     .enum(['overview', 'builds', 'sales', 'aso', 'impact', 'reviews', 'subscriptions'])

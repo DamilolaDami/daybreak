@@ -294,7 +294,7 @@ function SetEditor({
                       disabledReason={i === list.length - 1 ? 'Already last' : undefined}
                       onClick={() => setList((l) => move(l, i, i + 1))}
                     >
-                      <span className="inline-block rotate-180">
+                      <span className="inline-flex rotate-180 [&>svg]:size-4">
                         <ArrowLeftIcon />
                       </span>
                     </IconButton>

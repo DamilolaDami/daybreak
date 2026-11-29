@@ -10,6 +10,7 @@ import {
   PlusIcon,
   RefreshIcon,
   SunriseIcon,
+  SearchIcon,
   ThemeIcon,
 } from '../icons';
 import { useApps, useListing, usePlans, useSyncNow, useSyncState } from '../lib/ipc';
@@ -22,6 +23,7 @@ export const NAV: { view: View; label: string; icon: () => React.JSX.Element; sh
     { view: 'brief', label: 'Today', icon: SunriseIcon, shortcut: '⌘1' },
     { view: 'reviews', label: 'Reviews', icon: InboxIcon, shortcut: '⌘2' },
     { view: 'crashes', label: 'Crashes', icon: BugIcon, shortcut: '⌘3' },
+    { view: 'aso', label: 'Search & ASO', icon: SearchIcon, shortcut: '⌘4' },
   ];
 
 const THEME_LABEL = {

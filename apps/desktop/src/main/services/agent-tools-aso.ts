@@ -20,7 +20,9 @@ const clip = (s: string | null, n: number) => (s && s.length > n ? `${s.slice(0,
  */
 export function buildAsoTools(deps: {
   listApps(): Promise<App[]>;
-  worker(channel: 'aso.funnel' | 'aso.keywords', input: unknown): Promise<unknown>;
+  worker(channel: 'aso.funnel' | 'aso.keywords' | 'aso.ideas', input: unknown): Promise<unknown>;
+  /** Listing audit, keyword ideas and A/B tests (reads App Store Connect in main). */
+  insights?(appId: string): Promise<unknown>;
   fetch?: typeof fetch;
 }) {
   return [
@@ -44,6 +46,19 @@ export function buildAsoTools(deps: {
       readOnly: true,
       input: z.object({ appId: AppId }),
       run: async (input) => AsoKeywordsSchema.parse(await deps.worker('aso.keywords', input)),
+    }),
+    defineTool({
+      name: 'audit_listing',
+      title: 'Auditing the App Store listing',
+      description:
+        'Check an app’s name, subtitle and keyword field against how App Store search indexes them (unused characters, spaces after commas, words repeated across fields, missing subtitle or promotional text, too few screenshots), with a cleaned keyword string; plus keyword ideas (tracked terms ranked 11–30, words competitors above you use in their names, words from your reviews) and the app’s Product Page Optimization tests with their state and dates. Apple doesn’t expose A/B test results; read the funnel around a test’s dates instead. Read-only: propose changes with propose_listing_changes.',
+      readOnly: true,
+      input: z.object({ appId: AppId }),
+      run: async ({ appId }) => {
+        if (!deps.insights)
+          throw appError('UNAVAILABLE', 'The listing audit isn’t available here.');
+        return deps.insights(appId);
+      },
     }),
     defineTool({
       name: 'search_app_store',

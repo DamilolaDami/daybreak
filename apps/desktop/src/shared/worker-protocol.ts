@@ -4,6 +4,7 @@ import type { AppEvent, AppError, Channel } from '@daybreak/contracts';
 export const workerChannels = [
   'apps.list',
   'apps.create',
+  'apps.remove',
   'reviews.list',
   'reviews.detail',
   'reviews.preferences',
@@ -58,6 +59,7 @@ export const workerChannels = [
   'aso.keywords',
   'aso.setKeywords',
   'aso.sync',
+  'aso.overview',
 ] as const;
 
 /**
@@ -74,6 +76,7 @@ export const internalWorkerChannels = [
   'crashes.get',
   'store.recordStatus',
   'store.markDrafted',
+  'aso.ideas',
 ] as const;
 export type InternalChannel = (typeof internalWorkerChannels)[number];
 

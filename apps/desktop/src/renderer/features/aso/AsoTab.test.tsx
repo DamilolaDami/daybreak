@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import axe from 'axe-core';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { App, AsoFunnel, AsoKeywords } from '@daybreak/contracts';
+import type { App, AsoFunnel, AsoInsights, AsoKeywords } from '@daybreak/contracts';
 import { useUi } from '../../lib/ui-store';
 import { AsoTab } from './AsoTab';
 
@@ -43,6 +43,50 @@ const keywords: AsoKeywords = {
   lastError: null,
 };
 
+const insights: AsoInsights = {
+  audit: {
+    version: 'next',
+    findings: [
+      {
+        id: 'keywords-spaces',
+        severity: 'fix',
+        field: 'keywords',
+        title: 'Spaces after commas',
+        detail: 'Apple splits on commas.',
+      },
+    ],
+    usage: { name: 22, subtitle: 18, keywords: 40 },
+    terms: [
+      { term: 'recipes', waste: null },
+      { term: 'eatwise', waste: 'in_name' },
+      { term: 'diet', waste: null },
+    ],
+    cleanedKeywords: 'recipes,diet',
+    canApply: true,
+  },
+  ideas: [
+    {
+      term: 'macros',
+      source: 'reviews',
+      why: '4 of your reviews use this word.',
+      rank: null,
+      tracked: false,
+    },
+  ],
+  experiments: [
+    {
+      id: 'e1',
+      name: 'Bold screenshots',
+      state: 'APPROVED',
+      trafficProportion: 50,
+      startDate: Date.UTC(2026, 10, 20),
+      endDate: null,
+      treatments: ['Bold'],
+    },
+  ],
+  notes: [],
+};
+
 function setup(f: AsoFunnel) {
   const invoke = vi.fn(async (channel: string) => ({
     ok: true,
@@ -51,9 +95,11 @@ function setup(f: AsoFunnel) {
         ? f
         : channel === 'aso.keywords' || channel === 'aso.setKeywords'
           ? keywords
-          : channel === 'aso.enable'
+          : channel === 'aso.enable' || channel === 'listing.propose'
             ? { id: 'plan-a' }
-            : [],
+            : channel === 'aso.insights'
+              ? insights
+              : [],
   }));
   Object.defineProperty(window, 'daybreak', {
     configurable: true,
@@ -95,4 +141,76 @@ it('shows ranks and tracks new terms by keyboard', async () => {
     country: 'us',
     keywords: [],
   });
+});
+
+it('checks the listing, proposes the cleanup as a plan, and suggests terms to track', async () => {
+  const { invoke } = setup(funnel('waiting'));
+  expect(await screen.findByText('Spaces after commas.')).toBeTruthy();
+  // Wasted keywords are struck through in the field itself.
+  expect(screen.getByText('eatwise').closest('del')).toBeTruthy();
+  expect(screen.getByText('Bold screenshots')).toBeTruthy();
+  expect(screen.getByText('Running')).toBeTruthy();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Clean up keywords' }));
+  expect(invoke).toHaveBeenCalledWith('listing.propose', {
+    appId: APP,
+    version: 'next',
+    changes: { keywords: 'recipes,diet' },
+    goal: 'Stop wasting keyword characters',
+  });
+  await vi.waitFor(() => expect(useUi.getState().selectedPlanId).toBe('plan-a'));
+  await user.click(screen.getByRole('button', { name: 'Track “macros”' }));
+  expect(invoke).toHaveBeenCalledWith('aso.setKeywords', {
+    appId: APP,
+    country: 'us',
+    keywords: ['meal planner', 'macros'],
+  });
+});
+
+it('offers starter terms to a new user and tracks the ticked ones', async () => {
+  const empty: AsoKeywords = { ...keywords, keywords: [], competitors: [] };
+  const starter: AsoInsights = {
+    ...insights,
+    ideas: [
+      { term: 'eatwise', source: 'starter', why: 'Your app’s name.', rank: null, tracked: false },
+      {
+        term: 'live healthier',
+        source: 'starter',
+        why: 'The words after your brand in the name.',
+        rank: null,
+        tracked: false,
+      },
+    ],
+  };
+  const invoke = vi.fn(async (channel: string) => ({
+    ok: true,
+    data:
+      channel === 'aso.funnel'
+        ? funnel('waiting')
+        : channel === 'aso.keywords' || channel === 'aso.setKeywords'
+          ? empty
+          : channel === 'aso.insights'
+            ? starter
+            : [],
+  }));
+  Object.defineProperty(window, 'daybreak', {
+    configurable: true,
+    value: { invoke, onEvent: () => () => undefined },
+  });
+  const { container } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AsoTab app={app} />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('checkbox', { name: /live healthier/ }));
+  await user.click(screen.getByRole('button', { name: 'Track 1 term' }));
+  expect(invoke).toHaveBeenCalledWith('aso.setKeywords', {
+    appId: APP,
+    country: 'us',
+    keywords: ['eatwise'],
+  });
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
 });

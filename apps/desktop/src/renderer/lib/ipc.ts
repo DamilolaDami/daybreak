@@ -21,6 +21,45 @@ export const useAppInfo = () =>
 export const useApps = () =>
   useQuery({ queryKey: ['apps.list'], queryFn: () => call('apps.list', {}) });
 
+// Local views depend on the app set. Store/network reads should keep their
+// normal freshness policy instead of being refetched in a burst after removal.
+const APP_DATA_QUERIES = new Set([
+  'apps.list',
+  'plans.list',
+  'brief.daily',
+  'brief.today',
+  'recap.latest',
+  'sales.summary',
+  'sales.overview',
+  'reviews.list',
+  'reviews.stats',
+  'reviews.detail',
+  'reviews.processing',
+  'reviews.syncState',
+  'aso.overview',
+  'aso.funnel',
+  'aso.keywords',
+  'crashes.all',
+  'crashes.list',
+  'changes.list',
+]);
+
+export function useRemoveApp() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Input<'apps.remove'>) => call('apps.remove', input),
+    onSuccess: (_result, { appId }) => {
+      qc.setQueryData<Output<'apps.list'>>(['apps.list'], (old) =>
+        old?.filter((app) => app.id !== appId),
+      );
+      qc.removeQueries({ predicate: (query) => query.queryKey.includes(appId) });
+      void qc.invalidateQueries({
+        predicate: (query) => APP_DATA_QUERIES.has(String(query.queryKey[0])),
+      });
+    },
+  });
+}
+
 export const useAgentStatus = () =>
   useQuery({
     queryKey: ['agent.status'],
@@ -325,6 +364,16 @@ export const useAsoFunnel = (appId: string, days: 7 | 30 | 90) =>
     placeholderData: (prev) => prev,
   });
 
+export const useAsoOverview = () =>
+  useQuery({ queryKey: ['aso.overview'], queryFn: () => call('aso.overview', {}) });
+
+export const useAsoInsights = (appId: string) =>
+  useQuery({
+    queryKey: ['aso.insights', appId],
+    queryFn: () => call('aso.insights', { appId }),
+    staleTime: 5 * 60_000,
+  });
+
 export const useAsoKeywords = (appId: string) =>
   useQuery({ queryKey: ['aso.keywords', appId], queryFn: () => call('aso.keywords', { appId }) });
 
@@ -384,7 +433,10 @@ export function useAppEvents() {
   useEffect(
     () =>
       window.daybreak.onEvent((e) => {
-        if (e.type === 'apps.changed') void qc.invalidateQueries({ queryKey: ['apps.list'] });
+        if (e.type === 'apps.changed')
+          void qc.invalidateQueries({
+            predicate: (query) => APP_DATA_QUERIES.has(String(query.queryKey[0])),
+          });
         if (e.type === 'reviews.syncing')
           void qc.invalidateQueries({ queryKey: ['reviews.syncState'] });
         if (e.type === 'reviews.changed') {
@@ -406,6 +458,8 @@ export function useAppEvents() {
         if (e.type === 'aso.synced') {
           void qc.invalidateQueries({ queryKey: ['aso.funnel', e.appId] });
           void qc.invalidateQueries({ queryKey: ['aso.keywords', e.appId] });
+          void qc.invalidateQueries({ queryKey: ['aso.overview'] });
+          void qc.invalidateQueries({ queryKey: ['aso.insights', e.appId] });
         }
         if (e.type === 'recap.ready') void qc.invalidateQueries({ queryKey: ['recap.latest'] });
         if (e.type === 'store.changed') void qc.invalidateQueries({ queryKey: ['store.builds'] });

@@ -1,3 +1,4 @@
+import { useAppRemoval } from '../apps/remove-app-store';
 import type { App, PlanSummary, Background } from '@daybreak/contracts';
 import type { AppTab, SettingsSection, Theme } from '../../lib/ui-store';
 
@@ -17,7 +18,7 @@ export interface CommandDeps {
   apps: App[];
   plans: PlanSummary[];
   chatActions?: { id: string; label: string; hint: string; run(): void }[];
-  go(view: 'brief' | 'reviews' | 'crashes'): void;
+  go(view: 'brief' | 'reviews' | 'crashes' | 'aso'): void;
   openApp(id: string, tab?: AppTab): void;
   openPlan(id: string): void;
   openPlans(): void;
@@ -70,6 +71,13 @@ export function buildCommands(d: CommandDeps): Command[] {
   const waiting = d.plans.filter((p) => ['draft', 'partial', 'failed'].includes(p.status));
   const appName = (id: string) => d.apps.find((a) => a.id === id)?.name;
   return [
+    ...d.apps.map<Command>((app) => ({
+      id: `remove-app:${app.id}`,
+      group: 'Apps',
+      label: `Remove ${app.name} from Daybreak`,
+      keywords: 'delete disconnect app local data',
+      run: () => useAppRemoval.getState().request(app),
+    })),
     ...(d.chatActions ?? []).map<Command>((action) => ({
       ...action,
       group: 'Agent',
@@ -106,6 +114,14 @@ export function buildCommands(d: CommandDeps): Command[] {
       shortcut: '⌘3',
       keywords: 'sentry errors spikes bugs',
       run: () => d.go('crashes'),
+    },
+    {
+      id: 'go:aso',
+      group: 'Go to',
+      label: 'Search & ASO',
+      shortcut: '⌘4',
+      keywords: 'aso keywords ranks impressions conversion funnel competitors search all apps',
+      run: () => d.go('aso'),
     },
     {
       id: 'go:plans',

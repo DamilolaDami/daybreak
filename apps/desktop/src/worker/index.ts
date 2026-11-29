@@ -1,3 +1,4 @@
+import { removeAppData } from '@daybreak/db';
 import { makeReadReleaseImpact, releaseCandidates } from './release-impact';
 import { DRAFTS_JOB, DRAFTS_KEY, prepareBriefDrafts, withPrepared } from './overnight-drafts';
 import {
@@ -63,6 +64,7 @@ import {
   setTrackedKeywords,
   syncAso,
 } from './aso-sync';
+import { asoOverview, briefAsoAlerts, ideasFor } from './aso-insights';
 import {
   SALES_JOB,
   salesCredentials,
@@ -178,6 +180,7 @@ async function main() {
     settings,
     crashes: crashRepo,
     rejections: () => currentRejections(storeDeps),
+    asoAlerts: () => briefAsoAlerts({ apps, aso: createAsoRepo(db), settings }),
     emit: (event: AppEvent) => send({ kind: 'event', event }),
   };
   const recapDeps = {
@@ -346,6 +349,12 @@ async function main() {
 
   const handlers: { [C in WorkerChannel | InternalChannel]: (input: unknown) => unknown } = {
     'apps.list': () => apps.list(),
+    'apps.remove': (raw) => {
+      const { appId } = contract['apps.remove'].input.parse(raw);
+      removeAppData(db, appId);
+      send({ kind: 'event', event: { type: 'apps.changed' } });
+      return { removed: true };
+    },
     'apps.create': (raw) => {
       const created = apps.create(contract['apps.create'].input.parse(raw));
       send({ kind: 'event', event: { type: 'apps.changed' } });
@@ -491,6 +500,9 @@ async function main() {
       return { queued: true };
     },
     'brief.rules': () => briefRules(settings),
+    'aso.overview': () => asoOverview(asoDeps),
+    // Main-only: keyword ideas, given the listing text main just read.
+    'aso.ideas': (raw) => ideasFor(raw, { ...asoDeps, reviews }),
     'aso.funnel': (raw) => {
       const q = contract['aso.funnel'].input.parse(raw);
       return readFunnel(q.appId, q.days, asoDeps);
