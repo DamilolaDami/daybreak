@@ -233,12 +233,18 @@ export async function draftAnalyticsPlan(deps: StoreSetupDeps, appId: string): P
   const app = await appFor(deps, appId);
   const http = await ascClientFor(deps.credentialDb, app.ascCredentialId);
   const existing = await findAnalyticsRequest(http, app.ascAppId);
+  // Nothing to approve: say so instead of saving a plan that does nothing.
+  if (existing && !existing.stopped)
+    throw appError(
+      'INVALID_INPUT',
+      `Analytics is already on for ${app.name}. Apple’s first reports arrive within 1–2 days.`,
+    );
   return deps.createPlan(
     buildAnalyticsPlan({
       appId,
       appName: app.name,
       ascAppId: app.ascAppId,
-      alreadyOn: Boolean(existing && !existing.stopped),
+      alreadyOn: false,
     }),
   );
 }
