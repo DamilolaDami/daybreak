@@ -1,0 +1,22 @@
+{
+  "name": "@daybreak/connector-google-play",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@daybreak/core": "workspace:*",
+    "jose": "6.2.17",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2",
+    "msw": "3.0.8"
+  }
+}

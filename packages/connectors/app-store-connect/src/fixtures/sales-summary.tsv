@@ -1,0 +1,10 @@
+Apple Identifier	Parent Identifier	Product Type Identifier	Units	Developer Proceeds	Customer Price	Currency of Proceeds	Customer Currency	Title
+123		1F	10.00	0.00	0.00	USD	USD	Example app
+123		3F	4.00	0.00	0.00	USD	USD	Example app
+123		7F	8.00	0.00	0.00	USD	USD	Example app
+900	APP-SKU	IAY	3.00	1.99	2.99	USD	USD	Subscription
+900	APP-SKU	IAY	-1.00	1.99	-2.99	USD	USD	Subscription refund
+123		1F	-2.00	0.70	-0.99	EUR	EUR	App refund
+901	APP-SKU	IA1	2.00	0.10	0.20	EUR	GBP	Purchase
+999		1F	1000.00	9.00	10.00	USD	USD	Other app
+902	OTHER-SKU	IAY	100.00	9.00	10.00	USD	USD	Other subscription

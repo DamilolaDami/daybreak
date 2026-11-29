@@ -1,0 +1,11 @@
+# 0008: Bounded rich agent presentations
+
+The agent stream supports validated presentation cards alongside text, tools, questions and plans. A read-only `present_in_chat` tool accepts a bounded discriminated schema: Markdown, numeric summaries, line/bar charts, comparison tables, callouts, read-only checklists and collapsible evidence. Main assigns provenance and the active turn; delayed data-tool responses cannot attach to another turn. Reusing a card id replaces its existing slot within a pending turn. Cards are persisted through the existing chat contract and revalidated on reload.
+
+Sales history and release-impact read tools build cards directly from validated results. Model-created cards are explicitly labeled as agent presentations rather than verified tool results. Numeric blocks name their source, retain missing values as null and use safe integers (micros for money, basis points for percentages). Charts show exact values through a keyboard-operable data-point selector and a data table. Units and currencies cannot be silently mixed in one series.
+
+Actions are a fixed registry: open an app tab, settings, a plan, the brief or reviews, or explicitly send another normal agent prompt. No action can approve, apply, discard or invoke arbitrary IPC, URLs or code. Opening a plan uses the normal review dialog and its approval rules. Card actions are also exposed through the command palette.
+
+Markdown uses react-markdown and remark-gfm with raw HTML disabled, remote images suppressed and only plain HTTPS or generated local footnote links permitted. A complete `daybreak` JSON fence can use the same input schema; incomplete streamed fences remain a placeholder and invalid cards offer escaped source instead of crashing. Nested cards are disabled. Arbitrary HTML, scripts, CSS, network requests and executable widgets are outside this protocol. Code blocks copy plain text through a bounded typed main-process clipboard handler.
+
+Long Markdown lists, tables and chat transcripts use TanStack Virtual. Scroll follows streamed content only while the reader is near the bottom; otherwise the reader can explicitly jump to the latest response. Layout, colors and spacing use shared tokens, including light and dark appearances.

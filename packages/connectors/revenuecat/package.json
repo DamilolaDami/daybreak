@@ -1,0 +1,21 @@
+{
+  "name": "@daybreak/connector-revenuecat",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@daybreak/core": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "msw": "3.0.8",
+    "vitest": "5.1.2"
+  }
+}

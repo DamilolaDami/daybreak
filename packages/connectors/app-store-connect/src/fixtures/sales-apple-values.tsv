@@ -1,0 +1,4 @@
+Provider	Provider Country	SKU	Developer	Title	Version	Product Type Identifier	Units	Developer Proceeds	Begin Date	End Date	Customer Currency	Country Code	Currency of Proceeds	Apple Identifier	Customer Price	Promo Code	Parent Identifier	Subscription	Period	Category	CMB	Order Type
+APPLE	US	APP-SKU	Example	Example app	1.0	1F	25	0.00	10/01/2026	10/31/2026	USD	US		123	0.00					Games		
+APPLE	US	APP-SKU	Example	Example app	1.0	7F	8	0	10/01/2026	10/31/2026		US		123	0					Games		
+APPLE	US	product	Example	Example purchase		IA1	2	.70	10/01/2026	10/31/2026	USD	US	USD	900	.99		APP-SKU			Games		

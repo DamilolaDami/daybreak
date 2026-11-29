@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+@import '@daybreak/ui/styles.css';
+@import '@daybreak/ui/chat.css';
+@import '@daybreak/ui/impact.css';
+
+@source '../../../../packages/ui/src';
+
+html,
+body,
+#root {
+  height: 100%;
+  /* The shell never scrolls; only panes inside it do. Without this, any
+     out-of-flow element (e.g. sr-only text in a long chat) grows the document
+     and scrollIntoView drags the whole window up. */
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Bundled artwork is local in development and in packaged builds. */
+:root {
+  --wallpaper-first-light: url('./assets/backgrounds/first-light-v2.jpg');
+  --wallpaper-mist-coast: url('./assets/backgrounds/mist-coast.jpg');
+  --wallpaper-lunar-dunes: url('./assets/backgrounds/lunar-dunes.jpg');
+  --wallpaper-blue-hour: url('./assets/backgrounds/blue-hour.jpg');
+}

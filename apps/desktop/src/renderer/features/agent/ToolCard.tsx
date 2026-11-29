@@ -1,0 +1,142 @@
+import { cn } from '@daybreak/ui';
+import { CheckIcon, CloseIcon } from '../../icons';
+import type { MessagePart } from '../../lib/agent-store';
+
+type ToolPart = Extract<MessagePart, { kind: 'tool' }>;
+
+/** [running, finished] wording for each tool the agent can call. */
+const TITLES: Record<string, [string, string]> = {
+  present_in_chat: ['Preparing a card', 'Presented a card'],
+  get_store_funnel: ['Reading the App Store funnel', 'Read the App Store funnel'],
+  get_keyword_ranks: ['Checking keyword ranks', 'Checked keyword ranks'],
+  search_app_store: ['Searching the App Store', 'Searched the App Store'],
+  compare_listings: ['Comparing App Store listings', 'Compared App Store listings'],
+  list_apps: ['Listing your apps', 'Listed your apps'],
+  list_store_keys: ['Checking saved store keys', 'Checked saved store keys'],
+  list_app_store_apps: ['Looking up your App Store apps', 'Looked up your App Store apps'],
+  check_google_play_access: ['Checking Google Play access', 'Checked Google Play access'],
+  how_to_connect_store: ['Getting setup steps', 'Got setup steps'],
+  propose_new_app: ['Preparing an app for you to confirm', 'Prepared an app for you to confirm'],
+  command: ['Running a read-only command', 'Ran a read-only command'],
+  get_app_listing: ['Reading your App Store listing', 'Read your App Store listing'],
+  propose_listing_changes: [
+    'Drafting listing changes',
+    'Drafted listing changes for you to review',
+  ],
+  get_builds: ['Checking your builds and TestFlight', 'Checked your builds and TestFlight'],
+  propose_build_actions: ['Drafting build actions', 'Drafted build actions for you to review'],
+  get_store_catalog: ['Reading your App Store subscriptions', 'Read your App Store subscriptions'],
+  read_paywall_code: ['Reading your paywall code', 'Read your paywall code'],
+  propose_subscription_setup: ['Drafting a subscription plan', 'Drafted a plan for you to review'],
+  get_release_readiness: ['Checking what Apple still needs', 'Checked what Apple still needs'],
+  propose_release: ['Drafting the release plan', 'Drafted a release plan for you to review'],
+  search_reviews: ['Searching reviews', 'Searched reviews'],
+  get_review_stats: ['Summing up ratings', 'Summed up ratings'],
+  get_sales_metrics: ['Reading sales and downloads', 'Read sales and downloads'],
+  get_release_impact: ['Comparing release impact', 'Compared release impact'],
+  list_crashes: ['Reading crashes', 'Read crashes'],
+  get_crash: ['Reading the stack trace', 'Read the stack trace'],
+  get_sales_history: ['Reading sales history', 'Read sales history'],
+  get_subscription_metrics: ['Reading subscription metrics', 'Read subscription metrics'],
+  sync_reviews: ['Fetching new reviews', 'Queued a review fetch'],
+  propose_review_replies: ['Drafting review replies', 'Drafted replies for you to review'],
+  get_today_brief: ['Reading today’s brief', 'Read today’s brief'],
+  ask_user: ['Waiting for your answers', 'Received your response'],
+  list_plans: ['Listing plans', 'Listed plans'],
+  get_plan: ['Reading a plan', 'Read a plan'],
+  get_release_commits: [
+    'Reading commits since the last release',
+    'Read commits since the last release',
+  ],
+  open_in_daybreak: ['Opening it in Daybreak', 'Opened it in Daybreak'],
+};
+
+const title = (t: ToolPart) => {
+  const pair = TITLES[t.name] ?? [`Using ${t.name || 'a tool'}`, `Used ${t.name || 'a tool'}`];
+  return t.status === 'running'
+    ? `${pair[0]}…`
+    : t.status === 'error'
+      ? `${pair[0]} failed`
+      : pair[1];
+};
+
+const pretty = (v: unknown) => {
+  if (typeof v === 'string') {
+    try {
+      return JSON.stringify(JSON.parse(v), null, 2);
+    } catch {
+      return v;
+    }
+  }
+  return JSON.stringify(v, null, 2);
+};
+
+/** A compact, expandable row for one tool call, live while it runs. */
+export function ToolCard({ tool }: { tool: ToolPart }) {
+  const hasInput = tool.input !== undefined && JSON.stringify(tool.input) !== '{}';
+  const hasDetail = hasInput || Boolean(tool.output);
+  const head = (
+    <span className="flex items-center gap-2">
+      <StatusIcon status={tool.status} />
+      <span
+        className={cn('text-[12.5px]', tool.status === 'error' ? 'text-danger' : 'text-fg-muted')}
+      >
+        {title(tool)}
+      </span>
+    </span>
+  );
+  if (!hasDetail) return <div className="py-0.5">{head}</div>;
+  return (
+    <details className="group min-w-0 py-0.5">
+      <summary className="flex cursor-pointer list-none items-center gap-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        {head}
+        <span
+          aria-hidden="true"
+          className="ml-1 text-[11px] text-fg-muted/70 transition-transform group-open:rotate-90"
+        >
+          ›
+        </span>
+        <span className="sr-only">Show details</span>
+      </summary>
+      <div className="mt-1.5 ml-6 flex min-w-0 flex-col gap-1.5">
+        {hasInput && <Block label="Input" text={pretty(tool.input)} />}
+        {tool.output && (
+          <Block label={tool.status === 'error' ? 'Error' : 'Result'} text={pretty(tool.output)} />
+        )}
+      </div>
+    </details>
+  );
+}
+
+function Block({ label, text }: { label: string; text: string }) {
+  return (
+    <div>
+      <p className="text-[10.5px] font-semibold tracking-wide text-fg-muted uppercase">{label}</p>
+      <pre className="mt-0.5 max-h-40 overflow-auto rounded-md bg-surface-2 px-2.5 py-1.5 font-mono text-[11px] leading-4 whitespace-pre-wrap text-fg-muted [overflow-wrap:anywhere]">
+        {text}
+      </pre>
+    </div>
+  );
+}
+
+function StatusIcon({ status }: { status: ToolPart['status'] }) {
+  if (status === 'running') {
+    return (
+      <span
+        aria-hidden="true"
+        className="size-3.5 animate-spin rounded-full border-[1.5px] border-fg/20 border-t-accent motion-reduce:animate-none"
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex size-3.5 items-center justify-center rounded-full [&>svg]:size-2.5',
+        status === 'done' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger',
+      )}
+    >
+      {status === 'done' ? <CheckIcon /> : <CloseIcon />}
+    </span>
+  );
+}
