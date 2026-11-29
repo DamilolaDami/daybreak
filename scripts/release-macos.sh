@@ -33,7 +33,7 @@ dmg="$ROOT/apps/desktop/dist/Daybreak-$version-arm64.dmg"
 result="$(mktemp)"
 trap 'rm -f "$result"' EXIT
 xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --wait --output-format json > "$result"
-node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(r.status!=="Accepted"){console.error("DMG notarization:",r.status,"submission:",r.id);process.exit(1)}console.log("DMG notarization accepted:",r.id)' "$result"
+node -e 'const fs=require("node:fs");const {z}=require("./apps/desktop/node_modules/zod");const r=z.object({status:z.string(),id:z.string()}).parse(JSON.parse(fs.readFileSync(process.argv[1],"utf8")));if(r.status!=="Accepted"){console.error("DMG notarization:",r.status,"submission:",r.id);process.exit(1)}console.log("DMG notarization accepted:",r.id)' "$result"
 xcrun stapler staple "$dmg"
 xcrun stapler validate "$dmg"
 echo "Signed and notarized: $APP"
