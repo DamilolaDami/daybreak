@@ -73,7 +73,11 @@ function syncStore() {
   const tab = q.get('tab');
   const theme = q.get('theme');
   useUi.setState({
-    ...(view === 'brief' || view === 'reviews' || view === 'crashes' || view === 'aso'
+    ...(view === 'brief' ||
+    view === 'reviews' ||
+    view === 'crashes' ||
+    view === 'aso' ||
+    view === 'activity'
       ? { view }
       : app
         ? { view: 'app' as const }
