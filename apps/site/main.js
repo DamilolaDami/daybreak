@@ -38,3 +38,35 @@ if ('IntersectionObserver' in window) {
 } else {
   items.forEach((el) => el.classList.add('in'));
 }
+
+// Download buttons follow the newest published release. Without JavaScript (or
+// if GitHub can't be reached) they keep linking to /releases/latest, which
+// GitHub redirects to the newest release page, so nothing here needs editing
+// when a version ships.
+const RELEASES = 'https://api.github.com/repos/DamilolaDami/daybreak-releases/releases/latest';
+const DMG = /^Daybreak-(\d+\.\d+\.\d+)-arm64\.dmg$/;
+fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' } })
+  .then((res) => (res.ok ? res.json() : null))
+  .then((release) => {
+    const assets = Array.isArray(release?.assets) ? release.assets : [];
+    const dmg = assets.find((a) => typeof a?.name === 'string' && DMG.test(a.name));
+    const url = dmg?.browser_download_url;
+    // Only ever point at this repository's own release downloads.
+    if (
+      typeof url !== 'string' ||
+      !url.startsWith('https://github.com/DamilolaDami/daybreak-releases/releases/download/')
+    )
+      return;
+    const version = DMG.exec(dmg.name)?.[1];
+    document.querySelectorAll('[data-download]').forEach((a) => {
+      a.setAttribute('href', url);
+      if (version) a.setAttribute('aria-label', `Download Daybreak ${version} for Mac`);
+    });
+    if (version)
+      document.querySelectorAll('[data-version-note]').forEach((p) => {
+        p.textContent = `Version ${version} · For Macs with Apple silicon. Signed and notarized.`;
+      });
+  })
+  .catch(() => {
+    // Offline or rate-limited: the /releases/latest links still work.
+  });
