@@ -6,6 +6,11 @@ type ToolPart = Extract<MessagePart, { kind: 'tool' }>;
 
 /** [running, finished] wording for each tool the agent can call. */
 const TITLES: Record<string, [string, string]> = {
+  get_app_store_settings: ['Reading categories and age-rating answers', 'Read categories and age-rating answers'],
+  propose_app_store_settings: ['Drafting App Store information', 'Drafted App Store information changes'],
+  get_screenshots: ['Reading App Store screenshots', 'Read App Store screenshots'],
+  get_screenshot_assets: ['Finding screenshot image files', 'Found available screenshot image files'],
+  propose_screenshots: ['Drafting screenshot uploads and order', 'Drafted screenshot changes'],
   present_in_chat: ['Preparing a card', 'Presented a card'],
   get_store_funnel: ['Reading the App Store funnel', 'Read the App Store funnel'],
   audit_listing: ['Auditing the App Store listing', 'Audited the App Store listing'],

@@ -8,6 +8,8 @@ import {
   ASC_STEP,
   ASO_STEP,
   SHOT_STEP,
+  APP_INFO_STEP,
+  AGE_RATING_STEP,
   BUILD_STEP,
   LISTING_STEP,
   RELEASE_STEP,
@@ -23,6 +25,7 @@ import {
   ensurePrice,
   ensureSubscription,
   updateListingField,
+  updateAppStoreSettings,
   enableAnalytics,
   uploadScreenshot,
   orderScreenshots,
@@ -194,6 +197,8 @@ export async function runPlan(
         as<{ versionId: string; buildId: string; expectedCurrentBuildId: string | null }>(i),
       ),
     ),
+    [APP_INFO_STEP]: withAsc((http, i) => updateAppStoreSettings(http, ascAppId, i)),
+    [AGE_RATING_STEP]: withAsc((http, i) => updateAppStoreSettings(http, ascAppId, i)),
     [SHOT_STEP.upload]: withAsc(async (http, i) => {
       const input = as<{
         localizationId: string;

@@ -1,3 +1,4 @@
+import { AppStoreChangesSchema, AppStoreSettingsSchema } from './app-store-settings';
 import { UpdateStatusSchema } from './updates';
 import {
   CrashListSchema,
@@ -212,6 +213,15 @@ export const contract = {
   'aso.insights': { input: z.object({ appId: z.string().uuid() }), output: AsoInsightsSchema },
   /** Draft a plan that turns on App Store analytics reports (needs an Admin key). */
   'aso.enable': { input: z.object({ appId: z.string().uuid() }), output: PlanSchema },
+  /** Editable app information, category choices and age-rating questionnaire answers. */
+  'store.appInfo': {
+    input: z.object({ appId: z.string().uuid() }),
+    output: AppStoreSettingsSchema,
+  },
+  'appInfo.propose': {
+    input: z.object({ appId: z.string().uuid(), changes: AppStoreChangesSchema }),
+    output: PlanSchema,
+  },
   /** Screenshot sets of the version being prepared (or the live one), for one locale. */
   'screenshots.list': {
     input: z.object({

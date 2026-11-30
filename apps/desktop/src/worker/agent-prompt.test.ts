@@ -54,3 +54,11 @@ it('treats crash data as untrusted and keeps crash triage read-only', () => {
   expect(prompt).toContain('You cannot change code, resolve issues or touch the');
   expect(prompt).toContain('label guesses as guesses');
 });
+
+it('uses approved screenshot and app-information plans without guessing questionnaire answers', () => {
+  const prompt = agentSystemPrompt();
+  expect(prompt).toContain('get_app_store_settings → propose_app_store_settings');
+  expect(prompt).toContain('never invent questionnaire answers');
+  expect(prompt).toContain('get_screenshots → get_screenshot_assets → propose_screenshots');
+  expect(prompt).toContain('Re-read readiness after they apply before submitting');
+});

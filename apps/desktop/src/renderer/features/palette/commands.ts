@@ -1,3 +1,4 @@
+import { useAppStoreSettingsDialog } from '../app/app-store-settings-state';
 import { useReleases } from '../releases/release-store';
 import { useAppRemoval } from '../apps/remove-app-store';
 import type { App, PlanSummary, Background } from '@daybreak/contracts';
@@ -111,6 +112,10 @@ export function buildCommands(d: CommandDeps): Command[] {
       keywords: 'releases release notes changelog updates version',
       run: () => useReleases.getState().show(),
     },
+    ...d.apps.filter((app) => app.ascAppId && app.ascCredentialId).flatMap((app) => [
+      { id: `categories:${app.id}`, group: 'Apps' as const, label: `Edit ${app.name} App Store categories`, keywords: 'primary secondary category', run: () => useAppStoreSettingsDialog.getState().open(app.id, 'categories') },
+      { id: `age-rating:${app.id}`, group: 'Apps' as const, label: `${app.name} age-rating questionnaire`, keywords: 'content rating questions age', run: () => useAppStoreSettingsDialog.getState().open(app.id, 'ageRating') },
+    ]),
     ...d.apps.map<Command>((app) => ({
       id: `remove-app:${app.id}`,
       group: 'Apps',

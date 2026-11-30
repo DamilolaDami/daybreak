@@ -1,3 +1,4 @@
+import { buildAppStoreSettingsHandlers } from './app-store-settings';
 import { makeUpdateChecker } from '../services/updates';
 import { makeNativeUpdater } from '../services/native-updater';
 import { buildUpdateHandlers } from './updates';
@@ -78,6 +79,7 @@ export function buildHandlers(deps: {
 
   return {
     ...buildClipboardHandlers(clipboard),
+    ...buildAppStoreSettingsHandlers(deps.storeSetup),
     ...buildUpdateHandlers(updater),
     'app.info': async () => ({
       version: app.getVersion(),

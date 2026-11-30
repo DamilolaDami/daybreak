@@ -55,7 +55,7 @@ export function buildReleaseTools(deps: ReleaseToolDeps) {
       name: 'get_release_readiness',
       title: 'Checking what Apple still needs',
       description:
-        'Checklist for the App Store version being prepared: build attached, export compliance, description, keywords, support URL, What’s New, screenshots, App Review contact, demo account, privacy policy, category, age rating, copyright. Each item says whether the agent can fix it (via propose_release) or only the user can (screenshots, privacy policy, category, age rating, demo password). Read-only.',
+        'Checklist for the App Store version being prepared: build attached, export compliance, description, keywords, support URL, What’s New, screenshots, App Review contact, demo account, privacy policy, category, age rating, copyright. Each item says whether the agent can fix it. Use propose_release for release fields, propose_screenshots for screenshots, and propose_app_store_settings for categories and age-rating answers. Privacy policy and demo password still need user setup. Read-only.',
       readOnly: true,
       input: z.object({ appId }),
       run: ({ appId }) => readinessFor(deps, appId),

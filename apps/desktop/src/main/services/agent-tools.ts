@@ -1,3 +1,5 @@
+import { buildAppStoreTools } from './agent-tools-app-store';
+import type { ScreenshotStaging } from './screenshots';
 import { buildPresentationTools, presentChatCard } from './agent-tools-presentation';
 import { buildReleaseImpactTools } from './agent-tools-impact';
 import { buildCrashTools } from './agent-tools-crashes';
@@ -41,6 +43,7 @@ import {
  * can see a secret or write to a store.
  */
 export interface AgentToolDeps extends ReleaseToolDeps {
+  staging?: ScreenshotStaging;
   listApps(): Promise<App[]>;
   listCredentials(): Promise<CredentialSummary[]>;
   credentialDb: creds.CredentialDb;
@@ -175,6 +178,7 @@ export function buildAgentTools(deps: AgentToolDeps) {
         return deps.interactions.reviewPlan(plan, app.name, planSummary(plan));
       },
     }),
+    ...buildAppStoreTools(deps),
     ...buildPresentationTools(deps),
     ...buildAppTools(deps),
     ...buildCrashTools(deps),

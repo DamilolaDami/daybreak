@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@daybreak/contracts": "workspace:*",
     "@daybreak/core": "workspace:*",
     "jose": "6.2.17",
     "zod": "4.6.7"

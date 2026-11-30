@@ -97,6 +97,7 @@ app.whenReady().then(async () => {
       worker: (channel, input) => call(channel, input),
       broadcast,
       interactions,
+      staging,
     },
     app.getVersion(),
   );

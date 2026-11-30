@@ -312,4 +312,5 @@ export * from './store-status';
 export * from './analytics';
 export * from './itunes';
 export * from './screenshots';
+export * from './app-store-settings';
 export * from './experiments';

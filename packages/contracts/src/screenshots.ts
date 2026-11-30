@@ -48,5 +48,12 @@ export const ScreenshotOrderSchema = z
       z.object({ stagedId: z.string().regex(/^[0-9a-f]{64}$/) }),
     ]),
   )
-  .max(10, 'Apple allows at most 10 screenshots per device size');
+  .max(10, 'Apple allows at most 10 screenshots per device size')
+  .refine(
+    (order) =>
+      new Set(
+        order.map((entry) => ('id' in entry ? `existing:${entry.id}` : `new:${entry.stagedId}`)),
+      ).size === order.length,
+    'Each screenshot can appear only once',
+  );
 export type ScreenshotOrder = z.infer<typeof ScreenshotOrderSchema>;

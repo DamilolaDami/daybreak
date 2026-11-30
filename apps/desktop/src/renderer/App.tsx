@@ -1,3 +1,4 @@
+import { AppStoreSettingsDialog } from './features/app/AppStoreSettingsDialog';
 import { ReleaseSheet } from './features/releases/ReleaseSheet';
 import { RemoveAppDialog } from './features/apps/RemoveAppDialog';
 import { AppStoreLink } from './features/app/AppStoreLink';
@@ -164,6 +165,7 @@ export function App() {
       <PlanDialog />
       <RecapDialog />
       <ScreenshotsDialog />
+      <AppStoreSettingsDialog />
       <ReviewDialogs />
 
       {/*

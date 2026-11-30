@@ -9,3 +9,4 @@ export * from './release-plan';
 export * from './listing-revert';
 export * from './aso-plan';
 export * from './screenshot-plan';
+export * from './app-store-settings-plan';
