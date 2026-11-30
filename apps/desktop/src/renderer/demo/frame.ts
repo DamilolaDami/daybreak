@@ -3,6 +3,7 @@
 import { DEFAULT_APPEARANCE } from '@daybreak/contracts';
 import { useReleases } from '../features/releases/release-store';
 import { useUi } from '../lib/ui-store';
+import { useAppStoreSettingsDialog } from '../features/app/app-store-settings-state';
 import { apps } from './apps';
 import { REPLY_PLAN } from './brief';
 import { reviews } from './reviews';
@@ -95,12 +96,17 @@ export function openFromUrl() {
     if (open.get('whatsnew') === '1') useReleases.getState().show('0.2.0');
     if (open.get('plan') === '1') useUi.getState().openPlan(REPLY_PLAN);
     if (open.get('plan') === 'release') useUi.getState().openPlan(RELEASE_PLAN);
+    // ?appinfo=categories|ageRating opens that dialog for the app in ?app=.
+    const section = open.get('appinfo');
+    const app = apps.find((a) => a.name.toLowerCase().replace(/\s+/g, '') === open.get('app'));
+    if (app && (section === 'categories' || section === 'ageRating'))
+      useAppStoreSettingsDialog.getState().open(app.id, section);
     if (open.get('review') === '1') {
       const first = reviews[0];
       if (first) useUi.getState().openReview(first.id);
     }
     // A dialog focuses its first control; a screenshot shouldn't show that ring and tooltip.
-    if (open.has('plan') || open.has('review') || open.has('whatsnew'))
+    if (open.has('plan') || open.has('review') || open.has('whatsnew') || open.has('appinfo'))
       setTimeout(() => {
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }, 400);

@@ -15,6 +15,7 @@ import {
 } from '@daybreak/contracts';
 import { FERNLY, apps } from './apps';
 import { fernlyInsights, releaseChat } from './ship';
+import { appInfo } from './app-info';
 import { frameFromUrl, openFromUrl, updateStatus } from './frame';
 import { crashList, crashOverview } from './crashes';
 import { credentials, subscriptions } from './accounts';
@@ -125,6 +126,8 @@ const handlers: Handlers = {
   'store.listing': (i) => listing(i.appId),
   'store.builds': (i) => builds(i.appId),
   'release.readiness': (i) => readiness(i.appId),
+  'store.appInfo': () => appInfo,
+  'appInfo.propose': () => plans[0],
   'release.candidates': () => [],
   'store.catalog': () => ({ groups: [] }),
   'screenshots.list': () => ({
