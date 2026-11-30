@@ -7,24 +7,33 @@
     "output": "dist",
     "buildResources": "resources"
   },
-  "files": ["out/**", "package.json"],
+  "files": [
+    "out/**",
+    "package.json"
+  ],
   "extraResources": [
     {
       "from": "resources/icon.png",
       "to": "icon.png"
     }
   ],
-  "asarUnpack": ["**/*.node"],
+  "asarUnpack": [
+    "**/*.node"
+  ],
   "forceCodeSigning": true,
   "mac": {
     "target": [
       {
         "target": "dmg",
-        "arch": ["arm64"]
+        "arch": [
+          "arm64"
+        ]
       },
       {
         "target": "zip",
-        "arch": ["arm64"]
+        "arch": [
+          "arm64"
+        ]
       }
     ],
     "category": "public.app-category.developer-tools",
@@ -34,11 +43,33 @@
     "entitlementsInherit": "resources/entitlements.mac.plist",
     "notarize": true,
     "artifactName": "Daybreak-${version}-${arch}.${ext}",
-    "signIgnore": ["\\.pak$"]
+    "signIgnore": [
+      "\\.pak$"
+    ]
   },
   "dmg": {
     "title": "Daybreak ${version}",
-    "sign": true
+    "sign": true,
+    "background": "resources/dmg-background.png",
+    "window": {
+      "width": 768,
+      "height": 512
+    },
+    "iconSize": 96,
+    "iconTextSize": 13,
+    "contents": [
+      {
+        "x": 192,
+        "y": 256,
+        "type": "file"
+      },
+      {
+        "x": 576,
+        "y": 256,
+        "type": "link",
+        "path": "/Applications"
+      }
+    ]
   },
   "publish": {
     "provider": "generic",
