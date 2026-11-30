@@ -12,3 +12,6 @@ service-account*.json
 apps/desktop/.signing.env
 *.p12
 *.pfx
+
+# Vercel project link (local only)
+.vercel
