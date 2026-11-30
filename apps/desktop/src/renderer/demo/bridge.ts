@@ -1,0 +1,196 @@
+/**
+ * Mock mode: a stand-in for the preload bridge so the renderer runs in a plain
+ * browser with made-up data (for screenshots, the website and design work).
+ * Loaded only by demo.html, never by the Electron app. Every reply is parsed
+ * with the real output schema, so the fixtures can't drift from the contract.
+ */
+import {
+  contract,
+  DEFAULT_REVIEW_PREFERENCES,
+  type AppEvent,
+  type Channel,
+  type Input,
+  type Output,
+  type Result,
+} from '@daybreak/contracts';
+import { FERNLY, apps } from './apps';
+import { fernlyInsights, releaseChat } from './ship';
+import { frameFromUrl, openFromUrl, updateStatus } from './frame';
+import { crashList, crashOverview } from './crashes';
+import { credentials, subscriptions } from './accounts';
+import { dailyBrief, recap, salesOverview, today } from './brief';
+import { thread, threads } from './chat';
+import { asoFunnel, asoKeywords, asoOverview, salesSummary } from './metrics';
+import { reviewWork, reviews } from './reviews';
+import { builds, changes, listing, planSummaries, plans, readiness } from './store';
+import { NOW, ago, HOUR } from './time';
+
+type Plan = Output<'plans.get'>;
+type Review = Output<'reviews.detail'>['review'];
+
+type Handlers = { [C in Channel]?: (input: Input<C>) => unknown };
+
+const ok = { ok: true as const };
+const [replyPlan] = plans as [Plan, ...Plan[]];
+const [firstReview] = reviews as [Review, ...Review[]];
+const queued = { queued: 0 };
+const plan = (id?: string) => plans.find((p) => p.id === id) ?? replyPlan;
+
+const handlers: Handlers = {
+  'app.info': () => ({ version: '0.2.0', platform: 'darwin', dbPath: '(demo)', workerReady: true }),
+  'updates.check': () => updateStatus(new URLSearchParams(location.search).get('update')),
+  'settings.get': () => ({
+    monthlyCapMicros: 20_000_000,
+    onboarded: true,
+    spentMicros: 0,
+    monthStart: ago(20 * 24 * HOUR),
+  }),
+  'settings.update': () => ({
+    monthlyCapMicros: 20_000_000,
+    onboarded: true,
+    spentMicros: 0,
+    monthStart: ago(20 * 24 * HOUR),
+  }),
+  'app.setTheme': () => ok,
+  'app.copyText': () => ok,
+  'apps.list': () => apps,
+  'credentials.list': () => credentials,
+  'brief.daily': () => dailyBrief,
+  'brief.refresh': () => dailyBrief,
+  'brief.today': () => today,
+  'brief.rules': () => ({}),
+  'brief.setRules': () => ({}),
+  'brief.prepareDrafts': () => ({ queued: false }),
+  'recap.latest': () => recap,
+  'recap.refresh': () => recap,
+  'sales.overview': () => salesOverview,
+  'sales.summary': (i) => salesSummary(i.appId, i.days),
+  'sales.sync': () => queued,
+  'aso.overview': () => asoOverview,
+  'aso.funnel': (i) => asoFunnel(i.appId, i.days),
+  'aso.keywords': (i) => asoKeywords(i.appId),
+  'aso.insights': (i) =>
+    i.appId === FERNLY ? fernlyInsights : { audit: null, ideas: [], experiments: [], notes: [] },
+  'aso.sync': () => ({ queued: false }),
+  'crashes.all': () => crashOverview,
+  'crashes.list': (i) => crashList(i.appId),
+  'crashes.sync': () => queued,
+  'sentry.projects': () => [],
+  'metrics.subscriptions': (i) => subscriptions(i.appId),
+  'reviews.list': (i) => ({
+    items: reviews.filter(
+      (r) =>
+        (!i.appId || r.appId === i.appId) &&
+        (!i.status || r.status === i.status) &&
+        (!i.category || r.category === i.category) &&
+        (!i.store || r.store === i.store) &&
+        (!i.minRating || r.rating >= i.minRating) &&
+        (!i.maxRating || r.rating <= i.maxRating) &&
+        (!i.search || `${r.title} ${r.body}`.toLowerCase().includes(i.search.toLowerCase())),
+    ),
+    nextCursor: null,
+  }),
+  'reviews.detail': (i) => ({
+    review: reviews.find((r) => r.id === i.reviewId) ?? firstReview,
+    work: reviewWork(i.reviewId),
+  }),
+  'reviews.stats': (i) => {
+    const mine = reviews.filter((r) => r.appId === i.appId);
+    const histogram = [1, 2, 3, 4, 5].map(
+      (s) => mine.filter((r) => r.rating === s).length * 37 + s * s * 20,
+    );
+    return { count: histogram.reduce((a, b) => a + b, 0), average: 4.6, histogram };
+  },
+  'reviews.preferences': () => ({ ...DEFAULT_REVIEW_PREFERENCES, engine: 'claude' }),
+  'reviews.setPreferences': (i) => i,
+  'reviews.processing': () => ({ running: false, processed: reviews.length, error: null }),
+  'reviews.draft': (i) => reviewWork(i.reviewId),
+  'reviews.ignore': () => ok,
+  'reviews.sync': () => queued,
+  'reviews.syncState': () =>
+    apps.map((a) => ({
+      appId: a.id,
+      syncing: false,
+      lastSyncAt: ago(0.3 * HOUR),
+      added: 0,
+      updated: 0,
+      errors: [],
+    })),
+  'plans.list': (i) => planSummaries.filter((p) => !i.appId || p.appId === i.appId),
+  'plans.get': (i) => plan(i.planId),
+  'plans.approve': (i) => ({ ...plan(i.planId), status: 'approved', approvedAt: NOW }),
+  'plans.discard': (i) => ({ ...plan(i.planId), status: 'discarded' }),
+  'plans.setSkipped': (i) => plan(i.planId),
+  'changes.list': (i) => changes(i.appId),
+  'store.listing': (i) => listing(i.appId),
+  'store.builds': (i) => builds(i.appId),
+  'release.readiness': (i) => readiness(i.appId),
+  'release.candidates': () => [],
+  'store.catalog': () => ({ groups: [] }),
+  'screenshots.list': () => ({
+    version: null,
+    localizations: [],
+    locale: null,
+    localizationId: null,
+    sets: [],
+  }),
+  // ?chat=release opens the release conversation instead of the review one.
+  'chat.list': () =>
+    new URLSearchParams(location.search).get('chat') === 'release'
+      ? [releaseChat.thread, ...threads]
+      : [...threads, releaseChat.thread],
+  'chat.get': (i) => (i.threadId === releaseChat.thread.id ? releaseChat : thread),
+  'chat.save': () => ok,
+  'chat.delete': () => ok,
+  'agent.status': () => ({
+    engines: [
+      {
+        engine: 'claude',
+        installed: true,
+        version: '2.4.0',
+        path: '~/.local/bin/claude',
+        signedIn: true,
+        billing: 'subscription',
+        loginCommand: 'claude login',
+      },
+      {
+        engine: 'codex',
+        installed: true,
+        version: '0.80.0',
+        path: '/opt/homebrew/bin/codex',
+        signedIn: true,
+        billing: 'subscription',
+        loginCommand: 'codex login',
+      },
+    ],
+  }),
+  'agent.questions': () => ({ turnId: null, questions: [] }),
+  'agent.cancel': () => ok,
+};
+
+async function invoke<C extends Channel>(channel: C, input: Input<C>): Promise<Result<Output<C>>> {
+  const handle = handlers[channel] as ((i: Input<C>) => unknown) | undefined;
+  if (!handle) {
+    console.info(`[demo] ${channel} isn't part of mock mode`);
+    return { ok: false, error: { code: 'UNAVAILABLE', message: 'Not available in the demo' } };
+  }
+  const parsed = contract[channel].output.safeParse(handle(input));
+  if (!parsed.success) {
+    console.error(`[demo] ${channel} fixture doesn't match the contract`, parsed.error.issues);
+    return {
+      ok: false,
+      error: { code: 'UNKNOWN', message: `Demo data for ${channel} is invalid` },
+    };
+  }
+  // Safe: parsed with this channel's own output schema just above.
+  return { ok: true, data: parsed.data as Output<C> };
+}
+
+frameFromUrl();
+openFromUrl();
+
+window.daybreak = {
+  chrome: { translucent: false, platform: 'darwin' },
+  invoke,
+  onEvent: (_cb: (e: AppEvent) => void) => () => undefined,
+};
