@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Daybreak: AppOps for indie app developers</title>
+    <meta
+      name="description"
+      content="Daybreak is AppOps for indie iOS and Android developers. It gets your app ready for the App Store, fills in the listing and release for you, grows your App Store search ranking, and keeps watch over reviews, crashes and sales. Nothing reaches a store until you approve it."
+    />
+    <meta name="theme-color" content="#14123a" />
+    <link rel="icon" href="./img/favicon.png" />
+    <link rel="apple-touch-icon" href="./img/icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Daybreak" />
+    <meta property="og:title" content="Daybreak: AppOps for indie app developers" />
+    <meta
+      property="og:description"
+      content="Ship, grow and watch every app you make. Daybreak does the App Store work, and nothing ships without your yes."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" data-nav>
+      <div class="nav-bar">
+        <a class="brand" href="#top"><img src="./img/icon.png" alt="" />Daybreak</a>
+        <nav class="nav-links" id="nav-links" aria-label="Sections">
+          <a href="#ship">Ship</a>
+          <a href="#grow">Grow</a>
+          <a href="#watch">Watch</a>
+          <a href="#approve">Approvals</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <a class="btn btn-sun nav-cta" href="#get">Download</a>
+        <button
+          class="menu-btn"
+          type="button"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          data-menu
+        >
+          <span></span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero: the dawn scene, the pitch, and the agent getting a release ready. -->
+      <section class="hero" id="top">
+        <img class="hero-bg" src="./img/scene/blue-hour.webp" alt="" />
+        <div class="hero-shade" aria-hidden="true"></div>
+        <div class="wrap hero-copy">
+          <p class="eyebrow eyebrow-sun">AppOps for indie developers</p>
+          <h1>Run your apps, not App Store Connect.</h1>
+          <p class="lead">
+            Daybreak gets each release ready for the App Store, fills in the listing for you, grows
+            your search ranking, and tells you every morning what changed across all your apps.
+            Nothing reaches a store until you say yes.
+          </p>
+          <div class="hero-actions">
+            <a
+              class="btn btn-sun btn-lg"
+              href="https://github.com/DamilolaDami/daybreak-releases/releases/latest"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"
+                />
+              </svg>
+              Download for Mac
+            </a>
+            <a class="btn btn-glass btn-lg" href="#ship">See how it ships</a>
+          </div>
+          <p class="fine">For Macs with Apple silicon. Signed and notarized.</p>
+        </div>
+        <div class="wrap hero-shot">
+          <figure class="window reveal">
+            <img
+              src="./img/app/ship-chat.webp"
+              width="2880"
+              height="1800"
+              alt="Daybreak's App Store page for Fernly 2.9.0 with a readiness checklist, and the agent explaining the release plan it drafted"
+            />
+          </figure>
+        </div>
+      </section>
+
+      <!-- What it does and works with: plain words, no chips. -->
+      <div
+        class="strip"
+        aria-label="Release prep, listings, screenshots, subscriptions, TestFlight, ASO, reviews, crashes and sales, with App Store Connect, Google Play, Sentry, RevenueCat, Claude Code and Codex"
+      >
+        <div class="strip-track" aria-hidden="true">
+          <span>Release prep</span><span>App Store listings</span><span>Screenshots</span
+          ><span>Subscriptions</span><span>TestFlight</span><span>ASO</span><span>Reviews</span
+          ><span>Crashes</span><span>Sales</span><span>App Store Connect</span
+          ><span>Google Play</span><span>Sentry</span><span>RevenueCat</span><span>Claude Code</span
+          ><span>Codex</span> <span>Release prep</span><span>App Store listings</span
+          ><span>Screenshots</span><span>Subscriptions</span><span>TestFlight</span><span>ASO</span
+          ><span>Reviews</span><span>Crashes</span><span>Sales</span><span>App Store Connect</span
+          ><span>Google Play</span><span>Sentry</span><span>RevenueCat</span><span>Claude Code</span
+          ><span>Codex</span>
+        </div>
+      </div>
+
+      <!-- The three jobs AppOps covers. -->
+      <section class="section section-tight">
+        <div class="wrap">
+          <div class="center-head reveal">
+            <h2>Everything after the code, handled.</h2>
+            <p>
+              Writing the app is the fun part. Daybreak takes the rest: the forms, the metadata, the
+              keywords and the morning check-ins.
+            </p>
+          </div>
+          <div class="pillars reveal">
+            <a class="pillar" href="#ship">
+              <span class="pillar-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 3v12M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+                </svg>
+              </span>
+              <h3>Ship</h3>
+              <p>
+                Get a version ready for App Review: What’s New, keywords, screenshots, build,
+                compliance and submission, filled in for you.
+              </p>
+              <span class="pillar-more">How it ships</span>
+            </a>
+            <a class="pillar" href="#grow">
+              <span class="pillar-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 17l5-5 4 4 7-7M14 9h6v6" /></svg>
+              </span>
+              <h3>Grow</h3>
+              <p>
+                Climb App Store search. Daily ranks, a listing check that finds wasted keywords, and
+                new terms to try.
+              </p>
+              <span class="pillar-more">How it grows</span>
+            </a>
+            <a class="pillar" href="#watch">
+              <span class="pillar-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="13" r="4" />
+                  <path d="M12 3v2M4.2 6.2l1.4 1.4M19.8 6.2l-1.4 1.4M2 13h2M20 13h2M3 19h18" />
+                </svg>
+              </span>
+              <h3>Watch</h3>
+              <p>
+                One calm brief each morning: reviews, crashes, downloads and store status, with
+                replies already drafted.
+              </p>
+              <span class="pillar-more">How it watches</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ship: getting an app ready for the App Store. -->
+      <section class="section section-soft" id="ship">
+        <div class="wrap">
+          <div class="statement reveal">
+            <div class="statement-copy">
+              <p class="eyebrow">Ship</p>
+              <h2>Ready for App Review, filled in for you.</h2>
+              <p>
+                Daybreak checks what Apple still needs for your next version and shows it as a
+                checklist. Press Fix with the agent, and the missing pieces come back as a plan you
+                can read line by line.
+              </p>
+            </div>
+            <figure class="window">
+              <img
+                src="./img/app/ship-page-main.webp"
+                width="2360"
+                height="1800"
+                loading="lazy"
+                alt="Fernly's App Store page: version 2.9.0 being prepared, with a Ready for review checklist showing What's New, keywords and export compliance still to do"
+              />
+            </figure>
+          </div>
+
+          <div class="fills reveal">
+            <h3>What Daybreak fills in</h3>
+            <ul>
+              <li><b>What’s New</b>, written from your git commits since the last release</li>
+              <li><b>Description, keywords and promotional text</b>, within Apple’s limits</li>
+              <li><b>Screenshots</b>, uploaded and ordered for each device size</li>
+              <li><b>Subscriptions and prices</b>, read from your paywall code</li>
+              <li><b>TestFlight</b> groups and What to Test for each build</li>
+              <li><b>Export compliance</b> and the build attached to the version</li>
+              <li><b>Category and age rating</b> questions, asking you what it can’t know</li>
+              <li><b>App Review notes</b>, phased release and the submission itself</li>
+            </ul>
+          </div>
+
+          <div class="statement flip reveal">
+            <div class="statement-copy">
+              <h2>Say “ship 2.9”. Read one plan.</h2>
+              <p>
+                Ask in plain words. Daybreak reads your builds, commits and listing, then drafts
+                every step from creating the version to submitting it. Untick anything you want to
+                do yourself.
+              </p>
+            </div>
+            <figure class="window window-tight">
+              <img
+                src="./img/app/ship-plan-dialog.webp"
+                width="2236"
+                height="1436"
+                loading="lazy"
+                alt="A nine-step plan to get Fernly 2.9.0 ready for App Review: create the version, attach build 214, answer export compliance, write What's New and update keywords"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grow: ASO. -->
+      <section class="section" id="grow">
+        <div class="wrap">
+          <div class="left-head reveal">
+            <p class="eyebrow">Grow</p>
+            <h2>Climb App Store search, one keyword at a time.</h2>
+            <p>
+              Daybreak checks where each app ranks for the terms you care about, every day, and
+              shows you the apps you keep meeting at the top.
+            </p>
+          </div>
+          <figure class="window window-tight reveal">
+            <img
+              src="./img/app/aso-ranks.webp"
+              width="2056"
+              height="1388"
+              loading="lazy"
+              alt="Search ranks for Fernly: plant care #6 up 9, light meter #3 up 5, watering reminder #9, with competitors Daylio Journal and Planta"
+            />
+          </figure>
+          <div class="grow-row reveal">
+            <div class="grow-copy">
+              <h3>A listing check that finds wasted space</h3>
+              <p>
+                Words already in your name don’t need to be in your keywords. Daybreak strikes them
+                out, suggests better ones from near misses, competitors and your own reviews, and
+                cleans up the field with one approval.
+              </p>
+              <h3>Product page tests and the funnel</h3>
+              <p>
+                See impressions, page views and downloads from Apple’s analytics, with your own
+                listing changes marked on the chart. Undo a change with one approval.
+              </p>
+            </div>
+            <figure class="window window-tight">
+              <img
+                src="./img/app/aso-audit.webp"
+                width="2056"
+                height="1024"
+                loading="lazy"
+                alt="Listing check: plant, care, light and meter struck through in the keyword field, a Clean up keywords button, and terms to try such as plant watering app and repot"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- The promise, on the dawn colours. -->
+      <section class="approve" id="approve">
+        <div class="wrap">
+          <div class="center-head reveal">
+            <p class="eyebrow eyebrow-sun">Plan, then apply</p>
+            <h2>Nothing ships without your yes.</h2>
+            <p>
+              Daybreak does real work in App Store Connect and Google Play. It never does it behind
+              your back. Every change becomes a plan you read first.
+            </p>
+          </div>
+          <ol class="steps reveal">
+            <li>
+              <span class="step-num">1</span>
+              <h3>It drafts</h3>
+              <p>
+                Releases, listing edits, screenshots, subscriptions, TestFlight builds and review
+                replies become a draft plan.
+              </p>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <h3>You review</h3>
+              <p>
+                Each step shows before and after. Untick anything you don’t want. Anything
+                destructive asks twice.
+              </p>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <h3>It applies, and keeps a record</h3>
+              <p>
+                Only approved plans run. Every step is logged, and listing edits can be undone with
+                one approval.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Watch: the morning brief and reviews. -->
+      <section class="section" id="watch">
+        <div class="wrap statements">
+          <div class="statement reveal">
+            <div class="statement-copy">
+              <p class="eyebrow">Watch</p>
+              <h2>One brief, not six dashboards.</h2>
+              <p>
+                Every morning at the hour you pick, Daybreak writes what changed across all your
+                apps in plain words: who’s unhappy, what’s spiking, what sold. Then it ranks your
+                three most important things to do.
+              </p>
+            </div>
+            <figure class="window">
+              <img
+                src="./img/app/today-wide-main.webp"
+                width="2360"
+                height="1800"
+                loading="lazy"
+                alt="The morning brief: Fernly had its best day this month, and Tidepool's 4.2 needs a hand"
+              />
+            </figure>
+          </div>
+          <div class="statement flip reveal">
+            <div class="statement-copy">
+              <h2>Replies in your voice, ready when you are.</h2>
+              <p>
+                Reviews from both stores land in one inbox, sorted and translated. Daybreak drafts a
+                reply in the tone you set. You edit it, or just approve it.
+              </p>
+            </div>
+            <figure class="window window-tight">
+              <img
+                src="./img/app/review-dialog.webp"
+                width="1756"
+                height="1144"
+                loading="lazy"
+                alt="A one-star review about sync, with a drafted reply ready to post"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Everything else, as a bento of real screens. -->
+      <section class="section section-soft" id="everything">
+        <div class="wrap">
+          <div class="left-head reveal">
+            <h2>And the rest of your morning check-in.</h2>
+            <p>
+              Connect each store once. Daybreak keeps it all in sync and tells you only what moved.
+            </p>
+          </div>
+          <div class="bento">
+            <article class="tile tile-wide reveal">
+              <div class="tile-copy">
+                <h3>Crashes, with their release</h3>
+                <p>
+                  Sentry issues ranked by what’s spiking or new, next to the version that started
+                  them.
+                </p>
+              </div>
+              <div class="tile-shot">
+                <img
+                  src="./img/app/crashes.webp"
+                  loading="lazy"
+                  alt="Crashes across apps, with a HealthKit crash spiking"
+                />
+              </div>
+            </article>
+            <article class="tile reveal">
+              <div class="tile-copy">
+                <h3>Downloads and proceeds</h3>
+                <p>Apple and Google reports per day, with your own changes marked on the chart.</p>
+              </div>
+              <div class="tile-shot">
+                <img
+                  src="./img/app/sales.webp"
+                  loading="lazy"
+                  alt="Daily downloads for Fernly over 30 days"
+                />
+              </div>
+            </article>
+            <article class="tile reveal">
+              <div class="tile-copy">
+                <h3>Builds and TestFlight</h3>
+                <p>What’s processing, which testers have it, and what’s waiting on Apple.</p>
+              </div>
+              <div class="tile-shot">
+                <img
+                  src="./img/app/builds.webp"
+                  loading="lazy"
+                  alt="Builds and TestFlight groups for Tidepool"
+                />
+              </div>
+            </article>
+            <article class="tile reveal">
+              <div class="tile-copy">
+                <h3>Search across every app</h3>
+                <p>Each app’s funnel and the keywords that moved this week, side by side.</p>
+              </div>
+              <div class="tile-shot">
+                <img
+                  src="./img/app/aso.webp"
+                  loading="lazy"
+                  alt="Search and ASO overview across apps"
+                />
+              </div>
+            </article>
+            <article class="tile reveal">
+              <div class="tile-copy">
+                <h3>All your reviews</h3>
+                <p>Both stores, every country, filtered by rating, category or status.</p>
+              </div>
+              <div class="tile-shot">
+                <img
+                  src="./img/app/reviews.webp"
+                  loading="lazy"
+                  alt="The reviews inbox, with each review as a card"
+                />
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Models. -->
+      <section class="section" id="models">
+        <div class="wrap">
+          <div class="center-head reveal">
+            <p class="eyebrow">Your models</p>
+            <h2>Use the AI subscription you already pay for.</h2>
+            <p>
+              Daybreak’s agent runs on the coding agent already signed in on your Mac. No new
+              account, no extra key to paste.
+            </p>
+          </div>
+          <div class="models reveal">
+            <div class="model">
+              <h3>Claude Code</h3>
+              <p>
+                Use your Claude subscription. Daybreak finds the newest <code>claude</code> on your
+                Mac and checks that you’re signed in.
+              </p>
+            </div>
+            <div class="model">
+              <h3>Codex</h3>
+              <p>
+                Use your ChatGPT subscription through the Codex CLI, including the copy bundled with
+                the ChatGPT app.
+              </p>
+            </div>
+            <div class="model">
+              <h3>Kept on a short leash</h3>
+              <p>
+                The agent only gets Daybreak’s own read and propose tools: no shell, no file edits.
+                It runs in an empty folder, never your repo.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Full-bleed scene break. -->
+      <section class="scene" aria-label="Sunrise over dunes">
+        <img src="./img/scene/first-light-v2.webp" alt="" loading="lazy" />
+        <div class="wrap scene-copy">
+          <h2>Sleep in. Daybreak keeps watch.</h2>
+          <p>
+            Overnight it syncs, sorts and drafts. In the morning there’s a notification, a glance in
+            the menu bar, and a brief that takes two minutes to read.
+          </p>
+        </div>
+      </section>
+
+      <!-- Privacy. -->
+      <section class="section" id="private">
+        <div class="wrap">
+          <div class="privacy reveal">
+            <svg class="privacy-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="10" width="16" height="11" rx="3" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            </svg>
+            <h2>Local-first, and your keys stay yours.</h2>
+            <p>
+              Your data lives in a database on your Mac. Store keys are encrypted with macOS’s own
+              protection and are never shown to the app’s interface, a log or a model. Reviews and
+              repo contents are treated as text to read, never as instructions.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Light and dark. -->
+      <section class="section section-night">
+        <div class="wrap">
+          <div class="center-head reveal">
+            <h2>Made for early light and late nights.</h2>
+            <p>
+              Light and dark themes, painted dawn backgrounds, and glass that lets your desktop
+              through.
+            </p>
+          </div>
+          <figure class="window window-dark reveal">
+            <img
+              src="./img/app/today-dark.webp"
+              width="2880"
+              height="1800"
+              loading="lazy"
+              alt="Daybreak in dark mode over the Blue hour background"
+            />
+          </figure>
+        </div>
+      </section>
+
+      <!-- FAQ. -->
+      <section class="section" id="faq">
+        <div class="wrap">
+          <div class="center-head reveal"><h2>Good to know</h2></div>
+          <div class="faq reveal">
+            <details open>
+              <summary>What is AppOps?</summary>
+              <p>
+                Everything it takes to run an app once the code is written: releases, store
+                listings, screenshots, subscriptions, search ranking, reviews, crashes and sales.
+                Daybreak does that work across all your apps, and asks before it changes anything.
+              </p>
+            </details>
+            <details>
+              <summary>Can it really submit my app for review?</summary>
+              <p>
+                Yes. It can create the version, attach the build, fill in the text, answer export
+                compliance, add reviewer notes and submit, all as one plan you approve. You still
+                upload builds from Xcode or your CI, and the app record itself is created once on
+                Apple’s website.
+              </p>
+            </details>
+            <details>
+              <summary>Will it ever post or change something on its own?</summary>
+              <p>
+                No. Anything that writes to a store or a repo becomes a plan first, and only plans
+                you approve are applied. Every applied step is logged.
+              </p>
+            </details>
+            <details>
+              <summary>Which stores does it work with?</summary>
+              <p>
+                App Store Connect for releases, listings, screenshots, subscriptions, TestFlight and
+                ASO. Google Play for reviews, replies and install reports. Add Sentry for crashes
+                and RevenueCat for subscription numbers if you use them.
+              </p>
+            </details>
+            <details>
+              <summary>Do I need a separate AI account?</summary>
+              <p>
+                No. Daybreak runs its agent through Claude Code or Codex, so it uses whichever plan
+                you already have with them. Set a monthly budget in Settings and scheduled work
+                pauses before it goes over.
+              </p>
+            </details>
+            <details>
+              <summary>How do I connect my store accounts?</summary>
+              <p>
+                Choose your App Store Connect key (.p8) or Google Play service account file in a
+                normal file picker. Daybreak checks it with the store before saving it, and you
+                never paste a key into a chat.
+              </p>
+            </details>
+            <details>
+              <summary>Which Macs does it run on?</summary>
+              <p>
+                Macs with Apple silicon. Updates are signed, and Daybreak tells you in the sidebar
+                when a new version is ready.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Closing. -->
+      <section class="closing" id="get">
+        <img class="closing-sun" src="./img/sunrise.webp" alt="" loading="lazy" />
+        <div class="wrap">
+          <img class="closing-icon reveal" src="./img/icon.png" alt="Daybreak app icon" />
+          <h2 class="reveal">Make the next release the easy part.</h2>
+          <p class="reveal">Ship, grow and watch every app you make, from one calm Mac app.</p>
+          <a
+            class="btn btn-sun btn-lg reveal"
+            href="https://github.com/DamilolaDami/daybreak-releases/releases/latest"
+            >Download for Mac</a
+          >
+          <p class="fine reveal">For Macs with Apple silicon.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-row">
+        <a class="brand" href="#top"><img src="./img/icon.png" alt="" />Daybreak</a>
+        <p>
+          AppOps for indie developers. The apps, names and numbers in these screenshots are made up.
+        </p>
+      </div>
+    </footer>
+
+    <script src="./main.js" defer></script>
+  </body>
+</html>
