@@ -1,3 +1,4 @@
+import { ActivitySnapshotSchema, ActivityCheckSchema } from './activity';
 import { AppStoreChangesSchema, AppStoreSettingsSchema } from './app-store-settings';
 import { UpdateStatusSchema } from './updates';
 import {
@@ -149,6 +150,12 @@ export type AgentEngineStatus = z.infer<typeof AgentEngineStatusSchema>;
  * Adding a call: AGENTS.md §4 "Adding an IPC call".
  */
 export const contract = {
+  'activity.snapshot': { input: z.object({}), output: ActivitySnapshotSchema },
+  'activity.retry': {
+    input: z.object({ jobId: z.string().uuid() }),
+    output: z.object({ jobId: z.string().uuid() }),
+  },
+  'activity.check': { input: ActivityCheckSchema, output: z.object({ jobId: z.string().uuid() }) },
   'updates.check': {
     input: z.object({ force: z.boolean().default(false) }),
     output: UpdateStatusSchema,
@@ -162,6 +169,7 @@ export const contract = {
       platform: z.string(),
       dbPath: z.string(),
       workerReady: z.boolean(),
+      loginItemSupported: z.boolean().default(false),
     }),
   },
   /** The latest written morning brief (writes one if there's none yet). */

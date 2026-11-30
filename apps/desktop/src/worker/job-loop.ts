@@ -27,7 +27,8 @@ export function makeJobLoop(deps: {
           completeJob(deps.db, job.id);
           deps.afterComplete(job);
         } catch (err) {
-          failJob(deps.db, job, toAppError(err).message);
+          const error = toAppError(err);
+          failJob(deps.db, job, error.message, Date.now(), error.code);
         }
       }
     } finally {

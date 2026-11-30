@@ -246,3 +246,19 @@ it('isolates structured review work from user MCP servers and rules', async () =
   expect(codex).toContain('--ignore-rules');
   expect(codex[codex.indexOf('--sandbox') + 1]).toBe('read-only');
 });
+
+it('passes selected models only to new CLI sessions', async () => {
+  const { claudeChatArgs, codexChatArgs } = await import('./local-chat');
+  const input = {
+    system: 'system',
+    sessionId: null,
+    prompt: 'hi',
+    cwd: '/empty',
+    model: 'chosen-model',
+  };
+  expect(claudeChatArgs(input)).toContain('--model');
+  expect(claudeChatArgs(input)).toContain('chosen-model');
+  expect(codexChatArgs(input)).toContain('chosen-model');
+  expect(claudeChatArgs({ ...input, sessionId: 'resume' })).not.toContain('--model');
+  expect(codexChatArgs({ ...input, sessionId: 'resume' })).not.toContain('--model');
+});

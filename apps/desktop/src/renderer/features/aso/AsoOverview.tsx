@@ -1,3 +1,4 @@
+import { ConnectionBanner } from '../activity/ConnectionBanner';
 import { useState } from 'react';
 import type { AsoOverview as Overview } from '@daybreak/contracts';
 import { Button, cn } from '@daybreak/ui';
@@ -39,6 +40,7 @@ export function AsoOverview() {
 
   return (
     <div className="flex w-full max-w-[1080px] flex-col gap-6 px-8 pt-7 pb-14">
+      <ConnectionBanner sources={['analytics', 'keywords']} inline />
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em]">

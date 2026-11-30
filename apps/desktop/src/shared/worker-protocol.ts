@@ -2,6 +2,8 @@ import type { AppEvent, AppError, Channel } from '@daybreak/contracts';
 
 /** Channels main forwards to the worker unchanged (it owns the database). */
 export const workerChannels = [
+  'activity.retry',
+  'activity.check',
   'apps.list',
   'apps.create',
   'apps.remove',
@@ -67,6 +69,8 @@ export const workerChannels = [
  * reachable from the renderer (they are not in the IPC contract).
  */
 export const internalWorkerChannels = [
+  'activity.data',
+  'activity.record',
   'credentials.get',
   'credentials.findByFingerprint',
   'credentials.save',

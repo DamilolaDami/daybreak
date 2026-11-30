@@ -69,3 +69,13 @@ it('plays bundled media at the chosen volume and handles a playback rejection', 
   expect(await playSound('bright-chime', 50)).toBe(false);
   expect(await playSound('off', 50)).toBe(true);
 });
+
+it('mutes agent cues during quiet hours without replaying missed cues later', () => {
+  const play = vi.fn();
+  const listen = makeAgentSoundListener(
+    () => ({ ...DEFAULT_SETTINGS, quietHoursEnabled: true, quietHoursStart: 0, quietHoursEnd: 0 }),
+    play,
+  );
+  listen({ type: 'agent.finished', turnId: 'quiet', sessionId: null, text: 'Done', error: null });
+  expect(play).not.toHaveBeenCalled();
+});

@@ -1,3 +1,6 @@
+import { DEFAULT_SETTINGS, syncIsDue } from '@daybreak/contracts';
+import { makeNotificationGate } from './services/notification-gate';
+import { handleWindowClose } from './services/window-close';
 import { join } from 'node:path';
 import { app, BrowserWindow, Notification } from 'electron';
 import type {
@@ -22,7 +25,7 @@ import { makeNotifier } from './services/notifier';
 import { makeScreenshotStaging } from './services/screenshots';
 import { makeMenuBar } from './menu-bar-tray';
 import { draftReleaseForBuild } from './services/store-setup';
-import { makeStoreWatcher, WATCH_EVERY_MS } from './services/store-watcher';
+import { makeStoreWatcher } from './services/store-watcher';
 import { ascClientFor } from './services/credentials';
 import { readStoreStatus } from '@daybreak/connector-app-store-connect';
 import { createMainWindow } from './windows/create-window';
@@ -38,8 +41,24 @@ const broadcast = (e: AppEvent) => {
 };
 
 let mainWindow: BrowserWindow | null = null;
+let preferences = DEFAULT_SETTINGS;
+let quitting = false;
+app.on('before-quit', () => {
+  quitting = true;
+});
 function openMainWindow() {
   mainWindow = createMainWindow();
+  const win = mainWindow;
+  win.on('close', (event) =>
+    handleWindowClose({
+      quitting,
+      behavior: preferences.closeBehavior,
+      preventDefault: () => event.preventDefault(),
+      hide: () => win.hide(),
+      minimize: () => win.minimize(),
+      quit: () => app.quit(),
+    }),
+  );
   mainWindow.on('closed', () => (mainWindow = null));
   return mainWindow;
 }
@@ -103,8 +122,9 @@ app.whenReady().then(async () => {
   );
 
   // Dock badge and native notifications, fed by worker events.
-  const notifier = makeNotifier({
-    notify: ({ title, body, open }) => {
+  const notify = makeNotificationGate({
+    settings: () => call('settings.get', {}) as Promise<AppSettings>,
+    send: ({ title, body, open }) => {
       if (!Notification.isSupported()) return;
       const n = new Notification({ title, body });
       n.on('click', () => {
@@ -113,6 +133,10 @@ app.whenReady().then(async () => {
       });
       n.show();
     },
+  });
+  const notifier = makeNotifier({
+    notify: (notice) =>
+      void notify(notice).catch(() => console.warn('Could not read notification preferences')),
     setBadge: (count) => void app.setBadgeCount(count),
     focused: () => BrowserWindow.getFocusedWindow() !== null,
     settings: () => call('settings.get', {}) as Promise<AppSettings>,
@@ -144,6 +168,8 @@ app.whenReady().then(async () => {
     readStatus: async (a) =>
       readStoreStatus(await ascClientFor(credentialDb, a.ascCredentialId), a.ascAppId),
     record: (appId, read) => call('store.recordStatus', { appId, read }),
+    recordCheck: (scopeId, errorCode) =>
+      call('activity.record', { source: 'store', scopeId, errorCode }),
     claimDraft: async (appId, buildId) =>
       ((await call('store.markDrafted', { appId, buildId })) as { first: boolean }).first,
     draftRelease: (appId, build) => draftReleaseForBuild(storeSetup, appId, build),
@@ -155,6 +181,19 @@ app.whenReady().then(async () => {
     },
     warn: (m) => console.warn(`[store-watch] ${m}`),
   });
+
+  let lastStorePoll = 0;
+  const pollStore = () => {
+    if (!syncIsDue(lastStorePoll, preferences.storeSyncMinutes, Date.now())) return;
+    lastStorePoll = Date.now();
+    void watcher.tick();
+  };
+  const applySettings = (s: AppSettings) => {
+    preferences = s;
+    void menuBar
+      .setEnabled(s.menuBarBrief)
+      .catch(() => console.warn('Could not update the menu bar icon'));
+  };
 
   worker = startWorker({
     entry: join(import.meta.dirname, 'worker.js'),
@@ -174,9 +213,11 @@ app.whenReady().then(async () => {
       menuBar.onEvent(event);
       if (event.type === 'worker.ready') {
         void (call('settings.get', {}) as Promise<AppSettings>)
-          .then((s) => menuBar.setEnabled(s.menuBarBrief))
+          .then((s) => {
+            applySettings(s);
+            pollStore();
+          })
           .catch(() => undefined);
-        void watcher.tick();
       }
       if (event.type === 'plans.changed')
         void interactions
@@ -195,7 +236,7 @@ app.whenReady().then(async () => {
       credentialDb,
       storeSetup,
       staging,
-      onSettings: (s) => void menuBar.setEnabled(s.menuBarBrief),
+      onSettings: applySettings,
       menuBar: {
         openMain: ({ navigate }) => {
           menuBar.hidePopover();
@@ -207,10 +248,10 @@ app.whenReady().then(async () => {
     isTrustedSender,
   );
   openMainWindow();
-  setInterval(() => void watcher.tick(), WATCH_EVERY_MS);
+  setInterval(pollStore, 60_000);
 
   app.on('activate', () => {
-    if (!mainWindow) openMainWindow();
+    showMainWindow();
   });
   app.on('before-quit', () => {
     menuBar.destroy();

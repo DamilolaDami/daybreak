@@ -1,3 +1,4 @@
+import { PreferencesSchema, PreferencesPatchSchema, DEFAULT_PREFERENCES } from './preferences';
 import { SoundPreferencesSchema, SoundPreferencesPatchSchema } from './sounds';
 import { z } from 'zod';
 import { ReviewCategorySchema } from './reviews';
@@ -487,9 +488,11 @@ export const AppSettingsSchema = z
     /** First-run setup finished (or skipped). Apps alone never re-open it. */
     onboarded: z.boolean().default(false),
   })
-  .extend(SoundPreferencesSchema.shape);
+  .extend(SoundPreferencesSchema.shape)
+  .extend(PreferencesSchema.shape);
 export type AppSettings = z.infer<typeof AppSettingsSchema>;
 export const DEFAULT_SETTINGS: AppSettings = {
+  ...DEFAULT_PREFERENCES,
   monthlyCapMicros: 20_000_000,
   notifyReviews: true,
   notifyPlans: true,
@@ -512,7 +515,8 @@ export const AppSettingsPatchSchema = z
     menuBarBrief: z.boolean().optional(),
     onboarded: z.boolean().optional(),
   })
-  .extend(SoundPreferencesPatchSchema.shape);
+  .extend(SoundPreferencesPatchSchema.shape)
+  .extend(PreferencesPatchSchema.shape);
 
 export const SettingsViewSchema = AppSettingsSchema.extend({
   /** Spent this calendar month (UTC), integer micros. */

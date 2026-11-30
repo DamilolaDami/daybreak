@@ -1,3 +1,6 @@
+import { ErrorCodeSchema } from '@daybreak/contracts';
+import { recordSyncHealth } from './sync-health';
+import { AppSettingsSchema, DEFAULT_SETTINGS, syncIsDue } from '@daybreak/contracts';
 import { z } from 'zod';
 import type { App, SyncState } from '@daybreak/contracts';
 import {
@@ -83,6 +86,12 @@ export async function syncAppReviews(app: App, deps: ReviewSyncDeps): Promise<Sy
   const result = await makeSyncReviews({ sources, reviews: deps.reviews })(app);
   const all = { ...result, errors: [...errors, ...result.errors] };
   deps.settings.set(stateKey(app.id), { lastSyncAt: Date.now(), ...all });
+  recordSyncHealth(
+    deps.settings,
+    'reviews',
+    app.id,
+    all.errors.length ? ErrorCodeSchema.catch('UNKNOWN').parse(all.errors[0]?.code) : null,
+  );
   return all;
 }
 
@@ -100,9 +109,10 @@ export function syncState(app: App, settings: SettingsRepo, syncing: boolean): S
 
 /** Apps whose last sync is older than the interval (or never ran). */
 export function dueForSync(apps: App[], settings: SettingsRepo, now = Date.now()): App[] {
+  const minutes = (settings.get('app', AppSettingsSchema) ?? DEFAULT_SETTINGS).reviewSyncMinutes;
   return apps.filter((a) => {
     if (!hasStores(a)) return false;
     const last = settings.get(stateKey(a.id), Stored)?.lastSyncAt;
-    return last === undefined || now - last >= SYNC_EVERY_MS;
+    return syncIsDue(last ?? 0, minutes, now);
   });
 }

@@ -1,3 +1,8 @@
+import { z } from 'zod';
+import { SyncSourceSchema, ErrorCodeSchema } from '@daybreak/contracts';
+import { recordSyncHealth } from './sync-health';
+import { readActivity } from './activity';
+import { createActivityRepo } from '@daybreak/db';
 import { removeAppData } from '@daybreak/db';
 import { makeReadReleaseImpact, releaseCandidates } from './release-impact';
 import { DRAFTS_JOB, DRAFTS_KEY, prepareBriefDrafts, withPrepared } from './overnight-drafts';
@@ -13,7 +18,7 @@ import {
 // utilityProcess: the only process that writes SQLite. Runs syncs, LLM calls
 // and plan execution. Never touches windows (AGENTS.md §3).
 import { randomUUID } from 'node:crypto';
-import { AppSettingsSchema, contract, DEFAULT_SETTINGS } from '@daybreak/contracts';
+import { AppSettingsSchema, contract, DEFAULT_SETTINGS, syncIsDue } from '@daybreak/contracts';
 import { appError, toAppError } from '@daybreak/core';
 import {
   createAppRepo,
@@ -97,6 +102,9 @@ async function main() {
   const reviews = createReviewRepo(db);
   const credentials = createCredentialRepo(db);
   const settings = createSettingsRepo(db);
+  const activity = createActivityRepo(db);
+  const activityData = () =>
+    readActivity({ apps: apps.list(), credentials: credentials.list(), settings, jobs: activity });
   const plans = createPlanRepo(db);
   const audit = createAuditLog(db);
   const chats = createChatRepo(db);
@@ -345,9 +353,52 @@ async function main() {
     await syncSales(credentialId, salesDeps);
   };
 
-  const agent = makeAgentChat((event) => send({ kind: 'event', event }));
+  const agent = makeAgentChat((event) => send({ kind: 'event', event }), currentSettings);
 
   const handlers: { [C in WorkerChannel | InternalChannel]: (input: unknown) => unknown } = {
+    'activity.data': () => activityData(),
+    'activity.record': (raw) => {
+      const input = z
+        .object({
+          source: SyncSourceSchema,
+          scopeId: z.string().min(1),
+          errorCode: ErrorCodeSchema.nullable(),
+        })
+        .parse(raw);
+      recordSyncHealth(settings, input.source, input.scopeId, input.errorCode);
+      return { ok: true };
+    },
+    'activity.retry': (raw) => {
+      const { jobId } = contract['activity.retry'].input.parse(raw);
+      if (!activityData().jobs.some((job) => job.id === jobId && job.canRetry))
+        throw appError('FORBIDDEN', 'This task cannot be retried here.');
+      const id = activity.retry(jobId);
+      wake();
+      return { jobId: id };
+    },
+    'activity.check': (raw) => {
+      const input = contract['activity.check'].input.parse(raw);
+      const connection = activityData().connections.find(
+        (c) => c.source === input.source && c.scopeId === input.scopeId && c.canCheck,
+      );
+      if (!connection)
+        throw appError('INVALID_INPUT', 'Complete this connection’s setup before checking.');
+      const id =
+        input.source === 'reviews'
+          ? queueSync(input.scopeId)
+          : input.source === 'sales'
+            ? queueSales(input.scopeId)
+            : input.source === 'crashes'
+              ? queueCrashes(input.scopeId)
+              : enqueueJob(db, {
+                  type: ASO_JOB,
+                  payload: { appId: input.scopeId, force: true },
+                  dedupeKey: asoKey(input.scopeId),
+                  maxAttempts: 1,
+                });
+      wake();
+      return { jobId: id };
+    },
     'apps.list': () => apps.list(),
     'apps.remove': (raw) => {
       const { appId } = contract['apps.remove'].input.parse(raw);
@@ -552,7 +603,7 @@ async function main() {
     'settings.update': (raw) => {
       const patch = contract['settings.update'].input.parse(raw);
       const changes = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
-      settings.set('app', { ...currentSettings(), ...changes });
+      settings.set('app', AppSettingsSchema.parse({ ...currentSettings(), ...changes }));
       return settingsView();
     },
     'plans.skipFailed': (raw) => {
@@ -648,6 +699,7 @@ async function main() {
   let lastAsoSchedule = 0;
   // Hourly review sync for every linked app (deduped per app).
   function schedule() {
+    const preferences = currentSettings();
     for (const a of dueForSync(apps.list(), settings)) queueSync(a.id);
     // The morning brief, once a day after the chosen hour.
     try {
@@ -665,17 +717,17 @@ async function main() {
       console.warn('[worker] could not write the weekly recap', err);
     }
     // Sales: the job itself skips dates already settled, so this is cheap.
-    if (Date.now() - lastSalesSchedule > 6 * 3_600_000) {
+    if (syncIsDue(lastSalesSchedule, preferences.reportSyncMinutes, Date.now())) {
       lastSalesSchedule = Date.now();
       for (const id of salesCredentials(apps.list(), credentials.get)) queueSales(id);
     }
     // App Store analytics and keyword ranks: Apple publishes daily, so every 6 hours is plenty.
-    if (Date.now() - lastAsoSchedule > 6 * 3_600_000) {
+    if (syncIsDue(lastAsoSchedule, preferences.reportSyncMinutes, Date.now())) {
       lastAsoSchedule = Date.now();
       for (const a of asoApps(apps.list(), settings)) queueAso(a.id);
     }
     // Crashes every 30 minutes: spikes matter within the hour, not the day.
-    if (Date.now() - lastCrashSchedule > 30 * 60_000) {
+    if (syncIsDue(lastCrashSchedule, preferences.crashSyncMinutes, Date.now())) {
       lastCrashSchedule = Date.now();
       for (const id of crashCredentials(crashDeps)) queueCrashes(id);
     }

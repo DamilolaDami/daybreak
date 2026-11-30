@@ -1,3 +1,4 @@
+import { ActivityView } from './features/activity/ActivityView';
 import { AppStoreSettingsDialog } from './features/app/AppStoreSettingsDialog';
 import { ReleaseSheet } from './features/releases/ReleaseSheet';
 import { RemoveAppDialog } from './features/apps/RemoveAppDialog';
@@ -28,6 +29,7 @@ import { useAgentSounds } from './lib/agent-sounds';
 import { CommandPalette } from './features/palette/CommandPalette';
 
 const TITLES: Record<View, string> = {
+  activity: 'Background tasks',
   brief: 'Today',
   reviews: 'Reviews',
   crashes: 'Crashes',
@@ -197,6 +199,7 @@ export function App() {
 }
 
 function Content({ view, appId }: { view: View; appId: string | null }) {
+  if (view === 'activity') return <ActivityView />;
   if (view === 'brief') return <BriefView />;
   if (view === 'reviews') return <ReviewInbox appId={null} />;
   if (view === 'crashes') return <CrashesView />;

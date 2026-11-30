@@ -1,3 +1,4 @@
+import { useActivity, useActivityAction } from '../../lib/activity';
 import { chatActionCommands } from '../agent/rich/actions';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Dialog, cn } from '@daybreak/ui';
@@ -48,6 +49,8 @@ export function CommandPalette() {
 function PaletteBody({ close }: { close: () => void }) {
   const ui = useUi();
   const appearance = useAppearance();
+  const activity = useActivity();
+  const activityAction = useActivityAction();
   const appsData = useApps().data;
   const plansData = usePlans().data;
   const apps = useMemo(() => appsData ?? [], [appsData]);
@@ -149,8 +152,54 @@ function PaletteBody({ close }: { close: () => void }) {
     ],
   );
 
-  const results = useMemo(() => {
-    const found = search(commands, query).slice(0, 40);
+  const activityCommands: Command[] = [
+    {
+      id: 'activity:refresh',
+      group: 'Actions',
+      label: 'Refresh activity',
+      run: () => {
+        ui.go('activity');
+        void activity.refetch();
+      },
+    },
+    ...(activity.data?.worker === 'ready' && !activityAction.isPending
+      ? [
+          ...(activity.data.data?.jobs ?? [])
+            .filter((job) => job.canRetry)
+            .map((job): Command => ({
+              id: `activity:retry:${job.id}`,
+              group: 'Actions',
+              label: `${job.status === 'done' ? 'Run again' : 'Retry'}: ${job.title}`,
+              hint: job.scope ?? undefined,
+              run: () => {
+                ui.go('activity');
+                activityAction.mutate({ jobId: job.id });
+              },
+            })),
+          ...(activity.data.data?.connections ?? [])
+            .filter((c) => c.canCheck)
+            .flatMap((c): Command[] =>
+              c.source === 'store'
+                ? []
+                : [
+                    {
+                      id: `activity:check:${c.id}`,
+                      group: 'Actions',
+                      label: `Check ${c.label}`,
+                      run: () => {
+                        if (c.source === 'store') return;
+                        ui.go('activity');
+                        activityAction.mutate({ source: c.source, scopeId: c.scopeId });
+                      },
+                    },
+                  ],
+            ),
+        ]
+      : []),
+  ];
+
+  const results = (() => {
+    const found = search([...commands, ...activityCommands], query).slice(0, 40);
     const q = query.trim();
     if (!q) return found;
     // Anything typed can go to the agent; it's always the last option.
@@ -169,7 +218,7 @@ function PaletteBody({ close }: { close: () => void }) {
       },
     };
     return [...found, ask];
-  }, [commands, query, ui.view, ui.selectedAppId, ui.appTab, apps]);
+  })();
 
   useEffect(() => {
     listRef.current

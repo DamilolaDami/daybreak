@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { z } from 'zod';
-import { contract, type AppEvent } from '@daybreak/contracts';
+import { contract, DEFAULT_SETTINGS, type AppSettings, type AppEvent } from '@daybreak/contracts';
 import { probeLocalCli, runChatTurn } from '@daybreak/llm';
 
 import { agentSystemPrompt } from './agent-prompt';
@@ -27,7 +27,10 @@ function withLocation(
   return `[Daybreak: the user is ${where}]\n\n${message}`;
 }
 
-export function makeAgentChat(emit: (event: AppEvent) => void) {
+export function makeAgentChat(
+  emit: (event: AppEvent) => void,
+  getSettings: () => AppSettings = () => DEFAULT_SETTINGS,
+) {
   const env = z
     .object({
       DAYBREAK_AGENT_DIR: z.string().min(1),
@@ -83,6 +86,7 @@ export function makeAgentChat(emit: (event: AppEvent) => void) {
           signal: controller.signal,
           timeoutMs: 1_920_000,
           cli: q.engine,
+          model: getSettings()[q.engine === 'claude' ? 'claudeModel' : 'codexModel'] || undefined,
           prompt: withLocation(q.message, q.context),
           system: agentSystemPrompt(),
           sessionId: q.sessionId,

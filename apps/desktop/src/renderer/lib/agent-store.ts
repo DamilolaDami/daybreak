@@ -19,6 +19,7 @@ export { applyStreamEvent, type MessagePart, type ChatMessage } from './agent-pa
 interface AgentState {
   open: boolean;
   engine: AgentEngine;
+  defaultEngine: AgentEngine;
   /** One resumable CLI session per engine. */
   sessions: Record<AgentEngine, string | null>;
   messages: ChatMessage[];
@@ -92,11 +93,18 @@ export function persist() {
 export const useAgent = create<AgentState>((set, get) => ({
   open: readOpen(),
   engine: 'claude',
+  defaultEngine: 'claude',
   sessions: { claude: null, codex: null },
   messages: [],
   pending: false,
   threadId: newThreadId(),
   restore: async () => {
+    const preferences = await call('settings.get', {}).catch(() => null);
+    if (preferences)
+      set((s) => ({
+        defaultEngine: preferences.defaultAgent,
+        ...(s.messages.length === 0 ? { engine: preferences.defaultAgent } : {}),
+      }));
     const [latest] = await call('chat.list', {}).catch(() => []);
     if (latest && get().messages.length === 0) await get().openThread(latest.id);
     const live = await call('agent.questions', {}).catch(() => ({ turnId: null, questions: [] }));
@@ -205,9 +213,10 @@ export const useAgent = create<AgentState>((set, get) => ({
   reset: () => {
     if (get().pending) return;
     set((s) => ({
+      engine: s.defaultEngine,
       messages: [],
       threadId: newThreadId(),
-      sessions: { ...s.sessions, [s.engine]: null },
+      sessions: { ...s.sessions, [s.defaultEngine]: null },
     }));
   },
 

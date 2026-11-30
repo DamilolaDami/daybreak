@@ -22,6 +22,7 @@ export interface McpEndpoint {
 
 export interface ChatTurn {
   cli: LocalCli;
+  model?: string;
   prompt: string;
   /** Instructions for the first turn. Resumed turns already carry them. */
   system: string;
@@ -59,7 +60,7 @@ const MCP_SERVER = 'daybreak';
 const toolName = (raw: string) => raw.replace(/^mcp__daybreak__/, '');
 
 export function claudeChatArgs(
-  t: Pick<ChatTurn, 'system' | 'sessionId' | 'mcp' | 'isolated'>,
+  t: Pick<ChatTurn, 'system' | 'sessionId' | 'mcp' | 'isolated' | 'model'>,
 ): string[] {
   const args = [
     '-p',
@@ -86,6 +87,7 @@ export function claudeChatArgs(
     args.push('--mcp-config', JSON.stringify(config), '--allowedTools', `mcp__${MCP_SERVER}`);
   }
   if (t.isolated && !t.mcp) args.push('--mcp-config', JSON.stringify({ mcpServers: {} }));
+  if (t.model && !t.sessionId) args.push('--model', t.model);
   if (t.sessionId) args.push('--resume', t.sessionId);
   else args.push('--append-system-prompt', t.system);
   return args;
@@ -95,9 +97,10 @@ export function claudeChatArgs(
 export const CODEX_TOKEN_ENV = 'DAYBREAK_MCP_TOKEN';
 
 export function codexChatArgs(
-  t: Pick<ChatTurn, 'system' | 'sessionId' | 'prompt' | 'cwd' | 'mcp' | 'isolated'>,
+  t: Pick<ChatTurn, 'system' | 'sessionId' | 'prompt' | 'cwd' | 'mcp' | 'isolated' | 'model'>,
 ): string[] {
   const base = ['exec', '--json', '--sandbox', 'read-only', '--skip-git-repo-check', '-C', t.cwd];
+  if (t.model && !t.sessionId) base.push('--model', t.model);
   if (t.isolated) base.push('--ignore-user-config', '--ignore-rules');
   if (t.mcp) {
     base.push(

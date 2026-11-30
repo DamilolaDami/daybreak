@@ -1,3 +1,5 @@
+import { recordSyncHealth } from './sync-health';
+import type { ErrorCode } from '@daybreak/contracts';
 import type { App, AppEvent, SalesOverview, SalesStore, SalesSummary } from '@daybreak/contracts';
 import {
   appError,
@@ -48,12 +50,15 @@ export async function syncSales(credentialId: string, deps: Deps) {
     deps.emit({ type: 'sales.syncing', credentialId });
     let fetched = 0;
     let error: string | null = null;
+    let healthCode: ErrorCode | null = null;
     try {
       fetched = await syncPlaySales(credentialId, cred, deps, now, BACKFILL_DAYS);
     } catch (err) {
+      healthCode = toAppError(err).code;
       error = toAppError(err).message;
     }
     deps.settings.set(statusKey(credentialId), { at: now, error });
+    recordSyncHealth(deps.settings, 'sales', credentialId, healthCode, now);
     deps.emit({ type: 'sales.synced', credentialId, fetched, failed: error !== null });
     return;
   }
@@ -64,6 +69,7 @@ export async function syncSales(credentialId: string, deps: Deps) {
   deps.emit({ type: 'sales.syncing', credentialId });
   let fetched = 0;
   let error: string | null = null;
+  let healthCode: ErrorCode | null = null;
   try {
     const s = await deps.secret(credentialId);
     const { issuerId, keyId } = s.meta;
@@ -123,9 +129,11 @@ export async function syncSales(credentialId: string, deps: Deps) {
       fetched++;
     }
   } catch (err) {
+    healthCode = toAppError(err).code;
     error = toAppError(err).message;
   }
   deps.settings.set(statusKey(credentialId), { at: now, error });
+  recordSyncHealth(deps.settings, 'sales', credentialId, healthCode, now);
   deps.emit({ type: 'sales.synced', credentialId, fetched, failed: error !== null });
 }
 

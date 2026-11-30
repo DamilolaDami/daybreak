@@ -78,6 +78,13 @@
       "when": 1795985308869,
       "tag": "0010_pink_wither",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796033580965,
+      "tag": "0011_strong_lizard",
+      "breakpoints": true
     }
   ]
 }

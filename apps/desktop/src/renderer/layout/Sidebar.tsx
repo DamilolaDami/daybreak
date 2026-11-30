@@ -10,13 +10,12 @@ import {
   InboxIcon,
   PlanIcon,
   PlusIcon,
-  RefreshIcon,
   SunriseIcon,
   SearchIcon,
   ThemeIcon,
 } from '../icons';
-import { useApps, useListing, usePlans, useSyncNow, useSyncState } from '../lib/ipc';
-import { ago } from '../lib/time';
+import { useApps, useListing, usePlans } from '../lib/ipc';
+import { SyncStatus } from './SyncStatus';
 import { useUi, type View } from '../lib/ui-store';
 import { TRAFFIC_LIGHT_INSET } from './chrome';
 
@@ -168,27 +167,10 @@ function AppRow({ app, active, onOpen }: { app: App; active: boolean; onOpen: ()
 function StatusCard() {
   const plans = usePlans().data ?? [];
   const { openPlans } = useUi();
-  const state = useSyncState().data ?? [];
-  const sync = useSyncNow();
   const waiting = plans.filter((p) => ['draft', 'partial', 'failed'].includes(p.status)).length;
   const broken = plans.some((p) => p.status === 'failed' || p.status === 'partial');
   // Waiting work tints the card; a failed apply uses the danger colour instead.
   const tone = !waiting ? null : broken ? 'danger' : 'accent';
-  const syncing = sync.isPending || state.some((x) => x.syncing);
-  const failed = state.filter((x) => x.errors.length > 0).length;
-  const last = Math.max(0, ...state.map((x) => x.lastSyncAt ?? 0));
-  const syncText = syncing
-    ? 'Syncing reviews…'
-    : failed
-      ? `Couldn’t sync ${failed} app${failed === 1 ? '' : 's'}`
-      : last
-        ? `Synced ${ago(last)}`
-        : 'Not synced yet';
-  const dot = failed
-    ? 'bg-danger'
-    : syncing
-      ? 'bg-accent animate-pulse motion-reduce:animate-none'
-      : 'bg-success';
 
   return (
     <div
@@ -269,32 +251,7 @@ function StatusCard() {
           <ChevronIcon />
         </span>
       </Button>
-      {state.length > 0 && (
-        <div
-          className={cn(
-            'flex items-center gap-2 border-t py-1 pr-1 pl-[19px]',
-            tone ? 'border-fg/[0.05] bg-card/40' : 'border-fg/[0.06]',
-          )}
-        >
-          <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', dot)} />
-          <span
-            aria-live="polite"
-            className="min-w-0 flex-1 truncate pl-1 text-[11.5px] text-fg/50"
-          >
-            {syncText}
-          </span>
-          <IconButton
-            label={failed ? 'Fetch again now' : 'Fetch new reviews now'}
-            shortcut="⌘R"
-            size="sm"
-            tipAlign="end"
-            onClick={() => sync.mutate(undefined)}
-            {...(syncing ? { 'aria-busy': true } : {})}
-          >
-            <RefreshIcon />
-          </IconButton>
-        </div>
-      )}
+      <SyncStatus tinted={tone !== null} />
     </div>
   );
 }

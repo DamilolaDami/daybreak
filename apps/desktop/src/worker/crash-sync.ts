@@ -1,3 +1,5 @@
+import { recordSyncHealth } from './sync-health';
+import type { ErrorCode } from '@daybreak/contracts';
 import { z } from 'zod';
 import {
   CrashIssueSchema,
@@ -62,6 +64,7 @@ export async function syncCrashes(credentialId: string, deps: CrashDeps) {
   const links = linksOf(deps.credentials.get(credentialId));
   const alerts: CrashAlert[] = [];
   let error: string | null = null;
+  let healthCode: ErrorCode | null = null;
   try {
     const s = await deps.secret(credentialId);
     if (s.kind !== 'sentry') return;
@@ -109,9 +112,11 @@ export async function syncCrashes(credentialId: string, deps: CrashDeps) {
       );
     }
   } catch (err) {
+    healthCode = toAppError(err).code;
     error = toAppError(err).message;
   }
   deps.settings.set(statusKey(credentialId), { at: now, error });
+  recordSyncHealth(deps.settings, 'crashes', credentialId, healthCode, now);
   deps.emit({
     type: 'crashes.synced',
     credentialId,
