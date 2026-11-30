@@ -3,6 +3,36 @@ import { ReleaseNotesSchema } from '@daybreak/contracts';
 /** Bundle the notes with the app so updates never depend on a network request. */
 export const RELEASES = ReleaseNotesSchema.parse([
   {
+    version: '0.4.0',
+    publishedAt: Date.UTC(2026, 10, 30),
+    title: 'Know when something needs you',
+    summary:
+      'Sync status in the sidebar shows what’s broken and how to fix it, and new settings let Daybreak start at login, stay quiet at night and sync on your schedule.',
+    highlights: [
+      {
+        title: 'Sync status, right in the sidebar',
+        description:
+          'The status at the bottom of the sidebar turns red when a connection needs you. Open it to see each problem with the one action that fixes it, what’s syncing now, and how fresh each app is. Problems also show on the pages they affect.',
+        icon: 'sunrise',
+      },
+      {
+        title: 'Daybreak on your terms',
+        description:
+          'Start Daybreak when you log in, choose what closing the window does, set how often each source syncs, and pick quiet hours for notifications.',
+        icon: 'apps',
+      },
+      {
+        title: 'Your agent, ready to go',
+        description: 'Choose the agent and model every new chat starts with.',
+        icon: 'agent',
+      },
+    ],
+    fixes: [
+      'The installer has a sunrise background and a clearer drag-to-Applications layout.',
+      'Background tasks keeps every sync’s history for a closer look.',
+    ],
+  },
+  {
     version: '0.3.0',
     publishedAt: Date.UTC(2026, 10, 30),
     title: 'App Store pages, ready to ship',
