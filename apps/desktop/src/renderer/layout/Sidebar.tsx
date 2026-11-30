@@ -171,6 +171,9 @@ function StatusCard() {
   const state = useSyncState().data ?? [];
   const sync = useSyncNow();
   const waiting = plans.filter((p) => ['draft', 'partial', 'failed'].includes(p.status)).length;
+  const broken = plans.some((p) => p.status === 'failed' || p.status === 'partial');
+  // Waiting work tints the card; a failed apply uses the danger colour instead.
+  const tone = !waiting ? null : broken ? 'danger' : 'accent';
   const syncing = sync.isPending || state.some((x) => x.syncing);
   const failed = state.filter((x) => x.errors.length > 0).length;
   const last = Math.max(0, ...state.map((x) => x.lastSyncAt ?? 0));
@@ -188,37 +191,91 @@ function StatusCard() {
       : 'bg-success';
 
   return (
-    <div className="mb-2 overflow-hidden rounded-xl border border-fg/[0.07] bg-fg/[0.035]">
+    <div
+      className={cn(
+        'mb-2 overflow-hidden rounded-xl border',
+        tone === 'accent'
+          ? 'border-accent/30 bg-accent/[0.07]'
+          : tone === 'danger'
+            ? 'border-danger/30 bg-danger/[0.07]'
+            : 'border-fg/[0.07] bg-fg/[0.035]',
+      )}
+    >
       <Button
         variant="ghost"
         onClick={openPlans}
-        className="h-auto w-full justify-start gap-2.5! rounded-none px-2.5 py-2 text-left font-normal text-fg hover:bg-fg/[0.05]"
+        className={cn(
+          'h-auto w-full justify-start gap-2.5! rounded-none px-2.5 py-2 text-left font-normal text-fg',
+          tone === 'accent'
+            ? 'hover:bg-accent/[0.08]'
+            : tone === 'danger'
+              ? 'hover:bg-danger/[0.08]'
+              : 'hover:bg-fg/[0.05]',
+        )}
       >
         <span
           aria-hidden="true"
           className={cn(
-            'flex size-7 shrink-0 items-center justify-center rounded-lg [&>svg]:size-3.5',
-            waiting ? 'bg-accent/15 text-accent' : 'bg-fg/[0.06] text-fg/50',
+            'relative flex size-7 shrink-0 items-center justify-center rounded-lg [&>svg]:size-3.5',
+            tone === 'accent'
+              ? 'bg-accent text-accent-fg shadow-[0_2px_6px_-2px_var(--accent)]'
+              : tone === 'danger'
+                ? 'bg-danger text-danger-fg shadow-[0_2px_6px_-2px_var(--danger)]'
+                : 'bg-fg/[0.06] text-fg/50',
           )}
         >
           <PlanIcon />
+          {tone && (
+            <span className="absolute -top-0.5 -right-0.5 flex size-2.5">
+              <span
+                className={cn(
+                  'absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:animate-none',
+                  tone === 'danger' ? 'bg-danger' : 'bg-accent',
+                )}
+              />
+              <span
+                className={cn(
+                  'relative size-2.5 rounded-full ring-2 ring-card',
+                  tone === 'danger' ? 'bg-danger' : 'bg-accent',
+                )}
+              />
+            </span>
+          )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12.5px] font-medium">
+          <span
+            className={cn('block truncate text-[12.5px]', tone ? 'font-semibold' : 'font-medium')}
+          >
             {waiting
               ? `${waiting} plan${waiting === 1 ? '' : 's'} need${waiting === 1 ? 's' : ''} you`
               : 'Plans'}
           </span>
-          <span className="block truncate text-[11.5px] text-fg/45">
-            {waiting ? 'Review and approve' : 'Nothing waiting'}
+          <span
+            className={cn(
+              'block truncate text-[11.5px]',
+              tone === 'accent' ? 'text-accent' : tone === 'danger' ? 'text-danger' : 'text-fg/45',
+            )}
+          >
+            {!waiting ? 'Nothing waiting' : broken ? 'Needs a retry' : 'Review and approve'}
           </span>
         </span>
-        <span aria-hidden="true" className="-rotate-90 text-fg/35 [&>svg]:size-3.5">
+        <span
+          aria-hidden="true"
+          className={cn(
+            '-rotate-90 [&>svg]:size-3.5',
+            tone === 'accent' ? 'text-accent' : tone === 'danger' ? 'text-danger' : 'text-fg/35',
+          )}
+        >
           <ChevronIcon />
         </span>
       </Button>
       {state.length > 0 && (
-        <div className="flex items-center gap-2 border-t border-fg/[0.06] py-1 pr-1 pl-[19px]">
+        <div
+          className={cn(
+            'flex items-center gap-2 border-t py-1 pr-1 pl-[19px]',
+            tone ? 'border-fg/[0.05] bg-card/40' : 'border-fg/[0.06]',
+          )}
+        >
           <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', dot)} />
           <span
             aria-live="polite"

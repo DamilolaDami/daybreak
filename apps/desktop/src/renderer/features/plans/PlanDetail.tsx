@@ -7,7 +7,7 @@ import { DiscardDialog } from './DiscardDialog';
 import { ApproveDialog } from './ApproveDialog';
 import { PlanAppIcon, useAppLookup } from './plan-app';
 import { planCopy } from './plan-copy';
-import { Banner, groupBy, HERO_WASH, StepStrip } from './plan-parts';
+import { Banner, groupBy, StepStrip } from './plan-parts';
 import { PLAN_STATUS } from './plan-status';
 import { AlreadyInPlace, StepRow } from './StepRow';
 
@@ -69,12 +69,7 @@ export function PlanDetail({ planId }: { planId: string }) {
     <div className="flex h-full min-h-0 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         {/* ── Hero ── */}
-        <header
-          className="relative px-9 pt-10 pb-7"
-          style={{
-            backgroundImage: `radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, ${HERO_WASH[plan.status]} 13%, transparent), transparent 62%)`,
-          }}
-        >
+        <header className="relative px-9 pt-10 pb-7">
           <div className="flex items-start gap-5 pr-24">
             <PlanAppIcon app={app} size={60} />
             <div className="min-w-0 flex-1">

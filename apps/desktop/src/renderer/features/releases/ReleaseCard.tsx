@@ -17,11 +17,11 @@ export function ReleaseCard() {
       tooltip="Read what changed in this version of Daybreak"
       onClick={() => show(release.version)}
     >
-      <img src={artwork} alt="" className="release-card-artwork" />
       <span className="release-card-body">
+        <img src={artwork} alt="" className="release-card-artwork" />
         <span className="release-card-copy">
           <span className="release-card-title">What’s new in Daybreak</span>
-          <span className="release-card-subtitle">Version {release.version} · Take a look</span>
+          <span className="release-card-subtitle">Version {release.version}</span>
         </span>
         <span aria-hidden="true" className="release-card-arrow">
           <ChevronIcon />

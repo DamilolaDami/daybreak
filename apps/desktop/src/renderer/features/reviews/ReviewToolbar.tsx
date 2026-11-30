@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Button, IconButton, TextField, cn } from '@daybreak/ui';
-import { GearIcon, RefreshIcon, SearchIcon } from '../../icons';
+import { ChevronIcon, GearIcon, RefreshIcon, SearchIcon } from '../../icons';
 import { useSyncNow, useReviewActions } from '../../lib/ipc';
 import { ago } from '../../lib/time';
 import { useUi } from '../../lib/ui-store';
@@ -38,7 +38,7 @@ export function ReviewToolbar(props: {
   const ratingId = useId();
   const storeId = useId();
   const select =
-    'h-8 rounded-lg border border-border bg-card px-2.5 text-[13px] text-fg outline-none hover:border-fg/25 focus-visible:ring-2 focus-visible:ring-ring/60';
+    'h-8 appearance-none rounded-lg border border-border bg-card pr-9 pl-2.5 text-[13px] text-fg outline-none hover:border-fg/25 focus-visible:ring-2 focus-visible:ring-ring/60';
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2.5 border-b border-border px-8 py-3">
       <div
@@ -67,63 +67,72 @@ export function ReviewToolbar(props: {
       <label htmlFor={ratingId} className="sr-only">
         Rating
       </label>
-      <select
-        id={ratingId}
-        className={select}
-        value={props.rating}
-        onChange={(e) => props.setRating(e.target.value as RatingFilter)}
-      >
-        {(Object.keys(RATING) as RatingFilter[]).map((r) => (
-          <option key={r} value={r}>
-            {RATING[r].label}
-          </option>
-        ))}
-      </select>
+      <span className="relative inline-flex shrink-0">
+        <select
+          id={ratingId}
+          className={select}
+          value={props.rating}
+          onChange={(e) => props.setRating(e.target.value as RatingFilter)}
+        >
+          {(Object.keys(RATING) as RatingFilter[]).map((r) => (
+            <option key={r} value={r}>
+              {RATING[r].label}
+            </option>
+          ))}
+        </select>
+        <SelectChevron />
+      </span>
 
       {props.showStore && (
         <>
           <label htmlFor={storeId} className="sr-only">
             Store
           </label>
-          <select
-            id={storeId}
-            className={select}
-            value={props.store}
-            onChange={(e) => props.setStore(e.target.value as typeof props.store)}
-          >
-            <option value="all">Both stores</option>
-            <option value="app_store">App Store</option>
-            <option value="google_play">Google Play</option>
-          </select>
+          <span className="relative inline-flex shrink-0">
+            <select
+              id={storeId}
+              className={select}
+              value={props.store}
+              onChange={(e) => props.setStore(e.target.value as typeof props.store)}
+            >
+              <option value="all">Both stores</option>
+              <option value="app_store">App Store</option>
+              <option value="google_play">Google Play</option>
+            </select>
+            <SelectChevron />
+          </span>
         </>
       )}
 
       <label htmlFor={categoryId} className="sr-only">
         Category
       </label>
-      <select
-        id={categoryId}
-        value={props.category}
-        className={select}
-        onChange={(e) => {
-          const value = e.target.value;
-          if (
-            value === 'all' ||
-            value === 'bug' ||
-            value === 'request' ||
-            value === 'praise' ||
-            value === 'spam' ||
-            value === 'other'
-          )
-            props.setCategory(value);
-        }}
-      >
-        {['all', 'bug', 'request', 'praise', 'spam', 'other'].map((c) => (
-          <option key={c} value={c}>
-            {c === 'all' ? 'All categories' : c}
-          </option>
-        ))}
-      </select>
+      <span className="relative inline-flex shrink-0">
+        <select
+          id={categoryId}
+          value={props.category}
+          className={select}
+          onChange={(e) => {
+            const value = e.target.value;
+            if (
+              value === 'all' ||
+              value === 'bug' ||
+              value === 'request' ||
+              value === 'praise' ||
+              value === 'spam' ||
+              value === 'other'
+            )
+              props.setCategory(value);
+          }}
+        >
+          {['all', 'bug', 'request', 'praise', 'spam', 'other'].map((c) => (
+            <option key={c} value={c}>
+              {c === 'all' ? 'All categories' : c}
+            </option>
+          ))}
+        </select>
+        <SelectChevron />
+      </span>
       <Button
         size="sm"
         loading={actions.analyze.isPending || props.analyzing}
@@ -185,5 +194,17 @@ export function ReviewToolbar(props: {
         </IconButton>
       </div>
     </div>
+  );
+}
+
+/** Native selects lose their arrow with appearance-none; this one sits clear of the edge. */
+function SelectChevron() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-fg-muted [&>svg]:size-3.5"
+    >
+      <ChevronIcon />
+    </span>
   );
 }
