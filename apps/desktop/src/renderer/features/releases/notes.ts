@@ -3,6 +3,45 @@ import { ReleaseNotesSchema } from '@daybreak/contracts';
 /** Bundle the notes with the app so updates never depend on a network request. */
 export const RELEASES = ReleaseNotesSchema.parse([
   {
+    version: '0.3.0',
+    publishedAt: Date.UTC(2026, 10, 30),
+    title: 'App Store pages, ready to ship',
+    summary:
+      'Set categories and your age rating step by step, let the agent add screenshots from your project, and read every review as a card with where it came from.',
+    highlights: [
+      {
+        title: 'Categories and age rating, step by step',
+        description:
+          'Choose your App Store categories and answer the age-rating questions one section at a time, with plain-language hints and progress. Anything you skip stays unanswered, and nothing changes until you approve the plan.',
+        icon: 'apps',
+      },
+      {
+        title: 'Screenshots from your project',
+        description:
+          'Ask the agent to update your screenshots. It finds images in your app’s linked folder, picks the ones that fit each device size, and checks every file before preparing a plan for you to approve.',
+        icon: 'agent',
+      },
+      {
+        title: 'Reviews you can scan',
+        description:
+          'Each review is now a card with its app, rating, status and the country it came from, so you can see what needs a reply at a glance.',
+        icon: 'search',
+      },
+      {
+        title: 'A brighter morning',
+        description:
+          'A new sunrise on your morning brief, a clearer What’s new, and update notices that sit neatly in the sidebar.',
+        icon: 'sunrise',
+        action: { label: 'Make it yours', destination: 'appearance' },
+      },
+    ],
+    fixes: [
+      'Plans waiting for your approval stand out in the sidebar.',
+      'Review filters leave room for their arrows.',
+      'Cards no longer have a muddy glow in the corner.',
+    ],
+  },
+  {
     version: '0.2.0',
     publishedAt: Date.UTC(2026, 10, 29),
     title: 'A clearer view of your apps',

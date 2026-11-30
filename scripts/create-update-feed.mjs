@@ -11,6 +11,13 @@ const desktop = fileURLToPath(new URL('../apps/desktop/', import.meta.url));
 const pkg = z
   .object({ version: z.string().regex(/^\d+\.\d+\.\d+$/) })
   .parse(JSON.parse(readFileSync(`${desktop}/package.json`, 'utf8')));
+// The one-line summary shown with the update, e.g. the release notes' summary.
+const summary = z
+  .string()
+  .trim()
+  .min(1, 'Usage: node scripts/create-update-feed.mjs "<summary>"')
+  .max(500)
+  .parse(process.argv[2] ?? '');
 const artifact = `Daybreak-${pkg.version}-arm64.dmg`;
 const bytes = readFileSync(`${desktop}/dist/${artifact}`);
 const feed = {
@@ -18,7 +25,7 @@ const feed = {
   platform: 'darwin',
   arch: 'arm64',
   publishedAt: Date.now(),
-  summary: 'Search & ASO, a tidier workspace, release notes and update checks.',
+  summary,
   downloadUrl: `https://github.com/DamilolaDami/daybreak-releases/releases/download/v${pkg.version}/${artifact}`,
   sha256: createHash('sha256').update(bytes).digest('hex'),
 };
