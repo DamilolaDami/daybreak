@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { App, CredentialSummary, SubscriptionMetrics } from '@daybreak/contracts';
 import { appError, type SecretRef, type StoredCredential } from '@daybreak/core';
-import { createRevenueCatClient } from '@daybreak/connector-revenuecat';
+import {
+  createRevenueCatClient,
+  type RcChart,
+  type RcChartName,
+} from '@daybreak/connector-revenuecat';
 import { toSummary, type CredentialDb } from './credentials';
 import { secrets } from './secrets';
 
@@ -93,4 +97,36 @@ export async function subscriptionMetrics(
   };
   cache.set(key.id, { at: now, value });
   return value;
+}
+
+/**
+ * One RevenueCat chart for the project that contains this app, over the last
+ * N days. `setup` says why there's no data when RevenueCat isn't connected.
+ */
+export async function subscriptionTrends(
+  db: { list(): Promise<StoredCredential[]> },
+  apps: () => Promise<App[]>,
+  input: { appId: string; chart: RcChartName; days: number; resolution: 'day' | 'week' | 'month' },
+  now = Date.now(),
+): Promise<{ setup: 'ready' | 'no_key' | 'not_linked'; chart: RcChart | null }> {
+  const app = (await apps()).find((a) => a.id === input.appId);
+  if (!app) throw appError('NOT_FOUND', 'This app was removed from Daybreak.');
+  const keys = (await db.list()).filter((c) => c.kind === 'revenuecat');
+  if (keys.length === 0) return { setup: 'no_key', chart: null };
+  const key = keys.find(
+    (c) =>
+      (app.bundleId && list(c.meta.bundleIds).includes(app.bundleId)) ||
+      (app.packageName && list(c.meta.packageNames).includes(app.packageName)),
+  );
+  if (!key?.meta.projectId) return { setup: 'not_linked', chart: null };
+  const secret = await (await secrets()).get(key.secretRef);
+  if (!secret)
+    throw appError('NOT_FOUND', 'The RevenueCat key is missing from the keychain. Add it again.');
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const chart = await createRevenueCatClient(secret).chart(key.meta.projectId, input.chart, {
+    startDate: day(now - input.days * 86_400_000),
+    endDate: day(now),
+    resolution: input.resolution,
+  });
+  return { setup: 'ready', chart };
 }

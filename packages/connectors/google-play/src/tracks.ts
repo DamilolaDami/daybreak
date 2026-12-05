@@ -37,7 +37,7 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   return r.data;
 }
 
-const edits = (pkg: string) => `${PLAY_BASE}/applications/${encodeURIComponent(pkg)}/edits`;
+export const edits = (pkg: string) => `${PLAY_BASE}/applications/${encodeURIComponent(pkg)}/edits`;
 const codes = (r: RawRelease) => (r.versionCodes ?? []).map(String);
 const sameCodes = (a: string[], b: string[]) =>
   a.length === b.length && [...a].sort().join(',') === [...b].sort().join(',');
@@ -51,13 +51,14 @@ function summarize(r: RawRelease): PlayTrackRelease {
   };
 }
 
-async function openEdit(http: PlayHttp, pkg: string): Promise<string> {
+/** Open a Play edit; reads delete it, writes commit it. */
+export async function openEdit(http: PlayHttp, pkg: string): Promise<string> {
   const res = await http.writeJson('POST', edits(pkg), pkg, {});
   if (!res.ok) throw appError('STORE_REJECTED', 'Google Play could not open an edit.');
   return parse(Edit, res.body).id;
 }
 
-async function discardEdit(http: PlayHttp, pkg: string, editId: string) {
+export async function discardEdit(http: PlayHttp, pkg: string, editId: string) {
   // Best effort: an abandoned edit expires on its own.
   await http.writeJson('DELETE', `${edits(pkg)}/${editId}`, pkg, null).catch(() => undefined);
 }

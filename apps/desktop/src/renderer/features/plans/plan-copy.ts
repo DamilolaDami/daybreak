@@ -44,6 +44,21 @@ const COPY: Record<string, PlanCopy> = {
       body: 'They show under each review once the store refreshes.',
     },
   },
+  'price-change': {
+    target: 'the stores',
+    action: (n) => `Apply ${s(n, 'price change')}`,
+    note: 'New prices apply to new subscribers only. Everyone already subscribed keeps what they pay. Each change asks you to confirm again.',
+    done: {
+      title: 'Prices changed for new subscribers',
+      body: 'Existing subscribers keep their price. App Store changes with a start date apply from that date.',
+    },
+  },
+  'play-listing': {
+    target: 'Google Play',
+    action: (n) => `Apply ${s(n, 'change')}`,
+    note: 'Google Play usually shows listing changes within a few hours. Each field is changed only if it still matches what you see here.',
+    done: { title: 'Applied on Google Play', body: 'The listing now matches the plan.' },
+  },
   rollout: {
     target: 'the stores',
     action: (n) => `Apply ${s(n, 'change')}`,

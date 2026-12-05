@@ -13,3 +13,5 @@ export * from './screenshot-plan';
 export * from './app-store-settings-plan';
 export * from './fix-plan';
 export * from './rollout-plan';
+export * from './play-listing-plan';
+export * from './price-change-plan';
