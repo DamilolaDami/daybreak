@@ -3,6 +3,44 @@ import { ReleaseNotesSchema } from '@daybreak/contracts';
 /** Bundle the notes with the app so updates never depend on a network request. */
 export const RELEASES = ReleaseNotesSchema.parse([
   {
+    version: '0.5.0',
+    publishedAt: Date.UTC(2026, 11, 5),
+    title: 'Your agent can steer a release',
+    summary:
+      'Stop a bad rollout, get a tested fix branch, set up subscriptions in both stores and change prices for new subscribers, all as plans you approve. The agent also remembers what you tell it.',
+    highlights: [
+      {
+        title: 'Catch a bad release and stop it',
+        description:
+          'The agent compares crash and ANR rates by version, shows what changed between releases, and can pause an App Store phased release or halt a Google Play rollout. Widening a rollout always asks you twice.',
+        icon: 'sunrise',
+      },
+      {
+        title: 'Fix branches that run your tests',
+        description:
+          'Ask for a crash fix and get a new branch in its own folder, with a regression test if your project has tests. Set a test command in Settings → Apps and the plan runs it before committing. Nothing is ever pushed.',
+        icon: 'agent',
+      },
+      {
+        title: 'Both stores, one plan',
+        description:
+          'Set up subscriptions on Google Play as well as the App Store, edit your Play listing, and change prices for new subscribers only. People already subscribed keep what they pay.',
+        icon: 'apps',
+      },
+      {
+        title: 'An agent that remembers',
+        description:
+          'Tell the agent a lasting preference and save it as a note. It reads your notes in every new chat, along with RevenueCat trends and TestFlight feedback when you ask.',
+        icon: 'search',
+      },
+    ],
+    fixes: [
+      'Pages keep their layout with the agent panel open, and in narrow windows the sidebar steps aside for the agent.',
+      'Long tooltips wrap instead of running past their edge.',
+      'An early Windows preview is available from the website.',
+    ],
+  },
+  {
     version: '0.4.0',
     publishedAt: Date.UTC(2026, 10, 30),
     title: 'Know when something needs you',
