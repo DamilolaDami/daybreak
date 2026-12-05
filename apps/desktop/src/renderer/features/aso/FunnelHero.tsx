@@ -46,7 +46,7 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
   return (
     <>
       <Hero>
-        <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
+        <div className="grid grid-cols-1 gap-y-6 @3xl:grid-cols-[1fr_auto_1fr_auto_1fr]">
           {STAGES.map((s, i) => (
             <Stage
               key={s.id}
@@ -72,13 +72,15 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
         )}
       </Hero>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section
           aria-label="Daily funnel"
           className="rounded-[22px] border border-border bg-card px-6 pt-5 pb-4"
         >
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h3 className="min-w-0 flex-1 text-[15px] font-semibold">{current?.plain} per day</h3>
+            <h3 className="min-w-0 flex-1 basis-48 text-[15px] font-semibold">
+              {current?.plain} per day
+            </h3>
             <Segmented
               label="Chart"
               value={series}
@@ -186,11 +188,11 @@ function Stage({
 /** The share that made it to the next step, drawn as an arrow between stages. */
 function Step({ share, label }: { share: string; label: string }) {
   return (
-    <div className="flex items-center gap-2 px-2 text-fg-muted sm:flex-col sm:justify-center sm:px-5">
-      <span aria-hidden="true" className="hidden h-px w-10 bg-fg/20 sm:block" />
+    <div className="flex items-center gap-2 px-2 text-fg-muted @3xl:flex-col @3xl:justify-center @3xl:px-5">
+      <span aria-hidden="true" className="hidden h-px w-10 bg-fg/20 @3xl:block" />
       <span className="text-[13px] font-semibold text-fg tabular-nums">{share}</span>
       <span className="text-[11.5px] whitespace-nowrap">{label}</span>
-      <span aria-hidden="true" className="text-[14px] leading-none sm:rotate-0">
+      <span aria-hidden="true" className="text-[14px] leading-none @3xl:rotate-0">
         →
       </span>
     </div>

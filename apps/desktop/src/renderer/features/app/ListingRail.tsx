@@ -51,8 +51,12 @@ export function RailCard({
   const bodyId = useId();
   const head = (
     <>
-      <h2 className="text-[13.5px] font-semibold text-fg">{title}</h2>
-      {aside && <span className="ml-auto text-[12px] font-normal text-fg-muted">{aside}</span>}
+      <h2 className="min-w-0 truncate text-[13.5px] font-semibold text-fg">{title}</h2>
+      {aside && (
+        <span className="ml-auto shrink-0 text-[12px] font-normal whitespace-nowrap text-fg-muted">
+          {aside}
+        </span>
+      )}
     </>
   );
   return (

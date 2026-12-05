@@ -220,7 +220,7 @@ function Row({ row, me, onRemove }: { row: KeywordRank; me: string | null; onRem
         {/* Where on the first 200 results: green zone first screen, amber close. */}
         <span
           aria-hidden="true"
-          className="relative hidden h-2 min-w-0 flex-1 rounded-full bg-fg/[0.06] md:block"
+          className="relative hidden h-2 min-w-0 flex-1 rounded-full bg-fg/[0.06] @2xl:block"
         >
           <span
             className="absolute inset-y-0 left-0 rounded-l-full bg-success/20"
@@ -262,7 +262,7 @@ function Row({ row, me, onRemove }: { row: KeywordRank; me: string | null; onRem
                 return r.length ? `#${Math.min(...r)}` : 'not ranked';
               })()}`}
           </p>
-          <ol className="mt-2 grid gap-x-6 gap-y-1 text-[12.5px] sm:grid-cols-2">
+          <ol className="mt-2 grid gap-x-6 gap-y-1 text-[12.5px] @xl:grid-cols-2">
             {row.top.map((a, i) => (
               <li
                 key={a.id}
@@ -295,7 +295,7 @@ function Competitors({ list }: { list: AsoKeywords['competitors'] }) {
       <p className="mt-0.5 text-[12.5px] text-fg-muted">
         Apps in the top 10 for your terms, most frequent first.
       </p>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-3 grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
         {list.slice(0, 6).map((c) => (
           <li key={c.id} className="rounded-xl border border-border px-3.5 py-3">
             <p className="line-clamp-2 text-[13px] leading-snug font-medium">{c.name}</p>
@@ -350,7 +350,7 @@ function Starter({
       <p className="mt-0.5 text-[12.5px] text-fg-muted">
         Tomorrow you’ll see where each one ranks, and ideas for better terms.
       </p>
-      <ul className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+      <ul className="mt-3 grid gap-x-6 gap-y-1 @xl:grid-cols-2">
         {ideas.map((i) => {
           const from = STARTER_SOURCE.find(([re]) => re.test(i.why))?.[1] ?? 'From your listing';
           return (

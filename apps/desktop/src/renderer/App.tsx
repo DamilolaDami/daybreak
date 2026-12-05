@@ -11,6 +11,13 @@ import { BriefView } from './features/brief/BriefView';
 import { AgentPanelIcon, RefreshIcon, SidebarIcon } from './icons';
 import { AgentPanel } from './layout/AgentPanel';
 import { chrome, TRAFFIC_LIGHT_INSET } from './layout/chrome';
+import {
+  AGENT_WIDTH,
+  SIDEBAR_WIDTH,
+  sidebarVisible,
+  toggleSidebarFitting,
+  useTight,
+} from './layout/fit';
 import { NAV, Sidebar } from './layout/Sidebar';
 import { CrashesView } from './features/crashes/CrashesView';
 import { AsoOverview } from './features/aso/AsoOverview';
@@ -38,17 +45,16 @@ const TITLES: Record<View, string> = {
   app: 'App',
 };
 
-const SIDEBAR_WIDTH = 248;
-const AGENT_WIDTH = 380;
-
 export function App() {
   useAppEvents();
   useAgentSounds();
   useShortcuts();
   useEffect(() => subscribeAgentEvents(), []);
   useEffect(() => void useAgent.getState().restore(), []);
-  const { view, sidebarOpen, toggleSidebar, selectedAppId, appTab } = useUi();
+  const { view, sidebarOpen: sidebarWanted, selectedAppId, appTab } = useUi();
   const agent = useAgent();
+  // In a narrow window the sidebar makes way for the agent, so the page keeps a usable width.
+  const sidebarOpen = sidebarVisible(sidebarWanted, agent.open, useTight());
   const apps = useApps();
   const syncNow = useSyncNow();
   const selected = apps.data?.find((a) => a.id === selectedAppId) ?? null;
@@ -137,7 +143,7 @@ export function App() {
             )}
           </div>
         </header>
-        <div className="relative min-h-0 flex-1 overflow-y-auto">
+        <div className="@container relative min-h-0 flex-1 overflow-y-auto">
           <Content view={view} appId={selected?.id ?? null} />
         </div>
       </main>
@@ -189,7 +195,7 @@ export function App() {
           size="sm"
           tipSide="bottom"
           tipAlign="start"
-          onClick={toggleSidebar}
+          onClick={toggleSidebarFitting}
         >
           <SidebarIcon />
         </IconButton>
@@ -230,7 +236,7 @@ function Centered({ children }: { children: React.ReactNode }) {
 
 /** ⌘1–6 switch views, ⌘\ toggles the sidebar, ⌘, opens settings. */
 function useShortcuts() {
-  const { go, toggleSidebar, select, openSettings, leaveSettings } = useUi();
+  const { go, select, openSettings, leaveSettings } = useUi();
   const toggleAgent = useAgent((s) => s.toggle);
   const openAddApp = useUi((s) => s.openAddApp);
   const selectedAppId = useUi((s) => s.selectedAppId);
@@ -245,7 +251,7 @@ function useShortcuts() {
         go(item.view);
       } else if (e.key === '\\') {
         e.preventDefault();
-        toggleSidebar();
+        toggleSidebarFitting();
       } else if (e.key.toLowerCase() === 'r' && !e.shiftKey) {
         e.preventDefault();
         syncNow.mutate(selectedAppId ?? undefined);
@@ -277,15 +283,5 @@ function useShortcuts() {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keydown', onEsc);
     };
-  }, [
-    go,
-    openSettings,
-    leaveSettings,
-    toggleSidebar,
-    select,
-    toggleAgent,
-    openAddApp,
-    selectedAppId,
-    syncNow,
-  ]);
+  }, [go, openSettings, leaveSettings, select, toggleAgent, openAddApp, selectedAppId, syncNow]);
 }

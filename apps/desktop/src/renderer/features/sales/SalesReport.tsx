@@ -95,7 +95,7 @@ export function SalesReport({
 
   return (
     <>
-      <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-4">
+      <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-card @4xl:grid-cols-4">
         <Kpi
           label="First-time downloads"
           value={formatCount(s.totals.firstTimeDownloads)}
@@ -158,7 +158,7 @@ export function SalesReport({
       <section aria-label="Daily chart" className="card px-6 pt-5 pb-4">
         <div className="mb-5">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <h3 className="min-w-0 flex-1 text-[14px] font-semibold">{current?.title}</h3>
+            <h3 className="min-w-0 flex-1 basis-48 text-[14px] font-semibold">{current?.title}</h3>
             <Segmented
               label="Chart"
               value={current?.id ?? 'downloads'}
@@ -298,7 +298,7 @@ function Kpi({
       </Tone>
     );
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 border-border px-5 pt-4 pb-4 not-last:border-r max-lg:[&:nth-child(-n+2)]:border-b max-lg:[&:nth-child(2)]:border-r-0">
+    <div className="flex min-w-0 flex-col gap-1.5 border-border px-5 pt-4 pb-4 not-last:border-r @max-4xl:[&:nth-child(-n+2)]:border-b @max-4xl:[&:nth-child(2)]:border-r-0">
       <dt className="text-[12px] font-medium text-fg-muted">{label}</dt>
       <dd className="truncate text-[28px] leading-none font-bold tracking-[-0.03em] tabular-nums">
         {value || '–'}

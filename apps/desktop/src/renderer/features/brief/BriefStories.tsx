@@ -109,7 +109,7 @@ export function BriefWins({ brief: b }: { brief: DailyBrief }) {
       <h2 id="wins-heading" className="mb-4 text-[20px] font-bold tracking-[-0.02em]">
         Kind words
       </h2>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {b.wins.map((w, i) => (
           <li
             key={i}
