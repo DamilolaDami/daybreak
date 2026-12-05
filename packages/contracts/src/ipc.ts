@@ -1,5 +1,6 @@
 import { ActivitySnapshotSchema, ActivityCheckSchema } from './activity';
 import { memoryContract } from './memory';
+import { testCommandContract } from './test-command';
 import { AppStoreChangesSchema, AppStoreSettingsSchema } from './app-store-settings';
 import { UpdateStatusSchema } from './updates';
 import {
@@ -673,6 +674,7 @@ export const contract = {
     }),
   },
   ...memoryContract,
+  ...testCommandContract,
 } as const;
 
 export type Contract = typeof contract;

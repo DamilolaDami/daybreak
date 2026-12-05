@@ -633,3 +633,19 @@ function useMemoryMutation<C extends 'memory.save' | 'memory.update' | 'memory.d
 export const useSaveMemory = () => useMemoryMutation('memory.save');
 export const useUpdateMemory = () => useMemoryMutation('memory.update');
 export const useDeleteMemory = () => useMemoryMutation('memory.delete');
+
+// ── Test commands (fix branches) ─────────────────────────────────────
+
+export const useTestCommand = (appId: string) =>
+  useQuery({
+    queryKey: ['apps.testCommand', appId],
+    queryFn: () => call('apps.testCommand', { appId }),
+  });
+
+export const useSetTestCommand = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: Input<'apps.setTestCommand'>) => call('apps.setTestCommand', i),
+    onSuccess: (r, i) => qc.setQueryData(['apps.testCommand', i.appId], r),
+  });
+};

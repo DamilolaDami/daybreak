@@ -78,3 +78,72 @@ describe('buildCrashFixPlan', () => {
     expect(RepoPathSchema.safeParse('ios/Runner/AppDelegate.swift').success).toBe(true);
   });
 });
+
+describe('fix plans with tests and file changes', () => {
+  const base = { appId: APP, appName: 'EatWise', baseSha: SHA };
+  const withFiles = CrashFixSchema.parse({
+    title: 'Guard empty cart',
+    explanation: 'items[0] throws on an empty cart; add a regression test.',
+    edits: [
+      {
+        path: 'lib/cart.dart',
+        find: 'final first = items[0];',
+        replace: 'final first = items.firstOrNull;',
+      },
+    ],
+    newFiles: [{ path: 'test/cart_test.dart', content: 'void main() {}\n' }],
+    deleteFiles: ['lib/old_cart.dart'],
+  });
+
+  it('adds, deletes (destructive), runs the user’s tests, then commits every path', () => {
+    const plan = buildCrashFixPlan({
+      ...base,
+      files: { 'lib/cart.dart': cart, 'lib/old_cart.dart': 'old\n' },
+      fix: withFiles,
+      test: { argv: ['flutter', 'test'], cwd: '', timeoutMinutes: 10 },
+    });
+    expect(plan.steps.map((s) => [s.kind, s.destructive])).toEqual([
+      [FIX_STEP.worktree, false],
+      [FIX_STEP.edit, false],
+      [FIX_STEP.create, false],
+      [FIX_STEP.remove, true],
+      [FIX_STEP.test, false],
+      [FIX_STEP.commit, false],
+    ]);
+    expect(plan.steps[2]?.detail).toBe('+ void main() {}\n+ ');
+    expect(plan.steps[4]).toMatchObject({
+      title: 'Run your tests: flutter test',
+      input: { argv: ['flutter', 'test'], cwd: '', timeoutMinutes: 10 },
+    });
+    expect(plan.steps[5]?.input).toMatchObject({
+      paths: ['lib/cart.dart', 'test/cart_test.dart', 'lib/old_cart.dart'],
+    });
+  });
+
+  it('skips the test step when no command is set, and refuses overlapping or existing paths', () => {
+    const files = { 'lib/cart.dart': cart, 'lib/old_cart.dart': 'old\n' };
+    const plan = buildCrashFixPlan({ ...base, files, fix: withFiles });
+    expect(plan.steps.some((s) => s.kind === FIX_STEP.test)).toBe(false);
+    expect(() =>
+      buildCrashFixPlan({
+        ...base,
+        files,
+        fix: { ...withFiles, deleteFiles: ['lib/cart.dart'] },
+      }),
+    ).toThrow(/only one of them/);
+    expect(() =>
+      buildCrashFixPlan({
+        ...base,
+        files: { ...files, 'test/cart_test.dart': 'x' },
+        fix: withFiles,
+      }),
+    ).toThrow(/already exists/);
+    expect(() =>
+      buildCrashFixPlan({
+        ...base,
+        files,
+        fix: { ...withFiles, edits: [], newFiles: [], deleteFiles: [] },
+      }),
+    ).toThrow(/changes no files/);
+  });
+});

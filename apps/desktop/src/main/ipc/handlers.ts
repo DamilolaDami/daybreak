@@ -146,6 +146,8 @@ export function buildHandlers(deps: {
     'memory.save': forward('memory.save'),
     'memory.update': forward('memory.update'),
     'memory.delete': forward('memory.delete'),
+    'apps.testCommand': forward('apps.testCommand'),
+    'apps.setTestCommand': forward('apps.setTestCommand'),
     'aso.enable': ({ appId }) => draftAnalyticsPlan(deps.storeSetup, appId),
     'recap.latest': forward('recap.latest'),
     'recap.refresh': forward('recap.refresh'),

@@ -344,3 +344,17 @@ export const agentMemory = sqliteTable(
   },
   (t) => [index('agent_memory_app_idx').on(t.appId)],
 );
+
+/**
+ * The command the user chose to run an app's tests in a fix branch (ADR
+ * 0020). Set only in Settings; agents can read it but never change it.
+ */
+export const appTestCommands = sqliteTable('app_test_commands', {
+  appId: text('app_id')
+    .primaryKey()
+    .references(() => apps.id, { onDelete: 'cascade' }),
+  argvJson: text('argv_json', { mode: 'json' }).notNull(),
+  cwd: text('cwd').notNull().default(''),
+  timeoutMinutes: integer('timeout_minutes').notNull().default(10),
+  updatedAt: integer('updated_at').notNull(),
+});

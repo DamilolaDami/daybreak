@@ -32,6 +32,7 @@ import {
   createAuditReader,
   createAsoRepo,
   createMemoryRepo,
+  createTestCommandRepo,
   enqueueJob,
   activeJobKeys,
   reviewBrief,
@@ -57,6 +58,7 @@ import { makeReviewWorkflow, REVIEW_ANALYSIS_JOB, analysisKey } from './review-w
 import { makeJobLoop } from './job-loop';
 import { makeAgentChat } from './agent-chat';
 import { memoryHandlers, memoryPromptBlock } from './memory';
+import { testCommandHandlers } from './test-commands';
 import { PLAN_JOB, planKey, runPlan } from './plan-apply';
 import { briefDue, briefRules, latestBrief, refreshBrief, setBriefRules } from './daily-brief';
 import { currentRejections, markDrafted, recordStoreStatus } from './store-status';
@@ -101,6 +103,7 @@ async function main() {
   reclaimExpiredLeases(db);
 
   const apps = createAppRepo(db);
+  const testCommands = createTestCommandRepo(db);
   const reviews = createReviewRepo(db);
   const credentials = createCredentialRepo(db);
   const settings = createSettingsRepo(db);
@@ -282,6 +285,7 @@ async function main() {
       await runPlan(planId, {
         plans,
         app: (id) => apps.get(id),
+        testCommand: (appId) => testCommands.get(appId),
         audit,
         secret: (credentialId) => request('secret.forCredential', { credentialId }),
         emit: (event) => send({ kind: 'event', event }),
@@ -641,6 +645,7 @@ async function main() {
     },
     ...agent,
     ...memoryHandlers(memory),
+    ...testCommandHandlers(testCommands, (id) => apps.get(id) !== null),
     // Summaries only: secret refs, fingerprints and meta stay out of the renderer.
     'credentials.list': () =>
       credentials

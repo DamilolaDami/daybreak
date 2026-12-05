@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import type { Plan } from '@daybreak/contracts';
+import { joinCommand, type Plan, type TestCommand } from '@daybreak/contracts';
 import { appError } from '@daybreak/core';
 import { PlanBuilder } from './plan-builder';
 
@@ -8,6 +8,9 @@ import { PlanBuilder } from './plan-builder';
 export const FIX_STEP = {
   worktree: 'repo.worktree.create',
   edit: 'repo.file.edit',
+  test: 'repo.test.run',
+  create: 'repo.file.create',
+  remove: 'repo.file.delete',
   commit: 'repo.commit',
 } as const;
 
@@ -46,7 +49,22 @@ export const CrashFixSchema = z.object({
     .min(10)
     .max(2000)
     .describe('Why the crash happens and why this change fixes it; goes in the commit body'),
-  edits: z.array(CodeEditSchema).min(1).max(20),
+  edits: z.array(CodeEditSchema).max(20).default([]),
+  newFiles: z
+    .array(
+      z.object({
+        path: RepoPathSchema.describe('A path that doesn’t exist yet, e.g. test/cart_test.dart'),
+        content: z.string().min(1).max(20_000),
+      }),
+    )
+    .max(5)
+    .default([])
+    .describe('New files, such as a regression test'),
+  deleteFiles: z
+    .array(RepoPathSchema)
+    .max(5)
+    .default([])
+    .describe('Tracked files to delete; the user confirms each one twice'),
 });
 export type CrashFix = z.infer<typeof CrashFixSchema>;
 
@@ -89,7 +107,7 @@ function editText(edits: { find: string; replace: string }[]): string {
   const text = edits
     .map((e) =>
       [
-        ...e.find.split('\n').map((l) => `− ${l}`),
+        ...(e.find ? e.find.split('\n').map((l) => `− ${l}`) : []),
         ...(e.replace ? e.replace.split('\n').map((l) => `+ ${l}`) : []),
       ].join('\n'),
     )
@@ -110,6 +128,8 @@ export function buildCrashFixPlan(input: {
   files: Record<string, string>;
   fix: CrashFix;
   crash?: { id: string; title: string } | undefined;
+  /** The user's test command for this app; runs after the edits, before the commit. */
+  test?: TestCommand | null;
   now?: number;
 }): Plan {
   const { fix, baseSha } = input;
@@ -130,6 +150,18 @@ export function buildCrashFixPlan(input: {
     detail:
       'In a separate worktree folder that Daybreak manages. Your checkout, current branch and uncommitted work stay as they are.',
   });
+
+  const touched = [
+    ...new Set(fix.edits.map((e) => e.path)),
+    ...fix.newFiles.map((f) => f.path),
+    ...fix.deleteFiles,
+  ];
+  if (!touched.length) throw appError('INVALID_INPUT', 'The fix changes no files.');
+  if (new Set(touched).size !== touched.length)
+    throw appError(
+      'INVALID_INPUT',
+      'A file can be edited, created or deleted, but only one of them.',
+    );
 
   const byFile = new Map<string, CodeEdit[]>();
   for (const e of fix.edits) byFile.set(e.path, [...(byFile.get(e.path) ?? []), e]);
@@ -154,10 +186,48 @@ export function buildCrashFixPlan(input: {
     });
   }
 
+  for (const f of fix.newFiles) {
+    if (input.files[f.path] !== undefined)
+      throw appError('INVALID_INPUT', `${f.path} already exists; edit it instead.`);
+    plan.add({
+      kind: FIX_STEP.create,
+      input: { branch, path: f.path, content: f.content, afterHash: sha256(f.content) },
+      group: `Branch · ${branch}`,
+      title: `Add ${f.path}`,
+      detail: editText([{ find: '', replace: f.content }]),
+    });
+  }
+
+  for (const path of fix.deleteFiles) {
+    const before = input.files[path];
+    if (before === undefined)
+      throw appError('INVALID_INPUT', `${path} isn’t a tracked file in the last commit.`);
+    const lines = before.split('\n').length;
+    plan.add({
+      kind: FIX_STEP.remove,
+      input: { branch, path, beforeHash: sha256(before) },
+      destructive: true,
+      group: `Branch · ${branch}`,
+      title: `Delete ${path}`,
+      detail: `Removes the file (${lines} line${lines === 1 ? '' : 's'}) on the fix branch only. Your checkout keeps it.`,
+    });
+  }
+
+  if (input.test) {
+    const t = input.test;
+    plan.add({
+      kind: FIX_STEP.test,
+      input: { branch, argv: t.argv, cwd: t.cwd, timeoutMinutes: t.timeoutMinutes },
+      group: `Branch · ${branch}`,
+      title: `Run your tests: ${joinCommand(t.argv)}`,
+      detail: `In ${t.cwd ? `${t.cwd}/` : 'the root'} of the fix branch, stopped after ${t.timeoutMinutes} minute${t.timeoutMinutes === 1 ? '' : 's'}. Approving this plan runs this command (set in Settings → Apps). If the tests fail, nothing is committed.`,
+    });
+  }
+
   const message = `${fix.title}\n\n${fix.explanation}${input.crash ? `\n\nCrash: ${input.crash.title}` : ''}\n\nDrafted by Daybreak.`;
   plan.add({
     kind: FIX_STEP.commit,
-    input: { branch, baseSha, message, paths: [...byFile.keys()] },
+    input: { branch, baseSha, message, paths: touched },
     group: `Branch · ${branch}`,
     title: `Commit “${fix.title}”`,
     detail:

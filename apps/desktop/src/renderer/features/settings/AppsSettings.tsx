@@ -5,6 +5,8 @@ import { useApps, useBriefRules, useSetBriefRules } from '../../lib/ipc';
 import { useUi } from '../../lib/ui-store';
 import { PlanAppIcon } from '../plans/plan-app';
 import { Group, Mono, Page, Row, Status } from './parts';
+import { TestCommandDialog } from './TestCommandDialog';
+import { useState } from 'react';
 
 function stores(a: App) {
   const s = [];
@@ -18,6 +20,7 @@ export function AppsSettings() {
   const { openApp, openAddApp } = useUi();
   const rules = useBriefRules().data;
   const setRules = useSetBriefRules();
+  const [testsFor, setTestsFor] = useState<App | null>(null);
   const mutedUntil = (id: string) =>
     rules?.mutedApps.find((m) => m.appId === id && m.until > Date.now())?.until ?? null;
   const mute = (id: string, until: number | null) =>
@@ -111,6 +114,15 @@ export function AppsSettings() {
               <Button
                 size="sm"
                 variant="ghost"
+                tooltip="The command fix branches run before committing"
+                {...(a.repoPath ? {} : { disabledReason: 'Link a code folder first' })}
+                onClick={() => setTestsFor(a)}
+              >
+                Tests
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
                 tooltip="Review removal of this app and its local data"
                 onClick={() => useAppRemoval.getState().request(a)}
               >
@@ -123,6 +135,7 @@ export function AppsSettings() {
           );
         })}
       </Group>
+      {testsFor && <TestCommandDialog app={testsFor} onClose={() => setTestsFor(null)} />}
     </Page>
   );
 }

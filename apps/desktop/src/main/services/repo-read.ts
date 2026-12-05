@@ -25,6 +25,14 @@ function checkPath(path: string): string {
   return r.data;
 }
 
+/** Whether a path is a tracked file at HEAD. */
+export async function isTracked(repo: string, path: string): Promise<boolean> {
+  const p = checkPath(path);
+  return git(repo, ['cat-file', '-e', `HEAD:${p}`])
+    .then(() => true)
+    .catch(() => false);
+}
+
 /** A tracked text file at HEAD, or a clear error. */
 export async function fileAtHead(repo: string, path: string): Promise<string> {
   const p = checkPath(path);
