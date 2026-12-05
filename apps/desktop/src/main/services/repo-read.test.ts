@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { fileAtHead, readRepoFile, searchRepo } from './repo-read';
+import { fileAtHead, readRepoFile, releaseDiff, searchRepo } from './repo-read';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -44,5 +44,36 @@ describe('repo reads', () => {
     await expect(fileAtHead(r, '.env')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(fileAtHead(r, '../etc/passwd')).rejects.toMatchObject({ code: 'INVALID_INPUT' });
     await expect(fileAtHead(r, '/etc/passwd')).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  });
+});
+
+describe('release diff', () => {
+  it('compares the newest two tags by default, with a bounded patch for named files', async () => {
+    const r = repo();
+    const g = (...a: string[]) => execFileSync('git', ['-C', r, ...a], { encoding: 'utf8' });
+    g('tag', 'v1.0');
+    writeFileSync(join(r, 'lib/cart.dart'), 'class Cart {\n  get first => items.first;\n}\n');
+    writeFileSync(join(r, 'lib/other.dart'), 'x\n');
+    g('add', 'lib');
+    g('commit', '-q', '-m', 'Use first');
+    g('tag', 'v1.1');
+    const d = await releaseDiff(r, { paths: ['lib/cart.dart'] });
+    expect(d).toMatchObject({ from: 'v1.0', to: 'v1.1', patchTruncated: false });
+    expect(d.commits).toHaveLength(1);
+    expect(d.commits[0]).toContain('Use first');
+    expect(d.stat).toContain('lib/other.dart');
+    expect(d.patch).toContain('+  get first => items.first;');
+    expect(d.patch).not.toContain('other.dart');
+  });
+
+  it('rejects option-like refs and missing tags', async () => {
+    const r = repo();
+    await expect(releaseDiff(r, { from: '--output=x', to: 'HEAD' })).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    await expect(releaseDiff(r, {})).rejects.toThrow(/at least two release tags/);
+    await expect(releaseDiff(r, { from: 'v9', to: 'HEAD' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });

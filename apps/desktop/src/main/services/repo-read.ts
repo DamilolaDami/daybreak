@@ -79,3 +79,58 @@ export async function readRepoFile(repo: string, path: string, from = 1, to?: nu
       .join('\n'),
   };
 }
+
+const REF = /^(?!-)[\w./-]{1,100}$/;
+const MAX_PATCH = 20_000;
+
+async function commitOf(repo: string, ref: string): Promise<string> {
+  if (!REF.test(ref)) throw appError('INVALID_INPUT', `“${ref}” isn’t a tag or commit name.`);
+  return git(repo, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])
+    .then((s) => s.trim())
+    .catch(() => {
+      throw appError('NOT_FOUND', `${ref} isn’t a tag or commit in this repo.`);
+    });
+}
+
+/**
+ * What changed between two releases: commits, a per-file summary, and a
+ * bounded patch for a few named files. Defaults to the highest version tag and the one
+ * before it.
+ */
+export async function releaseDiff(
+  repo: string,
+  input: { from?: string; to?: string; paths?: string[] },
+) {
+  let { from, to } = input;
+  if (!from || !to) {
+    const tags = (await git(repo, ['tag', '--sort=-v:refname']))
+      .split('\n')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    to ??= tags[0];
+    from ??= tags[tags.indexOf(to ?? '') + 1];
+    if (!from || !to)
+      throw appError(
+        'INVALID_INPUT',
+        'This repo needs at least two release tags; pass from and to (tags or commits).',
+      );
+  }
+  const [a, b] = await Promise.all([commitOf(repo, from), commitOf(repo, to)]);
+  const range = `${a}..${b}`;
+  const [log, stat] = await Promise.all([
+    git(repo, ['log', '--no-merges', '-n100', '--pretty=format:%h %ad %s', '--date=short', range]),
+    git(repo, ['diff', '--stat=200', '--stat-count=200', range]),
+  ]);
+  const paths = (input.paths ?? []).slice(0, 5).map(checkPath);
+  let patch = paths.length ? await git(repo, ['diff', '--unified=3', range, '--', ...paths]) : '';
+  const truncated = patch.length > MAX_PATCH;
+  if (truncated) patch = patch.slice(0, MAX_PATCH);
+  return {
+    from,
+    to,
+    commits: log ? log.split('\n') : [],
+    stat: stat.trim(),
+    patch,
+    patchTruncated: truncated,
+  };
+}

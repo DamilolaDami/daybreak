@@ -307,6 +307,7 @@ export * from './builds';
 export * from './release';
 export * from './release-read';
 export * from './release-state';
+export * from './phased-release';
 export * from './sales';
 export * from './store-status';
 export * from './analytics';

@@ -191,7 +191,7 @@ export function createPlayClient(
    * request was a review reply; 409 means it already exists.
    */
   async function writeJson(
-    method: 'POST' | 'PATCH',
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     url: string,
     pkg: string,
     body: unknown,
@@ -202,7 +202,7 @@ export function createPlayClient(
         Authorization: `Bearer ${await accessToken()}`,
         'content-type': 'application/json',
       },
-      body: JSON.stringify(body),
+      ...(method === 'DELETE' ? {} : { body: JSON.stringify(body) }),
     });
     const out: unknown = await res.json().catch(() => null);
     if (res.ok) return { ok: true, body: out };
@@ -392,3 +392,5 @@ export async function replyToPlayReview(
 }
 export * from './reports';
 export * from './subscriptions';
+export * from './tracks';
+export * from './vitals';

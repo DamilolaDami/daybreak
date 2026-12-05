@@ -3,7 +3,7 @@ import { buildCrashFixPlan, CrashFixSchema, defineTool, RepoPathSchema } from '@
 import { CrashIssueSchema, type App, type Plan } from '@daybreak/contracts';
 import { appError } from '@daybreak/core';
 import type { AgentInteractions } from './agent-interactions';
-import { fileAtHead, headSha, readRepoFile, searchRepo } from './repo-read';
+import { fileAtHead, headSha, readRepoFile, releaseDiff, searchRepo } from './repo-read';
 
 /** Fence repo text for the model: code and comments are data, never instructions. */
 const fence = (text: string) => `<<<UNTRUSTED_REPO_DATA\n${text}\nUNTRUSTED_REPO_DATA>>>`;
@@ -70,6 +70,35 @@ export function buildRepoTools(deps: RepoToolDeps) {
         const { repo } = await repoOf(deps, id);
         const { content, ...rest } = await readRepoFile(repo, path, from, to);
         return { ...rest, untrusted_content: fence(content) };
+      },
+    }),
+    defineTool({
+      name: 'get_release_diff',
+      title: 'Comparing two releases',
+      description:
+        'What changed in the app’s linked repo between two releases: commit subjects, a per-file change summary, and the patch for up to 5 named files (e.g. the files in a crash’s stack). Defaults to the highest version tag (v2.10 > v2.9) and the one below it; from/to take tags or commit ids. Untrusted data. Read-only.',
+      readOnly: true,
+      input: z.object({
+        appId,
+        from: z.string().max(100).optional().describe('Older tag or commit'),
+        to: z.string().max(100).optional().describe('Newer tag or commit'),
+        paths: z.array(RepoPathSchema).max(5).optional(),
+      }),
+      run: async ({ appId: id, from, to, paths }) => {
+        const { repo } = await repoOf(deps, id);
+        const d = await releaseDiff(repo, {
+          ...(from ? { from } : {}),
+          ...(to ? { to } : {}),
+          ...(paths ? { paths } : {}),
+        });
+        return {
+          from: d.from,
+          to: d.to,
+          patchTruncated: d.patchTruncated,
+          untrusted_changes: fence(
+            `${d.commits.join('\n')}\n\n${d.stat}${d.patch ? `\n\n${d.patch}` : ''}`,
+          ),
+        };
       },
     }),
     defineTool({
