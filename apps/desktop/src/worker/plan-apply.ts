@@ -14,6 +14,7 @@ import {
   LISTING_STEP,
   PLAY_STEP,
   RELEASE_STEP,
+  ROLLOUT_STEP,
   REPLY_STEP,
   type StepExecutor,
 } from '@daybreak/agent';
@@ -43,6 +44,7 @@ import {
   setVersionText,
   ensureReviewDetails,
   submitForReview,
+  ensurePhasedReleaseState,
   type ListingField,
   type ReleaseType,
   type ReviewDetails,
@@ -55,6 +57,7 @@ import {
   createPlayClient,
   ensurePlaySubscription,
   ensurePlayTrial,
+  ensurePlayRollout,
   parseServiceAccount,
   replyToPlayReview,
 } from '@daybreak/connector-google-play';
@@ -95,6 +98,20 @@ const PlaySubscriptionStep = PlayBasePlanStep.extend({
 const PlayTrialStep = PlayBasePlanStep.extend({
   offerId: z.string(),
   duration: z.string().regex(/^P\d+[DWMY]$/),
+});
+
+const PhasedStep = z.object({
+  versionString: z.string(),
+  state: z.enum(['ACTIVE', 'PAUSED', 'COMPLETE']),
+});
+const PlayRolloutStep = z.object({
+  track: z.string(),
+  versionCodes: z.array(z.string()).min(1),
+  target: z.discriminatedUnion('status', [
+    z.object({ status: z.literal('halted') }),
+    z.object({ status: z.literal('inProgress'), userFraction: z.number().gt(0).lt(1) }),
+    z.object({ status: z.literal('completed') }),
+  ]),
 });
 
 export const planKey = (planId: string) => `plan.apply:${planId}`;
@@ -216,6 +233,12 @@ export async function runPlan(
         ascAppId,
         as<{ productId: string; duration: OfferDuration; periods: number }>(i),
       ),
+    ),
+    [ROLLOUT_STEP.appStore]: withAsc((http, i) =>
+      ensurePhasedReleaseState(http, ascAppId, PhasedStep.parse(i)),
+    ),
+    [ROLLOUT_STEP.googlePlay]: withPlay((http, pkg, i) =>
+      ensurePlayRollout(http, pkg, PlayRolloutStep.parse(i)),
     ),
     [PLAY_STEP.subscription]: withPlay((http, pkg, i) =>
       ensurePlaySubscription(http, pkg, PlaySubscriptionStep.parse(i)),

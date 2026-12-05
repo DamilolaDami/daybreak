@@ -11,7 +11,7 @@ import { PLAY_BASE } from './index';
 export interface PlayHttp {
   get(url: string, pkg: string): Promise<unknown>;
   writeJson(
-    method: 'POST' | 'PATCH',
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     url: string,
     pkg: string,
     body: unknown,

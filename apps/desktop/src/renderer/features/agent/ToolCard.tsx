@@ -42,6 +42,10 @@ const TITLES: Record<string, [string, string]> = {
   propose_build_actions: ['Drafting build actions', 'Drafted build actions for you to review'],
   get_store_catalog: ['Reading your App Store subscriptions', 'Read your App Store subscriptions'],
   search_repo: ['Searching your code', 'Searched your code'],
+  get_release_diff: ['Comparing two releases', 'Compared two releases'],
+  get_rollouts: ['Reading your rollouts', 'Read your rollouts'],
+  get_play_vitals: ['Reading Android vitals', 'Read Android vitals'],
+  propose_rollout_change: ['Drafting a rollout change', 'Drafted a rollout change to review'],
   read_repo_file: ['Reading your code', 'Read your code'],
   propose_crash_fix: ['Drafting a fix branch', 'Drafted a fix for you to review'],
   get_play_subscriptions: [

@@ -12,3 +12,4 @@ export * from './aso-plan';
 export * from './screenshot-plan';
 export * from './app-store-settings-plan';
 export * from './fix-plan';
+export * from './rollout-plan';

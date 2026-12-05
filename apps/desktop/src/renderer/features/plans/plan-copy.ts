@@ -44,6 +44,15 @@ const COPY: Record<string, PlanCopy> = {
       body: 'They show under each review once the store refreshes.',
     },
   },
+  rollout: {
+    target: 'the stores',
+    action: (n) => `Apply ${s(n, 'change')}`,
+    note: 'Pausing or halting takes effect within minutes. Completing a rollout can’t be undone, so it asks you to confirm again.',
+    done: {
+      title: 'Rollout changed',
+      body: 'App Store Connect and Play Console show the new state within a few minutes.',
+    },
+  },
   'crash-fix': {
     target: 'a new branch in your repo',
     action: (n) => `Apply ${s(n, 'step')}`,
