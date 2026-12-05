@@ -9,6 +9,7 @@ export function subscribeAgentEvents(): () => void {
       useAgent.getState().onPresentation(e.turnId, e.card);
       persist();
     } else if (e.type === 'agent.proposal') useAgent.getState().onProposal(e.proposal);
+    else if (e.type === 'agent.memoryProposal') useAgent.getState().onMemoryProposal(e.proposal);
     else if (e.type === 'agent.planProposal') {
       useAgent.getState().onPlanProposal(e.turnId, e.plan);
       persist();

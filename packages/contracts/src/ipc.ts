@@ -1,4 +1,5 @@
 import { ActivitySnapshotSchema, ActivityCheckSchema } from './activity';
+import { memoryContract } from './memory';
 import { AppStoreChangesSchema, AppStoreSettingsSchema } from './app-store-settings';
 import { UpdateStatusSchema } from './updates';
 import {
@@ -671,6 +672,7 @@ export const contract = {
       durationMs: z.number(),
     }),
   },
+  ...memoryContract,
 } as const;
 
 export type Contract = typeof contract;

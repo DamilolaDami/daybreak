@@ -24,3 +24,4 @@ export * from './preferences';
 export * from './activity';
 export * from './subscriptions';
 export * from './rollouts';
+export * from './memory';

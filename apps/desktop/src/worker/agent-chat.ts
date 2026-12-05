@@ -30,6 +30,8 @@ function withLocation(
 export function makeAgentChat(
   emit: (event: AppEvent) => void,
   getSettings: () => AppSettings = () => DEFAULT_SETTINGS,
+  /** Saved notes for a new chat's system prompt (resumed sessions keep their first one). */
+  notes: () => string = () => '',
 ) {
   const env = z
     .object({
@@ -88,7 +90,7 @@ export function makeAgentChat(
           cli: q.engine,
           model: getSettings()[q.engine === 'claude' ? 'claudeModel' : 'codexModel'] || undefined,
           prompt: withLocation(q.message, q.context),
-          system: agentSystemPrompt(),
+          system: [agentSystemPrompt(), notes()].filter(Boolean).join('\n\n'),
           sessionId: q.sessionId,
           cwd: agentDir,
           mcp,

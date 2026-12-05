@@ -1,4 +1,5 @@
 import { AgentDefaults } from './AgentDefaults';
+import { AgentMemory } from './AgentMemory';
 import type { AgentEngine, AgentEngineStatus } from '@daybreak/contracts';
 import { Button } from '@daybreak/ui';
 import { useAgent } from '../../lib/agent-store';
@@ -30,6 +31,7 @@ export function AgentSettings() {
       description="Daybreak runs the agent CLIs you already use, with your own sign-in. They can read and draft plans; nothing reaches a store until you approve it."
     >
       <AgentDefaults />
+      <AgentMemory />
       <Group
         title="Current chat"
         footer={

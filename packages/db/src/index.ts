@@ -15,6 +15,7 @@ export * from './repos/sales';
 export * from './repos/release-impact';
 export * from './repos/crashes';
 export * from './repos/aso';
+export * from './repos/memory';
 
 export * from './repos/remove-app';
 export * from './repos/activity';

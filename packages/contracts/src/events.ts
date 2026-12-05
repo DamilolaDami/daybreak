@@ -2,6 +2,7 @@ import { ChatCardSchema } from './chat-presentation';
 import { z } from 'zod';
 import { AskUserRequestSchema, AskUserResponseSchema } from './interaction';
 import { StoreTransitionSchema } from './store-status';
+import { MemoryProposalSchema } from './memory';
 
 /** What one streamed agent turn reports while it runs. */
 export const AgentStreamEventSchema = z.discriminatedUnion('type', [
@@ -106,6 +107,7 @@ export const AppEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('agent.stream'), turnId: z.string(), event: AgentStreamEventSchema }),
   z.object({ type: z.literal('agent.proposal'), proposal: AppProposalSchema }),
+  z.object({ type: z.literal('agent.memoryProposal'), proposal: MemoryProposalSchema }),
   z.object({
     type: z.literal('agent.finished'),
     cancelled: z.boolean().optional(),
