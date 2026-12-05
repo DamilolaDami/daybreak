@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Catalog, SubscriptionSetup } from '@daybreak/contracts';
 import { SubscriptionSetupSchema } from '@daybreak/contracts';
 import { ASC_STEP, buildSubscriptionPlan, planSummary } from './store-setup';
+import { PLAY_STEP } from './play-subscription-plan';
 
 const APP = '00000000-0000-4000-8000-000000000001';
 const setup: SubscriptionSetup = SubscriptionSetupSchema.parse({
@@ -109,5 +110,82 @@ describe('buildSubscriptionPlan', () => {
         'subscriptions.0.usdPrice',
       ]),
     );
+  });
+});
+
+describe('buildSubscriptionPlan for Google Play', () => {
+  const both = SubscriptionSetupSchema.parse({
+    ...setup,
+    stores: ['app_store', 'google_play'],
+    subscriptions: setup.subscriptions.map((s, i) =>
+      i === 0 ? { ...s, priceOverrides: { googlePlay: [{ region: 'IN', price: '199' }] } } : s,
+    ),
+  });
+
+  it('adds Play steps after the App Store ones, grouped per store', () => {
+    const plan = buildSubscriptionPlan({
+      appId: APP,
+      appName: 'EatWise',
+      setup: both,
+      catalog: [],
+      playCatalog: [],
+    });
+    const play = plan.steps.filter((s) => s.kind.startsWith('play.'));
+    expect(play.map((s) => s.kind)).toEqual([
+      PLAY_STEP.subscription,
+      PLAY_STEP.activate,
+      PLAY_STEP.trial,
+      PLAY_STEP.subscription,
+      PLAY_STEP.activate,
+    ]);
+    expect(play[0]?.group).toBe('Google Play · Pro · com.x.pro.monthly');
+    expect(play[0]?.input).toMatchObject({
+      basePlanId: 'monthly',
+      billingPeriod: 'P1M',
+      overrides: [{ region: 'IN', price: '199' }],
+    });
+    expect(play[0]?.detail).toContain('Hand-picked: IN 199');
+    expect(play[3]?.input).toMatchObject({ basePlanId: 'yearly', billingPeriod: 'P1Y' });
+    expect(plan.steps[0]?.group).toBe('App Store · Group · EatWise Pro');
+    expect(planSummary(plan)).toBe('13 changes to App Store Connect and Google Play');
+  });
+
+  it('skips what Play already has and refuses ids Play can’t use', () => {
+    const playOnly = SubscriptionSetupSchema.parse({ ...setup, stores: ['google_play'] });
+    const plan = buildSubscriptionPlan({
+      appId: APP,
+      appName: 'EatWise',
+      setup: playOnly,
+      catalog: [],
+      playCatalog: [
+        {
+          productId: 'com.x.pro.monthly',
+          title: 'Pro',
+          basePlans: [
+            {
+              basePlanId: 'monthly',
+              state: 'ACTIVE',
+              billingPeriod: 'P1M',
+              usdPrice: '4.99',
+              offerIds: ['free-trial'],
+            },
+          ],
+        },
+      ],
+    });
+    expect(plan.goal).toBe('Set up subscriptions in Google Play');
+    expect(plan.steps.filter((s) => s.group.includes('monthly')).map((s) => s.change)).toEqual([
+      'unchanged',
+      'unchanged',
+      'unchanged',
+    ]);
+
+    const upper = SubscriptionSetupSchema.parse({
+      ...playOnly,
+      subscriptions: [{ ...setup.subscriptions[0], productId: 'com.X.Pro' }],
+    });
+    expect(() =>
+      buildSubscriptionPlan({ appId: APP, appName: 'EatWise', setup: upper, catalog: [] }),
+    ).toThrow(/lowercase/);
   });
 });

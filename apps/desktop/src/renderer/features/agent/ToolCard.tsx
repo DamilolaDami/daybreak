@@ -6,10 +6,19 @@ type ToolPart = Extract<MessagePart, { kind: 'tool' }>;
 
 /** [running, finished] wording for each tool the agent can call. */
 const TITLES: Record<string, [string, string]> = {
-  get_app_store_settings: ['Reading categories and age-rating answers', 'Read categories and age-rating answers'],
-  propose_app_store_settings: ['Drafting App Store information', 'Drafted App Store information changes'],
+  get_app_store_settings: [
+    'Reading categories and age-rating answers',
+    'Read categories and age-rating answers',
+  ],
+  propose_app_store_settings: [
+    'Drafting App Store information',
+    'Drafted App Store information changes',
+  ],
   get_screenshots: ['Reading App Store screenshots', 'Read App Store screenshots'],
-  get_screenshot_assets: ['Finding screenshot image files', 'Found available screenshot image files'],
+  get_screenshot_assets: [
+    'Finding screenshot image files',
+    'Found available screenshot image files',
+  ],
   propose_screenshots: ['Drafting screenshot uploads and order', 'Drafted screenshot changes'],
   present_in_chat: ['Preparing a card', 'Presented a card'],
   get_store_funnel: ['Reading the App Store funnel', 'Read the App Store funnel'],
@@ -32,6 +41,13 @@ const TITLES: Record<string, [string, string]> = {
   get_builds: ['Checking your builds and TestFlight', 'Checked your builds and TestFlight'],
   propose_build_actions: ['Drafting build actions', 'Drafted build actions for you to review'],
   get_store_catalog: ['Reading your App Store subscriptions', 'Read your App Store subscriptions'],
+  search_repo: ['Searching your code', 'Searched your code'],
+  read_repo_file: ['Reading your code', 'Read your code'],
+  propose_crash_fix: ['Drafting a fix branch', 'Drafted a fix for you to review'],
+  get_play_subscriptions: [
+    'Reading your Google Play subscriptions',
+    'Read your Google Play subscriptions',
+  ],
   read_paywall_code: ['Reading your paywall code', 'Read your paywall code'],
   propose_subscription_setup: ['Drafting a subscription plan', 'Drafted a plan for you to review'],
   get_release_readiness: ['Checking what Apple still needs', 'Checked what Apple still needs'],

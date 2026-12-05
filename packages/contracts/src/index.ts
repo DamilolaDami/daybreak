@@ -22,3 +22,4 @@ export * from './app-store-settings';
 export * from './age-rating-fields';
 export * from './preferences';
 export * from './activity';
+export * from './subscriptions';

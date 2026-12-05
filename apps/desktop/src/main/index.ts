@@ -200,6 +200,7 @@ app.whenReady().then(async () => {
     dbPath,
     agentDir: join(app.getPath('userData'), 'agent-workspace'),
     stagingDir,
+    worktreeDir: join(app.getPath('userData'), 'worktrees'),
     mcp: { url: tools.url, token: tools.token },
     onRequest: async (method, params) => {
       if (method === 'secret.forCredential') {

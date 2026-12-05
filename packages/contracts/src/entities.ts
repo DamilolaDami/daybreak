@@ -2,6 +2,7 @@ import { PreferencesSchema, PreferencesPatchSchema, DEFAULT_PREFERENCES } from '
 import { SoundPreferencesSchema, SoundPreferencesPatchSchema } from './sounds';
 import { z } from 'zod';
 import { ReviewCategorySchema } from './reviews';
+import { PriceOverridesSchema } from './subscriptions';
 
 /** UTC epoch milliseconds. Format only in the UI. */
 export const Timestamp = z.number().int().nonnegative();
@@ -174,11 +175,19 @@ export const SubscriptionSetupSchema = z.object({
         freeTrial: OfferDurationSchema.nullable()
           .default(null)
           .describe('Free-trial length for new subscribers, or null for none'),
+        priceOverrides: PriceOverridesSchema.optional().describe(
+          'Optional local prices for a few territories; everywhere else gets the converted US price',
+        ),
       }),
     )
     .min(1)
     .max(10),
   locale: z.string().default('en-US'),
+  stores: z
+    .array(StoreSchema)
+    .min(1)
+    .default(['app_store'])
+    .describe('Which stores to set up: app_store, google_play or both'),
 });
 export type SubscriptionSetup = z.infer<typeof SubscriptionSetupSchema>;
 

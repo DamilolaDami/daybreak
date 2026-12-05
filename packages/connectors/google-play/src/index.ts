@@ -186,10 +186,45 @@ export function createPlayClient(
     throw appError('STORE_REJECTED', googleMessage(out) ?? `Google Play returned ${res.status}.`);
   }
 
+  /**
+   * A JSON write (store setup). Unlike `postJson`, errors don't assume the
+   * request was a review reply; 409 means it already exists.
+   */
+  async function writeJson(
+    method: 'POST' | 'PATCH',
+    url: string,
+    pkg: string,
+    body: unknown,
+  ): Promise<{ ok: true; body: unknown } | { ok: false; conflict: true }> {
+    const res = await send(url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${await accessToken()}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    const out: unknown = await res.json().catch(() => null);
+    if (res.ok) return { ok: true, body: out };
+    if (res.status === 409) return { ok: false, conflict: true };
+    if (res.status === 401 || res.status === 403) {
+      throw appError(
+        'FORBIDDEN',
+        `${account.clientEmail} isn’t allowed to manage subscriptions for ${pkg}. Give it “Manage store presence” and “Manage orders and subscriptions” in Play Console.`,
+      );
+    }
+    if (res.status === 429)
+      throw appError('RATE_LIMITED', 'Google is rate limiting requests. Try again shortly.', true);
+    if (res.status >= 500)
+      throw appError('UNAVAILABLE', 'Google Play is not responding. Try again shortly.', true);
+    throw appError('STORE_REJECTED', googleMessage(out) ?? `Google Play returned ${res.status}.`);
+  }
+
   return {
     accessToken,
     get,
     postJson,
+    writeJson,
     /**
      * Read-only proof that the service account can reach this app: list one
      * review. Needs the "View app information" and reply-to-reviews access.
@@ -356,3 +391,4 @@ export async function replyToPlayReview(
   return { changed: true };
 }
 export * from './reports';
+export * from './subscriptions';

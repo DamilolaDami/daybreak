@@ -1,5 +1,6 @@
-import type { Catalog, Plan, SubscriptionSetup } from '@daybreak/contracts';
+import type { Catalog, Plan, PlayCatalog, SubscriptionSetup } from '@daybreak/contracts';
 import { PlanBuilder } from './plan-builder';
+import { addPlaySubscriptionSteps } from './play-subscription-plan';
 
 /** Step kinds the worker knows how to apply for App Store subscriptions. */
 export const ASC_STEP = {
@@ -32,27 +33,47 @@ export const periodWords = (p: string | null) => (p ? (PERIOD_WORDS[p] ?? p) : '
 export const trialWords = (d: string) => DURATION_WORDS[d] ?? d;
 
 /**
- * Turn a proposed subscription setup into a plan, diffed against the live
- * App Store Connect catalog. Never destructive: existing groups,
- * subscriptions, prices and offers are left as they are.
+ * Turn a proposed subscription setup into a plan, diffed against each
+ * store's live catalog. Never destructive: existing groups, subscriptions,
+ * prices and offers are left as they are.
  */
 export function buildSubscriptionPlan(input: {
   appId: string;
   appName: string;
   setup: SubscriptionSetup;
+  /** App Store catalog; required when the setup includes the App Store. */
   catalog: Catalog;
+  /** Google Play catalog; required when the setup includes Google Play. */
+  playCatalog?: PlayCatalog;
   goal?: string;
   now?: number;
 }): Plan {
   const { setup, catalog } = input;
   const subs = setup.subscriptions;
+  const both = setup.stores.includes('app_store') && setup.stores.includes('google_play');
   const plan = PlanBuilder.start({
     appId: input.appId,
     kind: 'store-setup',
     title: `Set up ${subs.length} subscription${subs.length === 1 ? '' : 's'} for ${input.appName}`,
-    goal: input.goal ?? 'Set up subscriptions in App Store Connect',
+    goal:
+      input.goal ??
+      `Set up subscriptions in ${both ? 'App Store Connect and Google Play' : setup.stores.includes('google_play') ? 'Google Play' : 'App Store Connect'}`,
     ...(input.now !== undefined ? { now: input.now } : {}),
   });
+  if (setup.stores.includes('app_store'))
+    addAppStoreSteps(plan, setup, catalog, both ? 'App Store · ' : '');
+  if (setup.stores.includes('google_play'))
+    addPlaySubscriptionSteps(plan, setup, input.playCatalog ?? [], both ? 'Google Play · ' : '');
+  return plan.finalize();
+}
+
+function addAppStoreSteps(
+  plan: PlanBuilder,
+  setup: SubscriptionSetup,
+  catalog: Catalog,
+  prefix: string,
+): void {
+  const subs = setup.subscriptions;
 
   const group = catalog.find((g) => g.referenceName === setup.group.referenceName);
   plan.add({
@@ -63,7 +84,7 @@ export function buildSubscriptionPlan(input: {
       locale: setup.locale,
     },
     change: group ? 'unchanged' : 'create',
-    group: `Group · ${setup.group.displayName}`,
+    group: `${prefix}Group · ${setup.group.displayName}`,
     title: group
       ? `Group “${setup.group.referenceName}” already exists`
       : `Create subscription group “${setup.group.displayName}”`,
@@ -76,7 +97,8 @@ export function buildSubscriptionPlan(input: {
     const existing = catalog
       .flatMap((g) => g.subscriptions)
       .find((x) => x.productId === s.productId);
-    const label = `${s.displayName} · ${s.productId}`;
+    const label = `${prefix}${s.displayName} · ${s.productId}`;
+    const overrides = s.priceOverrides?.appStore ?? [];
     const per = periodWords(s.period);
 
     plan.add({
@@ -116,7 +138,7 @@ export function buildSubscriptionPlan(input: {
     const samePrice = existing?.usdPrice && Number(existing.usdPrice) === Number(s.usdPrice);
     plan.add({
       kind: ASC_STEP.price,
-      input: { productId: s.productId, usdPrice: s.usdPrice },
+      input: { productId: s.productId, usdPrice: s.usdPrice, overrides },
       change: existing?.usdPrice ? 'unchanged' : 'create',
       group: label,
       title: existing?.usdPrice
@@ -128,7 +150,7 @@ export function buildSubscriptionPlan(input: {
         ? samePrice
           ? 'Nothing to change.'
           : `You proposed $${s.usdPrice}. Changing a live price affects current subscribers, so Daybreak leaves it; change it in App Store Connect if you mean to.`
-        : 'US price; every other territory gets Apple’s equalized price for it.',
+        : `US price; every other territory gets Apple’s equalized price for it.${overrides.length ? ` Hand-picked: ${overrides.map((o) => `${o.territory} ${o.price}`).join(', ')}.` : ''}`,
     });
 
     if (s.freeTrial) {
@@ -146,12 +168,15 @@ export function buildSubscriptionPlan(input: {
       });
     }
   }
-  return plan.finalize();
 }
 
 /** One line for the chat card. */
 export function planSummary(plan: Plan): string {
   const todo = plan.steps.filter((s) => s.change !== 'unchanged').length;
   const same = plan.steps.length - todo;
-  return `${todo} change${todo === 1 ? '' : 's'} to App Store Connect${same ? `, ${same} already in place` : ''}`;
+  const play = plan.steps.some((s) => s.kind.startsWith('play.'));
+  const asc = plan.steps.some((s) => s.kind.startsWith('asc.'));
+  const where =
+    play && asc ? 'App Store Connect and Google Play' : play ? 'Google Play' : 'App Store Connect';
+  return `${todo} change${todo === 1 ? '' : 's'} to ${where}${same ? `, ${same} already in place` : ''}`;
 }
