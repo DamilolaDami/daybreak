@@ -77,7 +77,7 @@ export function SubscriptionStrip({ appId }: { appId: string }) {
           {d.fetchedAt ? ` · updated ${ago(d.fetchedAt)}` : ''}
         </span>
       </div>
-      <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-card sm:grid-cols-3 lg:grid-cols-5">
+      <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-card @xl:grid-cols-3 @4xl:grid-cols-5">
         {metrics.map((m) => (
           <div
             key={m.id}

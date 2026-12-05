@@ -33,7 +33,7 @@ export function AsoInsights({ app }: { app: App }) {
           {i.notes.join(' ')}
         </p>
       )}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 @4xl:grid-cols-2">
         {i.audit && <ListingCheck app={app} audit={i.audit} />}
         {ideas.length > 0 && <Ideas app={app} ideas={ideas} />}
       </div>
@@ -254,7 +254,7 @@ function Ideas({ app, ideas }: { app: App; ideas: KeywordIdea[] }) {
                 )}
               </div>
               <p className="text-[12px] text-fg-muted">{g.hint}</p>
-              <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+              <ul className="mt-2 grid gap-1 @xl:grid-cols-2">
                 {list.map((i) => (
                   <li
                     key={i.term}
@@ -310,7 +310,7 @@ function Tests({ list }: { list: Experiment[] }) {
       title="Product page tests"
       hint="Your A/B tests in App Store Connect. Apple shows their results only there; their start and end are marked on the funnel chart."
     >
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+      <ul className="mt-4 grid gap-3 @xl:grid-cols-2">
         {list.map((e) => {
           const [label, dot] = STATE[e.state] ?? [
             e.state.replaceAll('_', ' ').toLowerCase(),

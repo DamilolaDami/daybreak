@@ -136,7 +136,7 @@ function TaskCard({
       className={cn(
         'group/task relative isolate flex flex-col overflow-hidden rounded-[24px] border border-border bg-card',
         'shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow duration-200 hover:shadow-[0_1px_2px_rgb(0_0_0/0.04),0_20px_40px_-24px_rgb(0_0_0/0.28)] motion-reduce:transition-none',
-        featured ? 'p-8 lg:col-span-2' : 'p-6',
+        featured ? 'p-8 @3xl:col-span-2' : 'p-6',
       )}
     >
       <div className="flex items-center gap-3">
@@ -333,7 +333,7 @@ export function BriefTasks({
           </Button>
         )}
       </div>
-      <ol className={cn('grid gap-4', !featuredOnly && 'lg:grid-cols-2')}>
+      <ol className={cn('grid gap-4', !featuredOnly && '@3xl:grid-cols-2')}>
         {b.top.map((t, i) => {
           const k = KIND[t.kind];
           const app = t.appId ? (appFor(t.appId)?.name ?? null) : null;

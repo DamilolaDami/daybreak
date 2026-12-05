@@ -33,7 +33,7 @@ export function BriefView() {
     return (
       <div className="flex w-full max-w-[1080px] flex-col gap-6 px-8 pt-8 pb-12" aria-busy="true">
         <div className="h-[300px] animate-pulse rounded-[28px] bg-fg/[0.05] motion-reduce:animate-none" />
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 @4xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div
               key={i}

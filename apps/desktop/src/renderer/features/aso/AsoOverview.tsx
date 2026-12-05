@@ -110,14 +110,14 @@ function Body({ o }: { o: Overview }) {
   return (
     <>
       <section aria-label="Your apps">
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
           {rows.map((a) => (
             <AppCard key={a.appId} a={a} app={appFor(a.appId)} />
           ))}
         </ul>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 @4xl:grid-cols-2">
         <Movers title="Climbing this week" list={up} empty="No tracked term moved up this week." />
         <Movers title="Falling this week" list={down} empty="Nothing fell this week." />
       </div>
@@ -132,7 +132,7 @@ function Body({ o }: { o: Overview }) {
             None yet. Track search terms on each app to see who you share results with.
           </p>
         ) : (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
             {o.sharedCompetitors.map((c) => (
               <li key={c.id} className="rounded-xl border border-border px-3.5 py-3">
                 <p className="line-clamp-2 text-[13px] leading-snug font-medium">{c.name}</p>
@@ -201,7 +201,7 @@ function AppCard({
                 ['Downloaded', a.totals.gets, a.previous.gets],
               ] as const
             ).map(([label, now, before]) => (
-              <span key={label} className="flex flex-col">
+              <span key={label} className="flex min-w-0 flex-col">
                 <span className="text-[11px] font-medium tracking-[0.04em] text-fg-muted uppercase">
                   {label}
                 </span>

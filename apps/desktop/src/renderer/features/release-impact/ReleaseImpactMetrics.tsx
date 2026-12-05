@@ -71,7 +71,7 @@ export function ReleaseImpactMetrics({ report }: { report: ReleaseImpact }) {
     });
   return (
     <section aria-label="Before and after totals">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 @min-[920px]:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @min-[920px]:grid-cols-4">
         {tiles.map((t) => (
           <Tile key={t.label} {...t} />
         ))}

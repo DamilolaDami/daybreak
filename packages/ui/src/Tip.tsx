@@ -191,7 +191,7 @@ export function Tip({
         data-side={placed.side}
         onPointerEnter={() => clearTimeout(closeTimer.current)}
         style={{ left: pos.left, top: pos.top }}
-        className={cn('tooltip', hint ? 'tooltip-stack w-max max-w-72' : 'whitespace-nowrap')}
+        className={cn('tooltip w-max max-w-72', hint && 'tooltip-stack')}
       >
         {hint ? (
           <>
