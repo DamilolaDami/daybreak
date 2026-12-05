@@ -15,6 +15,8 @@ import {
   PLAY_STEP,
   RELEASE_STEP,
   ROLLOUT_STEP,
+  PLAY_LISTING_STEP,
+  PRICE_STEP,
   REPLY_STEP,
   type StepExecutor,
 } from '@daybreak/agent';
@@ -45,6 +47,7 @@ import {
   ensureReviewDetails,
   submitForReview,
   ensurePhasedReleaseState,
+  changePriceForNewSubscribers,
   type ListingField,
   type ReleaseType,
   type ReviewDetails,
@@ -58,6 +61,8 @@ import {
   ensurePlaySubscription,
   ensurePlayTrial,
   ensurePlayRollout,
+  ensurePlayListingField,
+  changePlayPriceForNewSubscribers,
   parseServiceAccount,
   replyToPlayReview,
 } from '@daybreak/connector-google-play';
@@ -102,6 +107,22 @@ const PlayTrialStep = PlayBasePlanStep.extend({
   duration: z.string().regex(/^P\d+[DWMY]$/),
 });
 
+const AscPriceStep = z.object({
+  productId: z.string(),
+  usdPrice: z.string().regex(/^\d+\.\d{2}$/),
+  startDate: z.string().nullable(),
+});
+const PlayPriceStep = z.object({
+  productId: z.string(),
+  basePlanId: z.string(),
+  usdPrice: z.string().regex(/^\d+\.\d{2}$/),
+});
+const PlayListingStep = z.object({
+  language: z.string(),
+  field: z.enum(['title', 'shortDescription', 'fullDescription']),
+  before: z.string(),
+  after: z.string(),
+});
 const PhasedStep = z.object({
   versionString: z.string(),
   state: z.enum(['ACTIVE', 'PAUSED', 'COMPLETE']),
@@ -244,6 +265,15 @@ export async function runPlan(
     ),
     [ROLLOUT_STEP.googlePlay]: withPlay((http, pkg, i) =>
       ensurePlayRollout(http, pkg, PlayRolloutStep.parse(i)),
+    ),
+    [PRICE_STEP.appStore]: withAsc((http, i) =>
+      changePriceForNewSubscribers(http, ascAppId, AscPriceStep.parse(i)),
+    ),
+    [PRICE_STEP.googlePlay]: withPlay((http, pkg, i) =>
+      changePlayPriceForNewSubscribers(http, pkg, PlayPriceStep.parse(i)),
+    ),
+    [PLAY_LISTING_STEP]: withPlay((http, pkg, i) =>
+      ensurePlayListingField(http, pkg, PlayListingStep.parse(i)),
     ),
     [PLAY_STEP.subscription]: withPlay((http, pkg, i) =>
       ensurePlaySubscription(http, pkg, PlaySubscriptionStep.parse(i)),

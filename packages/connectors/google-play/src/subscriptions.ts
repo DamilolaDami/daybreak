@@ -317,3 +317,81 @@ export async function ensurePlayTrial(
   });
   return { created, activated: true };
 }
+
+const LooseSubscription = z
+  .object({
+    productId: z.string(),
+    basePlans: z
+      .array(
+        z
+          .object({
+            basePlanId: z.string(),
+            regionalConfigs: z
+              .array(z.object({ regionCode: z.string(), price: Money.optional() }).passthrough())
+              .optional(),
+            otherRegionsConfig: z.object({}).passthrough().optional(),
+          })
+          .passthrough(),
+      )
+      .optional(),
+  })
+  .passthrough();
+
+/**
+ * Change a base plan's prices for new subscribers: every region gets Google's
+ * conversion of the new US price. Existing subscribers stay on their price
+ * (Play keeps them in a legacy price cohort; Daybreak never migrates them).
+ */
+export async function changePlayPriceForNewSubscribers(
+  http: PlayHttp,
+  pkg: string,
+  input: { productId: string; basePlanId: string; usdPrice: string },
+): Promise<{ changed: boolean; regions: number }> {
+  const raw = parse(LooseSubscription, await http.get(sub(pkg, input.productId), pkg));
+  const plan = raw.basePlans?.find((b) => b.basePlanId === input.basePlanId);
+  if (!plan)
+    throw appError('NOT_FOUND', `${input.productId} / ${input.basePlanId} isn’t on Google Play.`);
+  const us = plan.regionalConfigs?.find((r) => r.regionCode === 'US')?.price;
+  if (us && fromMoney(us) === Number(input.usdPrice).toFixed(2))
+    return { changed: false, regions: 0 };
+
+  const res = await http.writeJson('POST', `${app(pkg)}/pricing:convertRegionPrices`, pkg, {
+    price: toMoney(input.usdPrice, 'USD'),
+  });
+  if (!res.ok) throw appError('STORE_REJECTED', 'Google Play could not convert the price.');
+  const converted = parse(Converted, res.body);
+  const prices = new Map(
+    Object.values(converted.convertedRegionPrices).map((r) => [r.regionCode, r.price]),
+  );
+  let regions = 0;
+  const regionalConfigs = (plan.regionalConfigs ?? []).map((c) => {
+    const price = c.regionCode === 'US' ? toMoney(input.usdPrice, 'USD') : prices.get(c.regionCode);
+    if (!price) return c;
+    regions++;
+    return { ...c, price };
+  });
+  const basePlans = (raw.basePlans ?? []).map((b) =>
+    b.basePlanId === input.basePlanId
+      ? {
+          ...b,
+          regionalConfigs,
+          ...(b.otherRegionsConfig && converted.convertedOtherRegionsPrice
+            ? {
+                otherRegionsConfig: {
+                  ...b.otherRegionsConfig,
+                  ...converted.convertedOtherRegionsPrice,
+                },
+              }
+            : {}),
+        }
+      : b,
+  );
+  const patched = await http.writeJson(
+    'PATCH',
+    `${sub(pkg, input.productId)}?updateMask=basePlans&${REGIONS_VERSION}`,
+    pkg,
+    { ...raw, packageName: pkg, basePlans },
+  );
+  if (!patched.ok) throw appError('STORE_REJECTED', 'Google Play rejected the price change.');
+  return { changed: true, regions };
+}

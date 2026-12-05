@@ -58,3 +58,25 @@ export const PlayCatalogSchema = z.array(
   }),
 );
 export type PlayCatalog = z.infer<typeof PlayCatalogSchema>;
+
+/** A new US price for new subscribers to one live subscription. */
+export const PriceChangeSchema = z.object({
+  productId: z.string().min(1).max(140),
+  usdPrice: z
+    .string()
+    .regex(/^\d{1,4}\.\d{2}$/, 'A US price like 9.99')
+    .describe('New US price; other territories get the store’s converted price'),
+  stores: z.array(z.enum(['app_store', 'google_play'])).min(1),
+  basePlanId: z
+    .string()
+    .max(63)
+    .optional()
+    .describe('Google Play base plan; only needed when the product has more than one'),
+  startDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .default(null)
+    .describe('App Store only: start date (YYYY-MM-DD), or null for as soon as possible'),
+});
+export type PriceChange = z.infer<typeof PriceChangeSchema>;

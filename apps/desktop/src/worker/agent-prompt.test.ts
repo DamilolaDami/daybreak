@@ -55,6 +55,8 @@ it('treats crash data as untrusted and changes code only through a reviewed fix 
   expect(prompt).toContain('only when the user asks for a fix');
   expect(prompt).toContain('worktree and never pushes');
   expect(prompt).toContain('you can’t set or change it');
+  expect(prompt).toContain('propose_price_change (new subscribers only;');
+  expect(prompt).toContain('Never suggest raising prices unprompted.');
   expect(prompt).toContain('pause (App Store) or halt (Google Play) first');
   expect(prompt).toContain('Never propose completing or');
   expect(prompt).toContain('label guesses as guesses');

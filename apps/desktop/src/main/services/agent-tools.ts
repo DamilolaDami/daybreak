@@ -30,6 +30,9 @@ import { buildMetricsTools } from './agent-tools-metrics';
 import { buildRepoTools } from './agent-tools-repo';
 import { buildRolloutTools } from './agent-tools-rollouts';
 import { buildMemoryTools } from './agent-tools-memory';
+import { buildInsightTools } from './agent-tools-insights';
+import { buildPlayTools } from './agent-tools-play';
+import { buildPriceTools } from './agent-tools-prices';
 import {
   buildsFor,
   catalogFor,
@@ -198,6 +201,9 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildRepoTools(deps),
     ...buildRolloutTools(deps),
     ...buildMemoryTools(deps),
+    ...buildInsightTools(deps),
+    ...buildPlayTools(deps),
+    ...buildPriceTools(deps),
     ...buildAsoTools({ ...deps, insights: (appId) => asoInsights(deps, appId) }),
     ...buildReleaseImpactTools({
       ...deps,

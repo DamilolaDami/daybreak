@@ -247,7 +247,7 @@ async function findSubscription(
   return null;
 }
 
-async function requireSubscription(
+export async function requireSubscription(
   http: AscHttp,
   ascAppId: string,
   productId: string,
@@ -261,7 +261,7 @@ async function requireSubscription(
   return id;
 }
 
-const rel = (type: string, id: string) => ({ data: { type, id } });
+export const rel = (type: string, id: string) => ({ data: { type, id } });
 
 // ── Ensure steps (the plan executors call these) ───────────────────────
 
@@ -413,7 +413,12 @@ export const nearestPrices = (points: { price: string }[], target: string, n = 3
  * except territories the user priced by hand. Territories that already have
  * a price are left alone (never overwritten).
  */
-export async function ensurePrice(
+/**
+ * The price point for every territory for a US price: Apple's equalized
+ * points, with hand-picked local prices checked and swapped in. Throws before
+ * anything is written when a price isn't an Apple price point.
+ */
+export async function priceTargets(
   http: AscHttp,
   ascAppId: string,
   input: {
@@ -421,7 +426,7 @@ export async function ensurePrice(
     usdPrice: string;
     overrides?: { territory: string; price: string }[];
   },
-): Promise<{ created: number; skipped: number }> {
+): Promise<{ subscriptionId: string; targets: { pointId: string; territory: string }[] }> {
   const subscriptionId = await requireSubscription(http, ascAppId, input.productId);
   const points = await usdPricePoints(http, subscriptionId);
   const us = points.find((p) => Number(p.price) === Number(input.usdPrice));
@@ -468,6 +473,19 @@ export async function ensurePrice(
     else targets.push({ pointId: point.id, territory: o.territory });
   }
 
+  return { subscriptionId, targets };
+}
+
+export async function ensurePrice(
+  http: AscHttp,
+  ascAppId: string,
+  input: {
+    productId: string;
+    usdPrice: string;
+    overrides?: { territory: string; price: string }[];
+  },
+): Promise<{ created: number; skipped: number }> {
+  const { subscriptionId, targets } = await priceTargets(http, ascAppId, input);
   const priced = new Set(
     (
       await all(

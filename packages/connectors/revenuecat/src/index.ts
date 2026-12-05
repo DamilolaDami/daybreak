@@ -60,6 +60,51 @@ export interface RcMetric {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Charts the agent may read: subscription health over time. */
+export const RC_CHARTS = [
+  'mrr',
+  'revenue',
+  'actives',
+  'actives_new',
+  'trials_new',
+  'trial_conversion_rate',
+  'churn',
+  'refund_rate',
+] as const;
+export type RcChartName = (typeof RC_CHARTS)[number];
+
+export interface RcChart {
+  name: RcChartName;
+  title: string;
+  unit: string | null;
+  currency: string | null;
+  resolution: 'day' | 'week' | 'month';
+  points: { date: string; values: Record<string, number | null>; incomplete: boolean }[];
+}
+
+const ChartSchema = z.object({
+  display_name: z.string().optional(),
+  yaxis_currency: z.string().nullable().optional(),
+  measures: z
+    .array(
+      z.object({ display_name: z.string().optional(), unit: z.string().nullable().optional() }),
+    )
+    .optional(),
+  values: z
+    .array(
+      z.union([
+        z.object({
+          cohort: z.number(),
+          measure: z.number().int().optional(),
+          value: z.number().nullable().optional(),
+          incomplete: z.boolean().optional(),
+        }),
+        z.array(z.number().nullable()).min(1),
+      ]),
+    )
+    .optional(),
+});
+
 export function createRevenueCatClient(secretKey: string, opts: { fetch?: typeof fetch } = {}) {
   const doFetch = opts.fetch ?? fetch;
   const key = RevenueCatKeySchema.parse(secretKey);
@@ -132,6 +177,56 @@ export function createRevenueCatClient(secretKey: string, opts: { fetch?: typeof
         bundleId: a.app_store?.bundle_id ?? null,
         packageName: a.play_store?.package_name ?? null,
       }));
+    },
+    /**
+     * One chart from RevenueCat's Charts API, as plain daily/weekly/monthly
+     * points. Incomplete periods (still filling in) are marked.
+     */
+    async chart(
+      projectId: string,
+      name: RcChartName,
+      opts: { startDate: string; endDate: string; resolution: 'day' | 'week' | 'month' },
+    ): Promise<RcChart> {
+      const q = new URLSearchParams({
+        start_date: opts.startDate,
+        end_date: opts.endDate,
+        resolution: opts.resolution,
+      });
+      const r = await get(
+        `/projects/${encodeURIComponent(projectId)}/charts/${name}?${q.toString()}`,
+        ChartSchema,
+      );
+      const measures = (r.measures ?? []).map((m, i) => m.display_name ?? `Measure ${i + 1}`);
+      const byCohort = new Map<
+        number,
+        { values: Record<string, number | null>; incomplete: boolean }
+      >();
+      const put = (cohort: number, measure: number, value: number | null, incomplete: boolean) => {
+        const row = byCohort.get(cohort) ?? { values: {}, incomplete: false };
+        row.values[measures[measure] ?? `Measure ${measure + 1}`] = value;
+        row.incomplete ||= incomplete;
+        byCohort.set(cohort, row);
+      };
+      for (const v of r.values ?? []) {
+        if (Array.isArray(v)) {
+          const [cohort, ...vals] = v;
+          vals.forEach((val, i) => put(cohort ?? 0, i, val ?? null, false));
+        } else put(v.cohort, v.measure ?? 0, v.value ?? null, v.incomplete ?? false);
+      }
+      return {
+        name,
+        title: r.display_name ?? name,
+        unit: r.measures?.[0]?.unit ?? null,
+        currency: r.yaxis_currency ?? null,
+        resolution: opts.resolution,
+        points: [...byCohort]
+          .sort(([a], [b]) => a - b)
+          .map(([cohort, row]) => ({
+            // Cohorts are Unix seconds at the start of the period.
+            date: new Date(cohort * 1000).toISOString().slice(0, 10),
+            ...row,
+          })),
+      };
     },
     /** Project-wide headline metrics (MRR, active subscriptions, trials, revenue…). */
     async overview(projectId: string, currency = 'USD'): Promise<RcMetric[]> {
