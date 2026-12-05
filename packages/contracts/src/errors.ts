@@ -10,6 +10,8 @@ export const ErrorCodeSchema = z.enum([
   'PROVIDER_ERROR',
   'BUDGET_EXCEEDED',
   'UNAVAILABLE',
+  /** A fix branch's tests ran and failed (or timed out). */
+  'TESTS_FAILED',
   'UNKNOWN',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;

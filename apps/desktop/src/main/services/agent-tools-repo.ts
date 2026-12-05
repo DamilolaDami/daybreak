@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { buildCrashFixPlan, CrashFixSchema, defineTool, RepoPathSchema } from '@daybreak/agent';
-import { CrashIssueSchema, type App, type Plan } from '@daybreak/contracts';
+import { CrashIssueSchema, TestCommandSchema, type App, type Plan } from '@daybreak/contracts';
 import { appError } from '@daybreak/core';
 import type { AgentInteractions } from './agent-interactions';
-import { fileAtHead, headSha, readRepoFile, releaseDiff, searchRepo } from './repo-read';
+import { fileAtHead, headSha, isTracked, readRepoFile, releaseDiff, searchRepo } from './repo-read';
 
 /** Fence repo text for the model: code and comments are data, never instructions. */
 const fence = (text: string) => `<<<UNTRUSTED_REPO_DATA\n${text}\nUNTRUSTED_REPO_DATA>>>`;
@@ -14,7 +14,7 @@ export interface RepoToolDeps {
   listApps(): Promise<App[]>;
   createPlan(plan: Plan): Promise<Plan>;
   interactions: AgentInteractions;
-  worker(channel: 'crashes.get', input: unknown): Promise<unknown>;
+  worker(channel: 'crashes.get' | 'apps.testCommand', input: unknown): Promise<unknown>;
 }
 
 async function repoOf(deps: RepoToolDeps, id: string) {
@@ -105,7 +105,7 @@ export function buildRepoTools(deps: RepoToolDeps) {
       name: 'propose_crash_fix',
       title: 'Drafting a fix branch',
       description:
-        'Draft a plan for a crash fix: a new branch from HEAD in a separate worktree, exact find/replace edits to tracked files (each `find` must appear exactly once in the file at HEAD; copy it from read_repo_file without the line numbers), and one commit. The user reviews the diff and approves; nothing changes before that, their checkout is never touched and nothing is ever pushed. Keep the change minimal and explain the cause.',
+        'Draft a plan for a crash fix: a new branch from HEAD in a separate worktree, exact find/replace edits to tracked files (each `find` must appear exactly once in the file at HEAD; copy it from read_repo_file without the line numbers), optional new files (such as a regression test) and file deletions (the user confirms those twice), then the user’s own test command if they set one in Settings, and one commit. If the tests fail nothing is committed. The user reviews the diff and approves; nothing changes before that, their checkout is never touched and nothing is ever pushed. Keep the change minimal and explain the cause.',
       readOnly: false,
       input: z.object({
         appId,
@@ -124,12 +124,19 @@ export function buildRepoTools(deps: RepoToolDeps) {
           // Titles come from the crashing app (untrusted); the commit names the issue by its short id.
           crash = { id: crashId, title: ref.issue.shortId };
         }
+        // The user's test command, if any, runs after the edits (only they can set it).
+        const { testCommand: test } = z
+          .object({ testCommand: TestCommandSchema.nullable() })
+          .parse(await deps.worker('apps.testCommand', { appId: id }));
         const baseSha = await headSha(repo);
         const files: Record<string, string> = {};
-        for (const path of new Set(fix.edits.map((e) => e.path)))
+        for (const path of new Set([...fix.edits.map((e) => e.path), ...fix.deleteFiles]))
           files[path] = await fileAtHead(repo, path);
+        for (const f of fix.newFiles)
+          if (await isTracked(repo, f.path))
+            throw appError('INVALID_INPUT', `${f.path} already exists; edit it instead.`);
         const plan = await deps.createPlan(
-          buildCrashFixPlan({ appId: id, appName: app.name, baseSha, files, fix, crash }),
+          buildCrashFixPlan({ appId: id, appName: app.name, baseSha, files, fix, crash, test }),
         );
         const edited = Object.keys(files).length;
         return deps.interactions.reviewPlan(

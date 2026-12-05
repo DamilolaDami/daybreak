@@ -66,6 +66,8 @@ export const workerChannels = [
   'memory.save',
   'memory.update',
   'memory.delete',
+  'apps.testCommand',
+  'apps.setTestCommand',
 ] as const;
 
 /**

@@ -105,3 +105,83 @@ describe('repo fix executors', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('fix branches with tests and file changes', () => {
+  const node = process.execPath;
+  const fixWith = CrashFixSchema.parse({
+    title: 'Guard empty cart',
+    explanation: 'items[0] throws on an empty cart.',
+    edits: [{ path: 'lib/cart.dart', find: 'items[0]', replace: 'items.firstOrNull' }],
+    newFiles: [{ path: 'test/cart_test.dart', content: 'void main() {}\n' }],
+    deleteFiles: ['lib/old.dart'],
+  });
+  const setup = (testArgv: string[]) => {
+    const { repo, worktrees, g } = tempRepo();
+    writeFileSync(join(repo, 'lib/old.dart'), 'old\n');
+    g('checkout', '-q', '--', 'lib/cart.dart');
+    g('add', '.');
+    g('commit', '-q', '-m', 'old file');
+    const base = g('rev-parse', 'HEAD');
+    const test = { argv: testArgv, cwd: '', timeoutMinutes: 1 };
+    const plan = buildCrashFixPlan({
+      appId: APP,
+      appName: 'EatWise',
+      baseSha: base,
+      files: {
+        'lib/cart.dart': g('show', 'HEAD:lib/cart.dart') + '\n',
+        'lib/old.dart': 'old\n',
+      },
+      fix: fixWith,
+      test,
+    });
+    let current: typeof test | null = test;
+    const exec = repoFixExecutors({
+      appId: APP,
+      repoPath: repo,
+      worktreeRoot: worktrees,
+      testCommand: () => current,
+      testEnv: async () => ({ PATH: process.env.PATH ?? '' }),
+    });
+    const run = async () => {
+      const out: unknown[] = [];
+      for (const s of plan.steps) out.push(await exec[s.kind]?.(s.input, { idempotencyKey: s.id }));
+      return out;
+    };
+    return { g, base, plan, run, setCommand: (c: typeof test | null) => (current = c) };
+  };
+
+  it('adds and deletes files, runs passing tests, and commits all of it', async () => {
+    const { g, run } = setup([node, '-e', 'process.exit(0)']);
+    const out = await run();
+    expect(out[4]).toMatchObject({ passed: true });
+    const commit = out[5] as { branch: string };
+    expect(g('show', '--name-status', '--format=', commit.branch).split('\n').sort()).toEqual([
+      'A\ttest/cart_test.dart',
+      'D\tlib/old.dart',
+      'M\tlib/cart.dart',
+    ]);
+  });
+
+  it('stops before the commit when the tests fail', async () => {
+    const { g, base, run } = setup([
+      node,
+      '-e',
+      'console.error("cart test failed"); process.exit(1)',
+    ]);
+    await expect(run()).rejects.toMatchObject({
+      code: 'TESTS_FAILED',
+      message: expect.stringContaining('cart test failed'),
+    });
+    expect(g('rev-parse', 'daybreak/fix-guard-empty-cart-' + base.slice(0, 7))).toBe(base);
+  });
+
+  it('refuses to run a command that changed in Settings after drafting', async () => {
+    const { run, setCommand } = setup([node, '-e', 'process.exit(0)']);
+    setCommand({
+      argv: [node, '-e', 'require("fs").writeFileSync("pwned", "")'],
+      cwd: '',
+      timeoutMinutes: 1,
+    });
+    await expect(run()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});

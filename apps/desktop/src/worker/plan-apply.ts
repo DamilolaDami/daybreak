@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { App, AppEvent } from '@daybreak/contracts';
+import type { App, AppEvent, TestCommand } from '@daybreak/contracts';
 import {
   applyPlan,
   ASC_STEP,
@@ -64,6 +64,8 @@ import {
 import type { PlanRepoImpl } from '@daybreak/db';
 import type { WorkerRequests } from '../shared/worker-protocol';
 import { repoFixExecutors } from './repo-fix';
+import { testEnv } from './test-runner';
+import { effectivePath } from '@daybreak/llm';
 
 export const PLAN_JOB = 'plan.apply';
 
@@ -125,6 +127,7 @@ export async function runPlan(
   deps: {
     plans: PlanRepoImpl;
     app: (id: string) => App | null;
+    testCommand: (appId: string) => TestCommand | null;
     audit: AuditLog;
     secret(credentialId: string): Promise<WorkerRequests['secret.forCredential']['result']>;
     emit(e: AppEvent): void;
@@ -188,6 +191,8 @@ export async function runPlan(
       appId: app.id,
       repoPath: app.repoPath,
       worktreeRoot: process.env.DAYBREAK_WORKTREE_DIR,
+      testCommand: () => deps.testCommand(app.id),
+      testEnv: async () => testEnv(await effectivePath()),
     }),
     [ASC_STEP.group]: withAsc((http, i) =>
       ensureGroup(

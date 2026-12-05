@@ -124,7 +124,11 @@ export function StepRow({
           )}
         </div>
         {s.detail &&
-          (s.kind === 'repo.file.edit' ? <CodeDiff text={s.detail} /> : <Detail text={s.detail} />)}
+          (s.kind === 'repo.file.edit' || s.kind === 'repo.file.create' ? (
+            <CodeDiff text={s.detail} />
+          ) : (
+            <Detail text={s.detail} />
+          ))}
         {err && (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             <p role="alert" className="min-w-0 flex-1 text-[12.5px] leading-5 text-danger">
