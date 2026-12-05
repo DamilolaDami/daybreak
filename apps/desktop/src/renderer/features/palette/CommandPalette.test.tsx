@@ -7,6 +7,28 @@ import { useUi } from '../../lib/ui-store';
 import { search, type Command } from './commands';
 
 const askAgent = vi.fn();
+const activityMutate = vi.fn();
+vi.mock('../../lib/activity', () => ({
+  useActivity: () => ({
+    data: {
+      worker: 'ready',
+      data: {
+        jobs: [],
+        connections: [
+          {
+            id: 'reviews:a1',
+            source: 'reviews',
+            scopeId: 'a1',
+            label: 'EatWise reviews',
+            canCheck: true,
+          },
+        ],
+      },
+    },
+    refetch: vi.fn(),
+  }),
+  useActivityAction: () => ({ isPending: false, mutate: activityMutate }),
+}));
 vi.mock('../../lib/agent-store', () => ({
   askAgent: (...a: unknown[]) => askAgent(...a),
   useAgent: () => ({
@@ -114,4 +136,15 @@ it('opens release impact for a specific app from the command palette', async () 
     appTab: 'impact',
     paletteOpen: false,
   });
+});
+
+it('runs a read-only connection check from the keyboard', async () => {
+  const user = userEvent.setup();
+  useUi.getState().openPalette();
+  render(<CommandPalette />);
+  await user.type(screen.getByRole('combobox'), 'check eatwise reviews');
+  await user.keyboard('{Enter}');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(activityMutate).toHaveBeenCalledWith({ source: 'reviews', scopeId: 'a1' });
+  expect(useUi.getState().view).toBe('activity');
 });

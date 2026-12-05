@@ -1,3 +1,5 @@
+import { buildAppStoreTools } from './agent-tools-app-store';
+import type { ScreenshotStaging } from './screenshots';
 import { buildPresentationTools, presentChatCard } from './agent-tools-presentation';
 import { buildReleaseImpactTools } from './agent-tools-impact';
 import { buildCrashTools } from './agent-tools-crashes';
@@ -25,6 +27,7 @@ import { scanPaywallCode } from './paywall-scan';
 import { subscriptionMetrics } from './revenuecat';
 import { ascClientFor } from './credentials';
 import { buildMetricsTools } from './agent-tools-metrics';
+import { buildRepoTools } from './agent-tools-repo';
 import {
   buildsFor,
   catalogFor,
@@ -32,6 +35,7 @@ import {
   draftListingPlan,
   draftSubscriptionPlan,
   listingFor,
+  playCatalogFor,
 } from './store-setup';
 
 /**
@@ -41,6 +45,7 @@ import {
  * can see a secret or write to a store.
  */
 export interface AgentToolDeps extends ReleaseToolDeps {
+  staging?: ScreenshotStaging;
   listApps(): Promise<App[]>;
   listCredentials(): Promise<CredentialSummary[]>;
   credentialDb: creds.CredentialDb;
@@ -141,6 +146,15 @@ export function buildAgentTools(deps: AgentToolDeps) {
       run: async ({ appId }) => ({ groups: await catalogFor(deps, appId) }),
     }),
     defineTool({
+      name: 'get_play_subscriptions',
+      title: 'Reading your Google Play subscriptions',
+      description:
+        'The app’s current Google Play subscriptions: product ids, base plans (id, billing period, state, US price) and offer ids. Read-only. Only works when the app is connected to Google Play.',
+      readOnly: true,
+      input: z.object({ appId: z.string().describe('Daybreak app id from list_apps') }),
+      run: async ({ appId }) => ({ subscriptions: await playCatalogFor(deps, appId) }),
+    }),
+    defineTool({
       name: 'read_paywall_code',
       title: 'Reading your paywall code',
       description:
@@ -163,7 +177,7 @@ export function buildAgentTools(deps: AgentToolDeps) {
       name: 'propose_subscription_setup',
       title: 'Drafting a subscription plan',
       description:
-        'Draft a plan to set up auto-renewable subscriptions in App Store Connect: one group, its subscriptions, US prices (other territories get Apple’s equalized prices), availability and optional free trials. Daybreak diffs it against the live catalog, never overwrites what exists, and shows the user a plan to review and approve. Nothing is changed until they approve. Product ids must match the app’s code (use read_paywall_code). US prices must be Apple price points such as 2.99, 4.99, 9.99, 29.99, 49.99.',
+        'Draft a plan to set up auto-renewable subscriptions in App Store Connect, Google Play or both (`stores`). App Store: one group, its subscriptions, availability, US prices (other territories get Apple’s equalized prices) and optional free trials. Google Play: one subscription per product id with one auto-renewing base plan named after its period (monthly, yearly…), priced from Google’s conversion of the US price, activated, plus an optional free-trial offer. `priceOverrides` sets local prices for a few territories (App Store: alpha-3 codes and Apple price points; Google Play: alpha-2 codes), only when the user asks for them. Daybreak diffs it against the live catalogs, never overwrites what exists, and shows the user a plan to review and approve. Nothing is changed until they approve. Product ids must match the app’s code (use read_paywall_code); for Google Play they must be lowercase. US prices must be Apple price points such as 2.99, 4.99, 9.99, 29.99, 49.99.',
       readOnly: false,
       input: z.object({
         appId: z.string().describe('Daybreak app id from list_apps'),
@@ -175,9 +189,11 @@ export function buildAgentTools(deps: AgentToolDeps) {
         return deps.interactions.reviewPlan(plan, app.name, planSummary(plan));
       },
     }),
+    ...buildAppStoreTools(deps),
     ...buildPresentationTools(deps),
     ...buildAppTools(deps),
     ...buildCrashTools(deps),
+    ...buildRepoTools(deps),
     ...buildAsoTools({ ...deps, insights: (appId) => asoInsights(deps, appId) }),
     ...buildReleaseImpactTools({
       ...deps,

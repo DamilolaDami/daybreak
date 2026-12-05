@@ -5,4 +5,6 @@
  */
 export const IMAGE_SCHEME = 'daybreak-img';
 
-export const cachedImage = (url: string) => `${IMAGE_SCHEME}://cache/?u=${encodeURIComponent(url)}`;
+// Inline data: images are already local (mock mode's app icons), so they skip the cache.
+export const cachedImage = (url: string) =>
+  url.startsWith('data:image/') ? url : `${IMAGE_SCHEME}://cache/?u=${encodeURIComponent(url)}`;

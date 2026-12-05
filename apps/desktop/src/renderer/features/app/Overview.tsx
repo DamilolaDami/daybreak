@@ -1,3 +1,4 @@
+import { AppStoreSettingsCard } from './AppStoreSettingsCard';
 import { useState, type ReactNode } from 'react';
 import { LISTING_LIMITS, type App, type Listing, type ListingField } from '@daybreak/contracts';
 import { cn } from '@daybreak/ui';
@@ -215,6 +216,7 @@ export function Overview({ app, listing: l }: { app: App; listing: Listing }) {
           {/* Narrow windows: the rest of the rail at the end. */}
           <div className="flex flex-col gap-4 pt-4 @min-[920px]:hidden">
             {keywordsCard}
+            <AppStoreSettingsCard appId={app.id} />
             {info}
           </div>
 
@@ -233,6 +235,7 @@ export function Overview({ app, listing: l }: { app: App; listing: Listing }) {
         >
           <ReadinessCard app={app} />
           {keywordsCard}
+          <AppStoreSettingsCard appId={app.id} />
           {info}
         </aside>
       </div>

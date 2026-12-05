@@ -1,3 +1,4 @@
+import { isQuietHours, type QuietHours } from '@daybreak/contracts';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -44,7 +45,7 @@ export async function playSound(sound: Sound, volume: number): Promise<boolean> 
 }
 
 export function makeAgentSoundListener(
-  getPreferences: () => SoundPreferences,
+  getPreferences: () => SoundPreferences & Partial<QuietHours>,
   play: (sound: Sound, volume: number) => void,
 ) {
   const seen = new Set<string>();
@@ -70,6 +71,7 @@ export function makeAgentSoundListener(
       const oldest = seen.values().next().value;
       if (oldest) seen.delete(oldest);
     }
+    if (isQuietHours(preferences)) return;
     if (sound !== 'off' && preferences.soundVolume > 0) play(sound, preferences.soundVolume);
   };
 }

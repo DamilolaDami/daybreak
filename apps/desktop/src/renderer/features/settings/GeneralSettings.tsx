@@ -1,3 +1,4 @@
+import { BehaviorSettings } from './BehaviorSettings';
 import { SoundSettings } from './SoundSettings';
 import { useBriefRules, useSetBriefRules, useSettings, useUpdateSettings } from '../../lib/ipc';
 import { Group, Kbd, Page, Row, Select, Switch } from './parts';
@@ -138,6 +139,7 @@ export function GeneralSettings() {
         </Row>
       </Group>
 
+      <BehaviorSettings />
       <SoundSettings />
 
       <Group title="Keyboard shortcuts" footer="Every action is also in the command palette.">

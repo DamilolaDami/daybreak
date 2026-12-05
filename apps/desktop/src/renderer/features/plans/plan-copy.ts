@@ -44,6 +44,15 @@ const COPY: Record<string, PlanCopy> = {
       body: 'They show under each review once the store refreshes.',
     },
   },
+  'crash-fix': {
+    target: 'a new branch in your repo',
+    action: (n) => `Apply ${s(n, 'step')}`,
+    note: 'Daybreak creates the branch in its own worktree folder, so your checkout, current branch and uncommitted work stay as they are. Nothing is pushed.',
+    done: {
+      title: 'Fix branch ready',
+      body: 'Open the worktree from the step results, run your tests, then push it yourself if it looks right.',
+    },
+  },
   'store-setup': {
     target: 'App Store Connect',
     action: (n) => `Apply ${s(n, 'change')}`,
@@ -62,4 +71,31 @@ const FALLBACK: PlanCopy = {
   done: { title: 'Applied', body: 'Every change is in the audit log.' },
 };
 
-export const planCopy = (p: Pick<Plan, 'kind'>): PlanCopy => COPY[p.kind] ?? FALLBACK;
+const PLAY_SETUP: PlanCopy = {
+  target: 'Google Play',
+  action: (n) => `Apply ${s(n, 'change')}`,
+  note: 'Active base plans can be bought as soon as a release with your billing code is live. Prices that already exist are never changed.',
+  done: {
+    title: 'Applied in Google Play',
+    body: 'The subscriptions are set up. Check them in Play Console under Monetize → Subscriptions.',
+  },
+};
+const BOTH_SETUP: PlanCopy = {
+  target: 'App Store Connect and Google Play',
+  action: (n) => `Apply ${s(n, 'change')}`,
+  note: 'On the App Store, customers see nothing until Apple approves the subscriptions with an app version. On Google Play, active base plans can be bought once your billing code is live.',
+  done: {
+    title: 'Applied in both stores',
+    body: 'Submit the new App Store subscriptions with your next app version.',
+  },
+};
+
+/** Store setup copy depends on which stores the plan touches. */
+function storeSetupCopy(steps: Plan['steps']): PlanCopy | undefined {
+  const play = steps.some((st) => st.kind.startsWith('play.'));
+  if (!play) return COPY['store-setup'];
+  return steps.some((st) => st.kind.startsWith('asc.')) ? BOTH_SETUP : PLAY_SETUP;
+}
+
+export const planCopy = (p: Pick<Plan, 'kind'> & { steps?: Plan['steps'] }): PlanCopy =>
+  (p.kind === 'store-setup' && p.steps ? storeSetupCopy(p.steps) : COPY[p.kind]) ?? FALLBACK;

@@ -17,3 +17,4 @@ export * from './repos/crashes';
 export * from './repos/aso';
 
 export * from './repos/remove-app';
+export * from './repos/activity';

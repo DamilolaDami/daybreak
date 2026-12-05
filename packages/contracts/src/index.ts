@@ -18,3 +18,8 @@ export * from './screenshots';
 export * from './screenshot-sizes';
 export * from './releases';
 export * from './updates';
+export * from './app-store-settings';
+export * from './age-rating-fields';
+export * from './preferences';
+export * from './activity';
+export * from './subscriptions';

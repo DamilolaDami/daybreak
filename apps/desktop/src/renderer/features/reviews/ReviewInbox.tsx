@@ -4,6 +4,7 @@ import { Button } from '@daybreak/ui';
 import { InboxIcon } from '../../icons';
 import { useApps, useReviews, useSyncNow, useSyncState, type ReviewFilters } from '../../lib/ipc';
 import { useUi } from '../../lib/ui-store';
+import { ConnectionBanner } from '../activity/ConnectionBanner';
 import { ReviewList } from './ReviewList';
 import { ReviewToolbar, RATING, type StatusFilter, type RatingFilter } from './ReviewToolbar';
 import { useReviewProcessing } from '../../lib/ipc';
@@ -59,6 +60,7 @@ export function ReviewInbox({ appId }: { appId: string | null }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      <ConnectionBanner sources={['reviews']} />
       <ReviewToolbar
         category={category}
         setCategory={setCategory}

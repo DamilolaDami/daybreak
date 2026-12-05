@@ -164,8 +164,8 @@ export async function readReadiness(
             id: 'screenshots',
             label: 'Screenshots',
             status: 'missing',
-            detail: 'No iPhone screenshots. Upload them in App Store Connect.',
-            fix: 'user',
+            detail: 'No iPhone screenshots. Add them in Daybreak or ask the agent to upload linked-folder assets.',
+            fix: 'agent',
           },
     );
   }
@@ -260,8 +260,8 @@ export async function readReadiness(
           id: 'category',
           label: 'Category',
           status: 'missing',
-          detail: 'Choose a primary category in App Store Connect.',
-          fix: 'user',
+          detail: 'Choose a primary category in Daybreak or ask the agent.',
+          fix: 'agent',
         },
   );
   add(
@@ -277,8 +277,8 @@ export async function readReadiness(
           id: 'ageRating',
           label: 'Age rating',
           status: 'missing',
-          detail: 'Answer the age rating questionnaire in App Store Connect.',
-          fix: 'user',
+          detail: 'Answer the age-rating questionnaire in Daybreak or with the agent.',
+          fix: 'agent',
         },
   );
   add(

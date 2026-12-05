@@ -1,16 +1,5 @@
-import type { Plan, PlanStep } from '@daybreak/contracts';
+import type { PlanStep } from '@daybreak/contracts';
 import { cn } from '@daybreak/ui';
-
-/** A soft wash at the top of the plan, tinted by where it stands. */
-export const HERO_WASH: Record<Plan['status'], string> = {
-  draft: 'var(--accent)',
-  approved: 'var(--info)',
-  running: 'var(--info)',
-  succeeded: 'var(--success)',
-  partial: 'var(--danger)',
-  failed: 'var(--danger)',
-  discarded: 'var(--fg)',
-};
 
 const SEGMENT: Record<PlanStep['status'], string> = {
   done: 'bg-success',

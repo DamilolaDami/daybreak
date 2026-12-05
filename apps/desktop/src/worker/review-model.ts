@@ -17,7 +17,8 @@ export function makeReviewModel(
   return {
     async generate(input) {
       const now = new Date();
-      const cap = (settings.get('app', AppSettingsSchema) ?? DEFAULT_SETTINGS).monthlyCapMicros;
+      const saved = settings.get('app', AppSettingsSchema) ?? DEFAULT_SETTINGS;
+      const cap = saved.monthlyCapMicros;
       if (settings.spentSince(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) >= cap)
         throw appError(
           'BUDGET_EXCEEDED',
@@ -26,6 +27,7 @@ export function makeReviewModel(
       const engine = preferences().engine;
       const reply = await runChatTurn({
         cli: engine,
+        model: saved[engine === 'claude' ? 'claudeModel' : 'codexModel'] || undefined,
         cwd,
         system: input.system,
         prompt: input.prompt,
@@ -36,7 +38,8 @@ export function makeReviewModel(
       settings.recordUsage({
         task: input.task,
         provider: engine,
-        model: `${engine}-subscription`,
+        model:
+          saved[engine === 'claude' ? 'claudeModel' : 'codexModel'] || `${engine}-subscription`,
         billing: 'subscription',
         ...reply.usage,
         costMicros: 0,

@@ -1,3 +1,4 @@
+import { ConnectionBanner } from '../activity/ConnectionBanner';
 import { ReleaseImpactTab } from '../release-impact/ReleaseImpactTab';
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Button, cn } from '@daybreak/ui';
@@ -82,6 +83,10 @@ export function AppPage({ appId }: { appId: string }) {
       <div className="flex shrink-0 items-center gap-3 border-b border-border px-8">
         <Tabs id={tabsId} value={appTab} onChange={setAppTab} appId={appId} />
       </div>
+      <ConnectionBanner
+        sources={['reviews', 'sales', 'crashes', 'analytics', 'keywords']}
+        appId={appId}
+      />
       <div
         role="tabpanel"
         id={`${tabsId}-${appTab}`}

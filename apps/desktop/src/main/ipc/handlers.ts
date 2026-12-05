@@ -1,3 +1,7 @@
+import { buildActivityHandlers } from './activity';
+import { buildSettingsHandlers } from './settings';
+import { makeStartupSettings } from '../services/startup-settings';
+import { buildAppStoreSettingsHandlers } from './app-store-settings';
 import { makeUpdateChecker } from '../services/updates';
 import { makeNativeUpdater } from '../services/native-updater';
 import { buildUpdateHandlers } from './updates';
@@ -69,6 +73,12 @@ export function buildHandlers(deps: {
       );
     },
   });
+  const startup = makeStartupSettings({
+    supported:
+      app.isPackaged && !process.defaultApp && ['darwin', 'win32'].includes(process.platform),
+    read: () => app.getLoginItemSettings().openAtLogin,
+    write: (openAtLogin) => app.setLoginItemSettings({ openAtLogin }),
+  });
   const { credentialDb } = deps;
   const listApps = () => deps.worker.call('apps.list', {}) as Promise<App[]>;
   const forward =
@@ -77,19 +87,22 @@ export function buildHandlers(deps: {
       deps.worker.call(channel, input) as never;
 
   return {
+    ...buildActivityHandlers(deps.worker),
     ...buildClipboardHandlers(clipboard),
+    ...buildAppStoreSettingsHandlers(deps.storeSetup),
     ...buildUpdateHandlers(updater),
     'app.info': async () => ({
       version: app.getVersion(),
       platform: process.platform,
       dbPath: deps.dbPath,
       workerReady: deps.worker.isReady(),
+      loginItemSupported: startup.supported,
     }),
     'app.setTheme': async ({ theme }) => {
       nativeTheme.themeSource = theme;
       return { ok: true as const };
     },
-    'settings.get': forward('settings.get'),
+    ...buildSettingsHandlers({ worker: deps.worker, startup, onSettings: deps.onSettings }),
     'brief.daily': forward('brief.daily'),
     'brief.refresh': forward('brief.refresh'),
     'brief.prepareDrafts': forward('brief.prepareDrafts'),
@@ -101,11 +114,6 @@ export function buildHandlers(deps: {
     'sales.sync': forward('sales.sync'),
     'credentials.setVendorNumber': forward('credentials.setVendorNumber'),
     'credentials.setPlayReports': forward('credentials.setPlayReports'),
-    'settings.update': async (input) => {
-      const next = (await deps.worker.call('settings.update', input)) as SettingsView;
-      deps.onSettings?.(next);
-      return next;
-    },
     'menubar.openMain': async (input) => {
       deps.menuBar?.openMain(input);
       return { ok: true as const };

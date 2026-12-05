@@ -4,6 +4,7 @@ import type {
   Catalog,
   ListingChanges,
   Plan,
+  PlayCatalog,
   Readiness,
   Release,
   Review,
@@ -30,7 +31,8 @@ import {
   readReleaseState,
   type AppListing,
 } from '@daybreak/connector-app-store-connect';
-import { ascClientFor, type CredentialDb } from './credentials';
+import { readPlayCatalog } from '@daybreak/connector-google-play';
+import { ascClientFor, playClientFor, type CredentialDb } from './credentials';
 
 export interface StoreSetupDeps {
   listApps(): Promise<App[]>;
@@ -120,20 +122,36 @@ export async function draftListingPlan(
   return { plan: await deps.createPlan(plan), app };
 }
 
-/** Diff a proposal against the live catalog and save it as a draft plan. */
+/** Live Google Play subscriptions for an app (read-only). */
+export async function playCatalogFor(deps: StoreSetupDeps, appId: string): Promise<PlayCatalog> {
+  const app = (await deps.listApps()).find((a) => a.id === appId);
+  if (!app) throw appError('NOT_FOUND', 'No app with that id. Call list_apps.');
+  if (!app.playCredentialId || !app.packageName) {
+    throw appError('INVALID_INPUT', `${app.name} isn't connected to Google Play yet.`);
+  }
+  const client = await playClientFor(deps.credentialDb, app.playCredentialId);
+  return readPlayCatalog(client, app.packageName);
+}
+
+/** Diff a proposal against each store's live catalog and save it as a draft plan. */
 export async function draftSubscriptionPlan(
   deps: StoreSetupDeps,
   appId: string,
   setup: SubscriptionSetup,
   goal?: string,
 ): Promise<{ plan: Plan; app: App }> {
-  const app = await appFor(deps, appId);
-  const catalog = await catalogFor(deps, appId);
+  const app = (await deps.listApps()).find((a) => a.id === appId);
+  if (!app) throw appError('NOT_FOUND', 'No app with that id. Call list_apps.');
+  const [catalog, playCatalog] = await Promise.all([
+    setup.stores.includes('app_store') ? catalogFor(deps, appId) : Promise.resolve([]),
+    setup.stores.includes('google_play') ? playCatalogFor(deps, appId) : Promise.resolve([]),
+  ]);
   const plan = buildSubscriptionPlan({
     appId,
     appName: app.name,
     setup,
     catalog,
+    playCatalog,
     ...(goal ? { goal } : {}),
   });
   return { plan: await deps.createPlan(plan), app };

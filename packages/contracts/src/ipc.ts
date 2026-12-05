@@ -1,3 +1,5 @@
+import { ActivitySnapshotSchema, ActivityCheckSchema } from './activity';
+import { AppStoreChangesSchema, AppStoreSettingsSchema } from './app-store-settings';
 import { UpdateStatusSchema } from './updates';
 import {
   CrashListSchema,
@@ -148,6 +150,12 @@ export type AgentEngineStatus = z.infer<typeof AgentEngineStatusSchema>;
  * Adding a call: AGENTS.md §4 "Adding an IPC call".
  */
 export const contract = {
+  'activity.snapshot': { input: z.object({}), output: ActivitySnapshotSchema },
+  'activity.retry': {
+    input: z.object({ jobId: z.string().uuid() }),
+    output: z.object({ jobId: z.string().uuid() }),
+  },
+  'activity.check': { input: ActivityCheckSchema, output: z.object({ jobId: z.string().uuid() }) },
   'updates.check': {
     input: z.object({ force: z.boolean().default(false) }),
     output: UpdateStatusSchema,
@@ -161,6 +169,7 @@ export const contract = {
       platform: z.string(),
       dbPath: z.string(),
       workerReady: z.boolean(),
+      loginItemSupported: z.boolean().default(false),
     }),
   },
   /** The latest written morning brief (writes one if there's none yet). */
@@ -212,6 +221,15 @@ export const contract = {
   'aso.insights': { input: z.object({ appId: z.string().uuid() }), output: AsoInsightsSchema },
   /** Draft a plan that turns on App Store analytics reports (needs an Admin key). */
   'aso.enable': { input: z.object({ appId: z.string().uuid() }), output: PlanSchema },
+  /** Editable app information, category choices and age-rating questionnaire answers. */
+  'store.appInfo': {
+    input: z.object({ appId: z.string().uuid() }),
+    output: AppStoreSettingsSchema,
+  },
+  'appInfo.propose': {
+    input: z.object({ appId: z.string().uuid(), changes: AppStoreChangesSchema }),
+    output: PlanSchema,
+  },
   /** Screenshot sets of the version being prepared (or the live one), for one locale. */
   'screenshots.list': {
     input: z.object({

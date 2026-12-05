@@ -1,3 +1,5 @@
+import { recordSyncHealth } from './sync-health';
+import type { ErrorCode } from '@daybreak/contracts';
 import { z } from 'zod';
 import {
   TrackedKeywordsSchema,
@@ -92,8 +94,16 @@ async function syncFunnel(app: App, deps: AsoDeps) {
   );
   const request = await findAnalyticsRequest(http, ascAppId);
   const requested = Boolean(request && !request.stopped);
-  const save = (error: string | null) =>
+  const save = (error: string | null) => {
     deps.settings.set(statusKey(app.id), { at: deps.now?.() ?? Date.now(), error, requested });
+    recordSyncHealth(
+      deps.settings,
+      'analytics',
+      app.id,
+      error ? 'UNKNOWN' : null,
+      deps.now?.() ?? Date.now(),
+    );
+  };
   if (!request || !requested) return save(null);
 
   const done = new Set(deps.settings.get(processedKey(app.id), ProcessedSchema) ?? []);
@@ -152,6 +162,7 @@ async function checkKeywords(app: App, deps: AsoDeps, force: boolean) {
   if (!force && last && isoDay(last.at) === today && !last.error) return;
   const sleep = deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   let error: string | null = null;
+  let healthCode: ErrorCode | null = null;
   for (const [i, keyword] of tracked.keywords.entries()) {
     if (i > 0) await sleep(SEARCH_GAP_MS);
     try {
@@ -167,11 +178,13 @@ async function checkKeywords(app: App, deps: AsoDeps, force: boolean) {
           .map((r) => ({ id: r.id, name: r.name, rating: r.rating, ratings: r.ratings })),
       });
     } catch (err) {
+      healthCode = toAppError(err).code;
       error = toAppError(err).message;
       if (toAppError(err).code === 'RATE_LIMITED') break;
     }
   }
   deps.settings.set(kwStatusKey(app.id), { at: now, error });
+  recordSyncHealth(deps.settings, 'keywords', app.id, healthCode, now);
 }
 
 /** The job: new analytics reports, then today's keyword ranks. */
@@ -183,6 +196,13 @@ export async function syncAso(appId: string, deps: AsoDeps, force = false) {
     await syncFunnel(app, deps);
   } catch (err) {
     failed = true;
+    recordSyncHealth(
+      deps.settings,
+      'analytics',
+      app.id,
+      toAppError(err).code,
+      deps.now?.() ?? Date.now(),
+    );
     const prev = deps.settings.get(statusKey(app.id), StatusSchema);
     deps.settings.set(statusKey(app.id), {
       at: deps.now?.() ?? Date.now(),
@@ -192,7 +212,14 @@ export async function syncAso(appId: string, deps: AsoDeps, force = false) {
   }
   try {
     await checkKeywords(app, deps, force);
-  } catch {
+  } catch (err) {
+    recordSyncHealth(
+      deps.settings,
+      'keywords',
+      app.id,
+      toAppError(err).code,
+      deps.now?.() ?? Date.now(),
+    );
     failed = true;
   }
   deps.emit({ type: 'aso.synced', appId, failed });

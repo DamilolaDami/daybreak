@@ -1,6 +1,7 @@
 import type { DailyBrief } from '@daybreak/contracts';
 import { Button, IconButton } from '@daybreak/ui';
 import { RefreshIcon, SparkIcon } from '../../icons';
+import sunrise from '../../assets/brief/morning.webp';
 
 const greeting = (now: Date) => {
   const h = now.getHours();
@@ -27,25 +28,12 @@ export function BriefHero({
   const now = new Date();
   return (
     <header className="relative isolate overflow-hidden rounded-[28px] border border-border bg-card px-10 pt-10 pb-8 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-32px_rgb(0_0_0/0.25)]">
-      {/* Sunrise: a warm glow rising from the bottom right, and a soft horizon. */}
-      <div
+      {/* Sunrise over frosted glass hills. Fades out to the left so it never sits under the text. */}
+      <img
+        src={sunrise}
+        alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background: [
-            'radial-gradient(60% 85% at 88% 118%, color-mix(in oklab, var(--accent) 38%, transparent) 0%, transparent 62%)',
-            'radial-gradient(40% 55% at 70% 120%, color-mix(in oklab, var(--chart-1) 26%, transparent) 0%, transparent 70%)',
-            'radial-gradient(70% 60% at 100% 0%, color-mix(in oklab, var(--accent) 10%, transparent) 0%, transparent 70%)',
-          ].join(', '),
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -bottom-40 -z-10 size-[360px] rounded-full opacity-70 blur-[2px]"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--accent) 55%, white) 0%, color-mix(in oklab, var(--accent) 30%, transparent) 45%, transparent 70%)',
-        }}
+        className="pointer-events-none absolute -top-3 -right-6 -z-10 w-[440px] max-w-[46%] select-none [mask-image:linear-gradient(to_right,transparent,black_35%)]"
       />
 
       <p className="text-[12.5px] font-semibold tracking-[0.08em] text-accent uppercase">

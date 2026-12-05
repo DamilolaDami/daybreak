@@ -92,11 +92,11 @@ function agentPrompt(t: BriefTask, app: string | null): string {
   }
 }
 
-const TONE: Record<Tone, { wash: string; tile: string; dot: string }> = {
-  danger: { wash: 'var(--danger)', tile: 'bg-danger/10 text-danger', dot: 'bg-danger' },
-  accent: { wash: 'var(--accent)', tile: 'bg-accent/12 text-accent', dot: 'bg-accent' },
-  success: { wash: 'var(--success)', tile: 'bg-success/12 text-success', dot: 'bg-success' },
-  muted: { wash: 'var(--fg)', tile: 'bg-fg/[0.06] text-fg-muted', dot: 'bg-fg/35' },
+const TONE: Record<Tone, { tile: string; dot: string }> = {
+  danger: { tile: 'bg-danger/10 text-danger', dot: 'bg-danger' },
+  accent: { tile: 'bg-accent/12 text-accent', dot: 'bg-accent' },
+  success: { tile: 'bg-success/12 text-success', dot: 'bg-success' },
+  muted: { tile: 'bg-fg/[0.06] text-fg-muted', dot: 'bg-fg/35' },
 };
 
 function TaskCard({
@@ -139,14 +139,6 @@ function TaskCard({
         featured ? 'p-8 lg:col-span-2' : 'p-6',
       )}
     >
-      {/* A wash of the category's color, strongest at the top left. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background: `radial-gradient(${featured ? '90% 70%' : '120% 80%'} at 0% 0%, color-mix(in oklab, ${tone.wash} ${featured ? 13 : 9}%, transparent) 0%, transparent 65%)`,
-        }}
-      />
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"

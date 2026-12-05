@@ -157,6 +157,10 @@ export const jobs = sqliteTable(
     leasedBy: text('leased_by'),
     leaseUntil: integer('lease_until'),
     lastError: text('last_error'),
+    createdAt: integer('created_at'),
+    startedAt: integer('started_at'),
+    finishedAt: integer('finished_at'),
+    lastErrorCode: text('last_error_code'),
   },
   (t) => [
     index('jobs_ready_idx').on(t.status, t.priority, t.runAt),

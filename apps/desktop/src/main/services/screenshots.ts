@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { BrowserWindow, dialog } from 'electron';
 import {
@@ -70,6 +70,26 @@ export function makeScreenshotStaging(dir: string) {
   return {
     dir,
     staged,
+    async stage(fileName: string, bytes: Buffer): Promise<StagedShot> {
+      const size = imageSize(bytes);
+      if (!size || bytes.length > MAX_BYTES)
+        throw appError(
+          'INVALID_INPUT',
+          'Screenshots must be PNG or JPEG files no larger than 10 MB.',
+        );
+      const id = sha256(bytes);
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, id), bytes);
+      names.set(id, basename(fileName));
+      return {
+        stagedId: id,
+        fileName: basename(fileName),
+        width: size.width,
+        height: size.height,
+        size: bytes.length,
+        previewUrl: stagedUrl(id),
+      };
+    },
     async pick(): Promise<{ files: StagedShot[]; skipped: string[] }> {
       const win = BrowserWindow.getFocusedWindow();
       const options: Electron.OpenDialogOptions = {

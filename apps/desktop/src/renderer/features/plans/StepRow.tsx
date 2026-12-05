@@ -33,6 +33,29 @@ function Detail({ text }: { text: string }) {
   );
 }
 
+/** Code edits: removed lines start with −, added lines with +. */
+function CodeDiff({ text }: { text: string }) {
+  return (
+    <pre className="mt-1.5 max-h-80 overflow-auto rounded-md border border-border bg-surface-1 px-3 py-2 font-mono text-[12px] leading-5 whitespace-pre">
+      {text.split('\n').map((line, i) => (
+        <span
+          key={i}
+          className={cn(
+            'block',
+            line.startsWith('− ') && 'text-danger',
+            line.startsWith('+ ') && 'text-success',
+          )}
+        >
+          <span className="sr-only">
+            {line.startsWith('− ') ? 'Removed: ' : line.startsWith('+ ') ? 'Added: ' : ''}
+          </span>
+          {line}
+        </span>
+      ))}
+    </pre>
+  );
+}
+
 /** One change. A draft's steps are tickable; after approval they show progress. */
 export function StepRow({
   step: s,
@@ -100,7 +123,8 @@ export function StepRow({
             </span>
           )}
         </div>
-        {s.detail && <Detail text={s.detail} />}
+        {s.detail &&
+          (s.kind === 'repo.file.edit' ? <CodeDiff text={s.detail} /> : <Detail text={s.detail} />)}
         {err && (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             <p role="alert" className="min-w-0 flex-1 text-[12.5px] leading-5 text-danger">

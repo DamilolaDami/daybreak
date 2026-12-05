@@ -46,3 +46,12 @@ export function screenshotSizeProblem(
   const list = ok.map(([w, h]) => `${w}×${h}`).join(', ');
   return `${width}×${height} doesn’t fit this device size. Apple accepts ${list} (or landscape).`;
 }
+
+/** Every checked slot this exact size fits (portrait or landscape), so an agent needn't guess. */
+export function screenshotSlotsFor(width: number, height: number): string[] {
+  return Object.entries(SIZES)
+    .filter(([, sizes]) =>
+      sizes.some(([w, h]) => (w === width && h === height) || (w === height && h === width)),
+    )
+    .map(([slot]) => slot);
+}

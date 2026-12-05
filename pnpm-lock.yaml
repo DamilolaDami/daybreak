@@ -320,6 +320,9 @@ importers:
 
   packages/connectors/app-store-connect:
     dependencies:
+      '@daybreak/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
       '@daybreak/core':
         specifier: workspace:*
         version: link:../../core

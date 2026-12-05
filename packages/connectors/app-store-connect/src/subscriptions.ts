@@ -377,10 +377,19 @@ export async function usdPricePoints(
   http: AscHttp,
   subscriptionId: string,
 ): Promise<{ id: string; price: string }[]> {
+  return territoryPricePoints(http, subscriptionId, 'USA');
+}
+
+/** Apple's price points in one territory, in that territory's currency. */
+export async function territoryPricePoints(
+  http: AscHttp,
+  subscriptionId: string,
+  territory: string,
+): Promise<{ id: string; price: string }[]> {
   const d = parse(
     await http.get(
       url(`/v1/subscriptions/${subscriptionId}/pricePoints`, {
-        'filter[territory]': 'USA',
+        'filter[territory]': territory,
         'fields[subscriptionPricePoints]': 'customerPrice',
         limit: 8000,
       }),
@@ -400,13 +409,18 @@ export const nearestPrices = (points: { price: string }[], target: string, n = 3
     .sort((a, b) => Number(a) - Number(b));
 
 /**
- * Set the US price and Apple's equalized price in every other territory.
- * Territories that already have a price are left alone (never overwritten).
+ * Set the US price and Apple's equalized price in every other territory,
+ * except territories the user priced by hand. Territories that already have
+ * a price are left alone (never overwritten).
  */
 export async function ensurePrice(
   http: AscHttp,
   ascAppId: string,
-  input: { productId: string; usdPrice: string },
+  input: {
+    productId: string;
+    usdPrice: string;
+    overrides?: { territory: string; price: string }[];
+  },
 ): Promise<{ created: number; skipped: number }> {
   const subscriptionId = await requireSubscription(http, ascAppId, input.productId);
   const points = await usdPricePoints(http, subscriptionId);
@@ -436,6 +450,23 @@ export async function ensurePrice(
       .map((p) => ({ pointId: p.id, territory: relIds(p, 'territory')[0] ?? '' }))
       .filter((t) => t.territory),
   );
+
+  // Check every hand-picked price before writing anything.
+  for (const o of input.overrides ?? []) {
+    const local = await territoryPricePoints(http, subscriptionId, o.territory);
+    const point = local.find((p) => Number(p.price) === Number(o.price));
+    if (!point) {
+      throw appError(
+        'INVALID_INPUT',
+        local.length
+          ? `${o.price} is not an Apple price point in ${o.territory}. Nearest: ${nearestPrices(local, o.price).join(', ')}.`
+          : `${o.territory} is not an App Store territory.`,
+      );
+    }
+    const t = targets.find((x) => x.territory === o.territory);
+    if (t) t.pointId = point.id;
+    else targets.push({ pointId: point.id, territory: o.territory });
+  }
 
   const priced = new Set(
     (

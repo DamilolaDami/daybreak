@@ -1,6 +1,8 @@
+import { PreferencesSchema, PreferencesPatchSchema, DEFAULT_PREFERENCES } from './preferences';
 import { SoundPreferencesSchema, SoundPreferencesPatchSchema } from './sounds';
 import { z } from 'zod';
 import { ReviewCategorySchema } from './reviews';
+import { PriceOverridesSchema } from './subscriptions';
 
 /** UTC epoch milliseconds. Format only in the UI. */
 export const Timestamp = z.number().int().nonnegative();
@@ -173,11 +175,19 @@ export const SubscriptionSetupSchema = z.object({
         freeTrial: OfferDurationSchema.nullable()
           .default(null)
           .describe('Free-trial length for new subscribers, or null for none'),
+        priceOverrides: PriceOverridesSchema.optional().describe(
+          'Optional local prices for a few territories; everywhere else gets the converted US price',
+        ),
       }),
     )
     .min(1)
     .max(10),
   locale: z.string().default('en-US'),
+  stores: z
+    .array(StoreSchema)
+    .min(1)
+    .default(['app_store'])
+    .describe('Which stores to set up: app_store, google_play or both'),
 });
 export type SubscriptionSetup = z.infer<typeof SubscriptionSetupSchema>;
 
@@ -487,9 +497,11 @@ export const AppSettingsSchema = z
     /** First-run setup finished (or skipped). Apps alone never re-open it. */
     onboarded: z.boolean().default(false),
   })
-  .extend(SoundPreferencesSchema.shape);
+  .extend(SoundPreferencesSchema.shape)
+  .extend(PreferencesSchema.shape);
 export type AppSettings = z.infer<typeof AppSettingsSchema>;
 export const DEFAULT_SETTINGS: AppSettings = {
+  ...DEFAULT_PREFERENCES,
   monthlyCapMicros: 20_000_000,
   notifyReviews: true,
   notifyPlans: true,
@@ -512,7 +524,8 @@ export const AppSettingsPatchSchema = z
     menuBarBrief: z.boolean().optional(),
     onboarded: z.boolean().optional(),
   })
-  .extend(SoundPreferencesPatchSchema.shape);
+  .extend(SoundPreferencesPatchSchema.shape)
+  .extend(PreferencesPatchSchema.shape);
 
 export const SettingsViewSchema = AppSettingsSchema.extend({
   /** Spent this calendar month (UTC), integer micros. */

@@ -10,11 +10,15 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  disabledReason,
 }: {
   label: string;
   options: { id: T; label: string }[];
-  value: T;
+  /** Null leaves every segment unselected, e.g. a question nobody has answered yet. */
+  value: T | null;
   onChange: (v: T) => void;
+  /** Locks the control and says why (focusable, per AGENTS.md §5.2). */
+  disabledReason?: string | undefined;
 }) {
   return (
     <div
@@ -31,6 +35,7 @@ export function Segmented<T extends string>({
             aria-checked={on}
             variant="ghost"
             size="sm"
+            {...(disabledReason ? { disabledReason } : {})}
             onClick={() => onChange(o.id)}
             className={cn(
               // `!` because Button's own rounded-md would otherwise win (cn doesn't merge).

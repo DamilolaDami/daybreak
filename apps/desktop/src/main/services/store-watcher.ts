@@ -1,3 +1,5 @@
+import { toAppError } from '@daybreak/core';
+import type { ErrorCode } from '@daybreak/contracts';
 import {
   StoreTransitionSchema,
   type App,
@@ -15,6 +17,7 @@ type AscApp = App & { ascCredentialId: string; ascAppId: string };
 
 export interface StoreWatcherDeps {
   listApps(): Promise<App[]>;
+  recordCheck?(appId: string, errorCode: ErrorCode | null): Promise<unknown>;
   /** Read builds and version states from App Store Connect (main holds the key). */
   readStatus(app: AscApp): Promise<StoreStatusRead>;
   /** Hand the read to the worker; it keeps the snapshot and returns what moved. */
@@ -54,6 +57,7 @@ export function makeStoreWatcher(deps: StoreWatcherDeps) {
   async function checkApp(app: AscApp) {
     const read = await deps.readStatus(app);
     const transitions = z.array(StoreTransitionSchema).parse(await deps.record(app.id, read));
+    await deps.recordCheck?.(app.id, null);
     for (const t of transitions) {
       if (t.kind === 'build_processed') await onBuild(t);
       else deps.emit({ type: 'store.changed', transition: t, planId: null });
@@ -66,9 +70,10 @@ export function makeStoreWatcher(deps: StoreWatcherDeps) {
     try {
       for (const app of (await deps.listApps()).filter(isAsc)) {
         // One app failing (a revoked key, a network blip) never stops the rest.
-        await checkApp(app).catch((err: unknown) =>
-          deps.warn?.(`Store status for ${app.name}: ${(err as Error).message}`),
-        );
+        await checkApp(app).catch(async (err: unknown) => {
+          await deps.recordCheck?.(app.id, toAppError(err).code);
+          deps.warn?.(`Store status for ${app.name}: ${toAppError(err).message}`);
+        });
       }
     } finally {
       running = false;

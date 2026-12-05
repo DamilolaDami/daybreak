@@ -19,6 +19,8 @@ export function startWorker(opts: {
   agentDir: string;
   /** Screenshots picked for upload, named by SHA-256 (the worker re-checks them). */
   stagingDir: string;
+  /** Where crash-fix branches get their own git worktrees. */
+  worktreeDir: string;
   /** Daybreak's MCP tool server, handed to the agent CLIs. */
   mcp: { url: string; token: string };
   /** Answers the worker's requests (e.g. a secret for one sync job). */
@@ -37,6 +39,7 @@ export function startWorker(opts: {
       ...process.env,
       DAYBREAK_DB_PATH: opts.dbPath,
       DAYBREAK_STAGING_DIR: opts.stagingDir,
+      DAYBREAK_WORKTREE_DIR: opts.worktreeDir,
       DAYBREAK_AGENT_DIR: opts.agentDir,
       DAYBREAK_MCP_URL: opts.mcp.url,
       DAYBREAK_MCP_TOKEN: opts.mcp.token,

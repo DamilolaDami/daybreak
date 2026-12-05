@@ -71,7 +71,11 @@ function fakeAsc() {
           ),
         );
       }
-      if ((m = p.match(/^\/v1\/subscriptions\/(.+)\/pricePoints$/))) return doc(points);
+      if ((m = p.match(/^\/v1\/subscriptions\/(.+)\/pricePoints$/))) {
+        const t = q('filter[territory]') ?? 'USA';
+        if (!territories.includes(t)) return doc([]);
+        return doc(points.map((x) => ({ ...x, id: x.id.replace('USA', t) })));
+      }
       if ((m = p.match(/^\/v1\/subscriptionPricePoints\/pp-USA-(.+)\/equalizations$/))) {
         return doc(
           territories
@@ -235,5 +239,34 @@ describe('App Store subscriptions', () => {
     await expect(ensureSubscription(http, 'app1', SUB)).rejects.toThrow(
       'Group "Pro" does not exist yet.',
     );
+  });
+
+  it('uses hand-picked territory prices instead of equalized ones, checked before writing', async () => {
+    const asc = fakeAsc();
+    const http = asc.http;
+    await ensureGroup(http, 'app1', {
+      referenceName: 'Pro',
+      displayName: 'Lunomeal Pro',
+      locale: 'en-US',
+    });
+    await ensureSubscription(http, 'app1', SUB);
+    await expect(
+      ensurePrice(http, 'app1', {
+        productId: SUB.productId,
+        usdPrice: '9.99',
+        overrides: [{ territory: 'GBR', price: '5.49' }],
+      }),
+    ).rejects.toThrow('5.49 is not an Apple price point in GBR. Nearest: 4.99, 9.99, 14.99.');
+    expect(asc.of('subscriptionPrices')).toHaveLength(0);
+    await ensurePrice(http, 'app1', {
+      productId: SUB.productId,
+      usdPrice: '9.99',
+      overrides: [{ territory: 'GBR', price: '4.99' }],
+    });
+    expect(
+      asc
+        .of('subscriptionPrices')
+        .map((p) => (p.relationships.subscriptionPricePoint?.data as { id: string }).id),
+    ).toEqual(['pp-USA-9.99', 'pp-GBR-4.99', 'pp-DEU-9.99']);
   });
 });

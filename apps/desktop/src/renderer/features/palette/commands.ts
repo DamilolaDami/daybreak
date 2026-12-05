@@ -1,3 +1,4 @@
+import { useAppStoreSettingsDialog } from '../app/app-store-settings-state';
 import { useReleases } from '../releases/release-store';
 import { useAppRemoval } from '../apps/remove-app-store';
 import type { App, PlanSummary, Background } from '@daybreak/contracts';
@@ -24,7 +25,7 @@ export interface CommandDeps {
   updateVersion?: string | null;
   plans: PlanSummary[];
   chatActions?: { id: string; label: string; hint: string; run(): void }[];
-  go(view: 'brief' | 'reviews' | 'crashes' | 'aso'): void;
+  go(view: 'brief' | 'reviews' | 'crashes' | 'aso' | 'activity'): void;
   openApp(id: string, tab?: AppTab): void;
   openPlan(id: string): void;
   openPlans(): void;
@@ -111,6 +112,32 @@ export function buildCommands(d: CommandDeps): Command[] {
       keywords: 'releases release notes changelog updates version',
       run: () => useReleases.getState().show(),
     },
+    {
+      id: 'go:activity',
+      group: 'Go to',
+      label: 'Background tasks and connection health',
+      keywords: 'jobs failures retry sync credentials',
+      shortcut: '⌘5',
+      run: () => d.go('activity'),
+    },
+    ...d.apps
+      .filter((app) => app.ascAppId && app.ascCredentialId)
+      .flatMap((app) => [
+        {
+          id: `categories:${app.id}`,
+          group: 'Apps' as const,
+          label: `Edit ${app.name} App Store categories`,
+          keywords: 'primary secondary category',
+          run: () => useAppStoreSettingsDialog.getState().open(app.id, 'categories'),
+        },
+        {
+          id: `age-rating:${app.id}`,
+          group: 'Apps' as const,
+          label: `${app.name} age-rating questionnaire`,
+          keywords: 'content rating questions age',
+          run: () => useAppStoreSettingsDialog.getState().open(app.id, 'ageRating'),
+        },
+      ]),
     ...d.apps.map<Command>((app) => ({
       id: `remove-app:${app.id}`,
       group: 'Apps',
@@ -285,13 +312,17 @@ export function buildCommands(d: CommandDeps): Command[] {
     },
     ...(
       [
-        ['general', 'General', 'notifications shortcuts sound audio volume questions completion'],
+        [
+          'general',
+          'General',
+          'notifications shortcuts sound audio volume questions completion quiet hours startup login background minimize close sync frequency scheduling',
+        ],
         [
           'appearance',
           'Appearance',
           'theme background wallpaper glass blur opacity intensity accent color',
         ],
-        ['agents', 'Agents', 'claude codex model'],
+        ['agents', 'Agents', 'claude codex model default agent'],
         ['keys', 'Store keys', 'vendor number credentials api'],
         ['apps', 'Apps', 'connected'],
         ['budget', 'Budget', 'spend cap cost'],

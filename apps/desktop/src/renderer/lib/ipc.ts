@@ -15,6 +15,23 @@ export async function call<C extends Channel>(channel: C, input: Input<C>): Prom
   return res.data;
 }
 
+export const useAppStoreSettings = (appId: string | null) =>
+  useQuery({
+    queryKey: ['store.appInfo', appId],
+    queryFn: () => call('store.appInfo', { appId: appId ?? '' }),
+    enabled: appId !== null,
+    staleTime: 60_000,
+    retry: false,
+  });
+
+export const useProposeAppStoreSettings = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Input<'appInfo.propose'>) => call('appInfo.propose', input),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['plans.list'] }),
+  });
+};
+
 export const useAppInfo = () =>
   useQuery({ queryKey: ['app.info'], queryFn: () => call('app.info', {}) });
 
@@ -509,6 +526,7 @@ export function useAppEvents() {
           void qc.invalidateQueries({ queryKey: ['store.catalog'] });
           void qc.invalidateQueries({ queryKey: ['store.builds'] });
           void qc.invalidateQueries({ queryKey: ['store.listing'] });
+          void qc.invalidateQueries({ queryKey: ['store.appInfo'] });
           void qc.invalidateQueries({ queryKey: ['release.readiness'] });
           void qc.invalidateQueries({ queryKey: ['changes.list'] });
           void qc.invalidateQueries({ queryKey: ['screenshots.list'] });

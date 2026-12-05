@@ -8,8 +8,11 @@ import {
   ASC_STEP,
   ASO_STEP,
   SHOT_STEP,
+  APP_INFO_STEP,
+  AGE_RATING_STEP,
   BUILD_STEP,
   LISTING_STEP,
+  PLAY_STEP,
   RELEASE_STEP,
   REPLY_STEP,
   type StepExecutor,
@@ -23,6 +26,7 @@ import {
   ensurePrice,
   ensureSubscription,
   updateListingField,
+  updateAppStoreSettings,
   enableAnalytics,
   uploadScreenshot,
   orderScreenshots,
@@ -47,12 +51,16 @@ import {
   type Period,
 } from '@daybreak/connector-app-store-connect';
 import {
+  activatePlayBasePlan,
   createPlayClient,
+  ensurePlaySubscription,
+  ensurePlayTrial,
   parseServiceAccount,
   replyToPlayReview,
 } from '@daybreak/connector-google-play';
 import type { PlanRepoImpl } from '@daybreak/db';
 import type { WorkerRequests } from '../shared/worker-protocol';
+import { repoFixExecutors } from './repo-fix';
 
 export const PLAN_JOB = 'plan.apply';
 
@@ -75,6 +83,20 @@ async function readStaged(stagedId: string): Promise<Buffer> {
     );
   return bytes;
 }
+const PlayBasePlanStep = z.object({ productId: z.string(), basePlanId: z.string() });
+const PlaySubscriptionStep = PlayBasePlanStep.extend({
+  billingPeriod: z.string().regex(/^P\d+[DWMY]$/),
+  languageCode: z.string(),
+  title: z.string(),
+  description: z.string(),
+  usdPrice: z.string().regex(/^\d+\.\d{2}$/),
+  overrides: z.array(z.object({ region: z.string(), price: z.string() })),
+});
+const PlayTrialStep = PlayBasePlanStep.extend({
+  offerId: z.string(),
+  duration: z.string().regex(/^P\d+[DWMY]$/),
+});
+
 export const planKey = (planId: string) => `plan.apply:${planId}`;
 
 /**
@@ -124,6 +146,15 @@ export async function runPlan(
     return play;
   };
   const ascAppId = app.ascAppId ?? '';
+  const withPlay =
+    (
+      fn: (http: ReturnType<typeof createPlayClient>, pkg: string, i: unknown) => Promise<unknown>,
+    ): StepExecutor =>
+    async (i) => {
+      if (!app.packageName)
+        throw appError('NOT_FOUND', 'This app has no Google Play package name.');
+      return fn(await playClient(), app.packageName, i);
+    };
   // Executors written for a ready client: wrap them so the client is fetched lazily.
   const withAsc =
     (
@@ -136,6 +167,11 @@ export async function runPlan(
   // the store before writing.
   const as = <T>(i: unknown) => i as T;
   const executors: Record<string, StepExecutor> = {
+    ...repoFixExecutors({
+      appId: app.id,
+      repoPath: app.repoPath,
+      worktreeRoot: process.env.DAYBREAK_WORKTREE_DIR,
+    }),
     [ASC_STEP.group]: withAsc((http, i) =>
       ensureGroup(
         http,
@@ -164,7 +200,15 @@ export async function runPlan(
       ensureAvailability(http, ascAppId, as<{ productId: string }>(i)),
     ),
     [ASC_STEP.price]: withAsc((http, i) =>
-      ensurePrice(http, ascAppId, as<{ productId: string; usdPrice: string }>(i)),
+      ensurePrice(
+        http,
+        ascAppId,
+        as<{
+          productId: string;
+          usdPrice: string;
+          overrides?: { territory: string; price: string }[];
+        }>(i),
+      ),
     ),
     [ASC_STEP.trial]: withAsc((http, i) =>
       ensureIntroOffer(
@@ -172,6 +216,15 @@ export async function runPlan(
         ascAppId,
         as<{ productId: string; duration: OfferDuration; periods: number }>(i),
       ),
+    ),
+    [PLAY_STEP.subscription]: withPlay((http, pkg, i) =>
+      ensurePlaySubscription(http, pkg, PlaySubscriptionStep.parse(i)),
+    ),
+    [PLAY_STEP.activate]: withPlay((http, pkg, i) =>
+      activatePlayBasePlan(http, pkg, PlayBasePlanStep.parse(i)),
+    ),
+    [PLAY_STEP.trial]: withPlay((http, pkg, i) =>
+      ensurePlayTrial(http, pkg, PlayTrialStep.parse(i)),
     ),
     [BUILD_STEP.compliance]: withAsc((http, i) =>
       setExportCompliance(http, as<{ buildId: string; usesNonExemptEncryption: boolean }>(i)),
@@ -194,6 +247,8 @@ export async function runPlan(
         as<{ versionId: string; buildId: string; expectedCurrentBuildId: string | null }>(i),
       ),
     ),
+    [APP_INFO_STEP]: withAsc((http, i) => updateAppStoreSettings(http, ascAppId, i)),
+    [AGE_RATING_STEP]: withAsc((http, i) => updateAppStoreSettings(http, ascAppId, i)),
     [SHOT_STEP.upload]: withAsc(async (http, i) => {
       const input = as<{
         localizationId: string;

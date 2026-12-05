@@ -1,7 +1,15 @@
 import { useId } from 'react';
 import { Button, Dialog, IconButton } from '@daybreak/ui';
 import type { ReleaseNote } from '@daybreak/contracts';
-import { CloseIcon, SearchIcon, StoreIcon, SparkIcon, SunriseIcon } from '../../icons';
+import {
+  CheckIcon,
+  ChevronIcon,
+  CloseIcon,
+  SearchIcon,
+  StoreIcon,
+  SparkIcon,
+  SunriseIcon,
+} from '../../icons';
 import { useAppInfo } from '../../lib/ipc';
 import { useUi } from '../../lib/ui-store';
 import artwork from '../../assets/releases/whats-new.png';
@@ -31,33 +39,38 @@ export function ReleaseSheet() {
   return (
     <Dialog open={open} onClose={close} labelledBy={title} className="release-sheet">
       <div className="release-sheet-content">
-        <header className="release-sheet-header">
-          <div>
-            <p className="release-eyebrow">Daybreak releases</p>
-            <h2 id={title}>What’s new</h2>
-          </div>
+        <div className="release-sheet-close">
           <IconButton label="Close release notes" tipAlign="end" onClick={close}>
             <CloseIcon />
           </IconButton>
-        </header>
+        </div>
         <div data-autofocus className="release-sheet-scroll">
           {info.isPending ? (
-            <p role="status" className="release-empty">
-              Loading release notes…
-            </p>
+            <>
+              <ReleaseHeading id={title} />
+              <p role="status" className="release-empty">
+                Loading release notes…
+              </p>
+            </>
           ) : info.isError ? (
-            <div className="release-empty">
-              <p role="alert">Couldn’t read the installed version.</p>
-              <Button variant="secondary" onClick={() => void info.refetch()}>
-                Try again
-              </Button>
-            </div>
+            <>
+              <ReleaseHeading id={title} />
+              <div className="release-empty">
+                <p role="alert">Couldn’t read the installed version.</p>
+                <Button variant="secondary" onClick={() => void info.refetch()}>
+                  Try again
+                </Button>
+              </div>
+            </>
           ) : release ? (
             <>
               <section className="release-hero" aria-label={`Daybreak ${release.version}`}>
-                <img src={artwork} alt="" className="release-hero-artwork" />
-                <div>
-                  <p className="release-eyebrow">
+                <span aria-hidden="true" className="release-hero-sun" />
+                <div className="release-hero-copy">
+                  <h2 id={title} className="release-kicker">
+                    What’s new
+                  </h2>
+                  <p className="release-meta">
                     Version {release.version} ·{' '}
                     {new Date(release.publishedAt).toLocaleDateString(undefined, {
                       month: 'short',
@@ -67,8 +80,9 @@ export function ReleaseSheet() {
                     })}
                   </p>
                   <h3>{release.title}</h3>
-                  <p>{release.summary}</p>
+                  <p className="release-summary">{release.summary}</p>
                 </div>
+                <img src={artwork} alt="" className="release-hero-artwork" />
               </section>
               <div className="release-highlights">
                 {release.highlights.map((highlight) => {
@@ -78,21 +92,23 @@ export function ReleaseSheet() {
                       <span aria-hidden="true" className="release-highlight-icon">
                         <Icon />
                       </span>
-                      <div>
-                        <h4>{highlight.title}</h4>
-                        <p>{highlight.description}</p>
-                        {highlight.action && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              if (highlight.action) navigate(highlight.action.destination);
-                            }}
-                          >
-                            {highlight.action.label}
-                          </Button>
-                        )}
-                      </div>
+                      <h4>{highlight.title}</h4>
+                      <p>{highlight.description}</p>
+                      {highlight.action && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="release-highlight-action"
+                          onClick={() => {
+                            if (highlight.action) navigate(highlight.action.destination);
+                          }}
+                        >
+                          {highlight.action.label}
+                          <span aria-hidden="true" className="release-action-arrow">
+                            <ChevronIcon />
+                          </span>
+                        </Button>
+                      )}
                     </section>
                   );
                 })}
@@ -102,7 +118,12 @@ export function ReleaseSheet() {
                   <h4>Smaller things, made better</h4>
                   <ul>
                     {release.fixes.map((fix) => (
-                      <li key={fix}>{fix}</li>
+                      <li key={fix}>
+                        <span aria-hidden="true">
+                          <CheckIcon />
+                        </span>
+                        {fix}
+                      </li>
                     ))}
                   </ul>
                 </section>
@@ -126,17 +147,31 @@ export function ReleaseSheet() {
               )}
             </>
           ) : (
-            <p className="release-empty">
-              You’re running Daybreak {installed}. Release notes for this build haven’t been added
-              yet.
-            </p>
+            <>
+              <ReleaseHeading id={title} />
+              <p className="release-empty">
+                You’re running Daybreak {installed}. Release notes for this build haven’t been added
+                yet.
+              </p>
+            </>
           )}
         </div>
         <footer data-autofocus className="release-sheet-footer">
           <p>Built for the way you look after your apps.</p>
-          <Button onClick={finish}>Got it</Button>
+          <Button variant="primary" onClick={finish}>
+            Got it
+          </Button>
         </footer>
       </div>
     </Dialog>
+  );
+}
+
+/** The dialog's name when there are no notes to show in the hero. */
+function ReleaseHeading({ id }: { id: string }) {
+  return (
+    <h2 id={id} className="release-plain-heading">
+      What’s new
+    </h2>
   );
 }

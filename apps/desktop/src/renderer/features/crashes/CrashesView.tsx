@@ -1,3 +1,4 @@
+import { ConnectionBanner } from '../activity/ConnectionBanner';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@daybreak/ui';
 import type { App, CrashOverview } from '@daybreak/contracts';
@@ -27,6 +28,7 @@ export function CrashesView() {
   return (
     <div className="@container w-full">
       <div className="flex w-full max-w-[1080px] flex-col gap-5 px-8 pt-7 pb-14">
+        <ConnectionBanner sources={['crashes']} inline />
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-[22px] font-bold tracking-[-0.02em]">Crashes</h1>

@@ -237,6 +237,14 @@ export async function ascClientFor(db: CredentialDb, credentialId: string) {
   return createAscClient({ issuerId, keyId, privateKey });
 }
 
+/** A Google Play client for a saved service account (main process only). */
+export async function playClientFor(db: CredentialDb, credentialId: string) {
+  const c = await requireCredential(db, credentialId, 'play');
+  const json = await (await secrets()).get(c.secretRef);
+  if (!json) throw appError('NOT_FOUND', 'This service account is missing. Add it again.');
+  return createPlayClient(parseServiceAccount(json));
+}
+
 export async function pickFolder(): Promise<{ path: string | null }> {
   const win = BrowserWindow.getFocusedWindow();
   const options: Electron.OpenDialogOptions = {

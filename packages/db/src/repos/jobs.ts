@@ -43,6 +43,7 @@ export function enqueueJob(
     tx.insert(jobs)
       .values({
         id,
+        createdAt: Date.now(),
         type: job.type,
         payloadJson: job.payload ?? null,
         runAt,
@@ -80,6 +81,8 @@ export function claimNextJob(db: DB, workerId: string, now = Date.now()): Job | 
     if (!job) return null;
     const leased = {
       status: 'running' as const,
+      startedAt: now,
+      finishedAt: null,
       leasedBy: workerId,
       leaseUntil: now + LEASE_MS,
       attempts: job.attempts + 1,
@@ -89,15 +92,28 @@ export function claimNextJob(db: DB, workerId: string, now = Date.now()): Job | 
   });
 }
 
-export function completeJob(db: DB, id: string): void {
+export function completeJob(db: DB, id: string, now = Date.now()): void {
   db.update(jobs)
-    .set({ status: 'done', leasedBy: null, leaseUntil: null })
+    .set({
+      status: 'done',
+      leasedBy: null,
+      leaseUntil: null,
+      finishedAt: now,
+      lastError: null,
+      lastErrorCode: null,
+    })
     .where(eq(jobs.id, id))
     .run();
 }
 
 /** Back off `2^attempts` minutes (capped at 6 h) until maxAttempts, then dead. */
-export function failJob(db: DB, job: Job, error: string, now = Date.now()): 'queued' | 'dead' {
+export function failJob(
+  db: DB,
+  job: Job,
+  error: string,
+  now = Date.now(),
+  errorCode?: string,
+): 'queued' | 'dead' {
   const dead = job.attempts >= job.maxAttempts;
   const backoff = Math.min(2 ** job.attempts * 60_000, MAX_BACKOFF_MS);
   db.update(jobs)
@@ -107,6 +123,8 @@ export function failJob(db: DB, job: Job, error: string, now = Date.now()): 'que
       leasedBy: null,
       leaseUntil: null,
       lastError: error,
+      lastErrorCode: errorCode ?? null,
+      finishedAt: now,
     })
     .where(eq(jobs.id, job.id))
     .run();
