@@ -45,10 +45,21 @@ if ('IntersectionObserver' in window) {
 // when a version ships.
 const RELEASES = 'https://api.github.com/repos/DamilolaDami/daybreak-releases/releases/latest';
 const DMG = /^Daybreak-(\d+\.\d+\.\d+)-arm64\.dmg$/;
+const EXE = /^Daybreak-Setup-(\d+\.\d+\.\d+)-x64\.exe$/;
+const OWN_DOWNLOADS = 'https://github.com/DamilolaDami/daybreak-releases/releases/download/';
 fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' } })
   .then((res) => (res.ok ? res.json() : null))
   .then((release) => {
     const assets = Array.isArray(release?.assets) ? release.assets : [];
+    const exe = assets.find((a) => typeof a?.name === 'string' && EXE.test(a.name));
+    const exeUrl = exe?.browser_download_url;
+    if (typeof exeUrl === 'string' && exeUrl.startsWith(OWN_DOWNLOADS)) {
+      const v = EXE.exec(exe.name)?.[1];
+      document.querySelectorAll('[data-download-win]').forEach((a) => {
+        a.setAttribute('href', exeUrl);
+        if (v) a.setAttribute('aria-label', `Download the Daybreak ${v} preview for Windows`);
+      });
+    }
     const dmg = assets.find((a) => typeof a?.name === 'string' && DMG.test(a.name));
     const url = dmg?.browser_download_url;
     // Only ever point at this repository's own release downloads.
