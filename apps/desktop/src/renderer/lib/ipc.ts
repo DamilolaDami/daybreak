@@ -611,3 +611,25 @@ export const useReleaseCandidates = (input: Input<'release.candidates'>) =>
 
 export const useCopyText = () =>
   useMutation({ mutationFn: (text: string) => call('app.copyText', { text }) });
+
+// ── Agent memory ─────────────────────────────────────────────────────
+
+export const useMemories = (appId?: string) =>
+  useQuery({
+    queryKey: ['memory.list', appId ?? 'all'],
+    queryFn: () => call('memory.list', appId ? { appId } : {}),
+  });
+
+/** Save, edit or delete a note; every list of notes refreshes after. */
+function useMemoryMutation<C extends 'memory.save' | 'memory.update' | 'memory.delete'>(
+  channel: C,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: Input<C>) => call(channel, i),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['memory.list'] }),
+  });
+}
+export const useSaveMemory = () => useMemoryMutation('memory.save');
+export const useUpdateMemory = () => useMemoryMutation('memory.update');
+export const useDeleteMemory = () => useMemoryMutation('memory.delete');

@@ -326,3 +326,21 @@ export const keywordRanks = sqliteTable(
     uniqueIndex('keyword_ranks_app_kw_country_date').on(t.appId, t.keyword, t.country, t.date),
   ],
 );
+
+/**
+ * Notes the agent reads at the start of every chat: written by the user, or
+ * proposed by the agent and saved only when the user confirms (ADR 0019).
+ * app_id null means the note applies to every app.
+ */
+export const agentMemory = sqliteTable(
+  'agent_memory',
+  {
+    id: text('id').primaryKey(),
+    appId: text('app_id').references(() => apps.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    source: text('source', { enum: ['user', 'agent'] }).notNull(),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [index('agent_memory_app_idx').on(t.appId)],
+);

@@ -4,6 +4,7 @@ import type {
   ChatCard,
   AgentStreamEvent,
   AppProposal,
+  MemoryProposal,
   AskUserRequest,
   AskUserResponse,
 } from '@daybreak/contracts';
@@ -48,6 +49,8 @@ interface AgentState {
     plan: { id: string; title: string; appName: string; summary: string },
   ): void;
   setProposalState(proposalId: string, state: 'opened' | 'dismissed'): void;
+  onMemoryProposal(p: MemoryProposal): void;
+  setMemoryState(proposalId: string, state: 'saved' | 'dismissed'): void;
 }
 
 const readOpen = () => {
@@ -321,6 +324,35 @@ export const useAgent = create<AgentState>((set, get) => ({
         messages: s.messages.map((m, i) => (i === idx ? { ...m, parts: [...m.parts, card] } : m)),
       };
     }),
+
+  // Like app proposals: attach the card to the turn that suggested it.
+  onMemoryProposal: (proposal) =>
+    set((s) => {
+      const idx = s.messages.findLastIndex((m) => m.role === 'assistant');
+      const card: MessagePart = { kind: 'memory', proposal, state: 'open' };
+      if (idx < 0)
+        return {
+          messages: [
+            ...s.messages,
+            { id: nextId(), role: 'assistant', engine: s.engine, parts: [card] },
+          ],
+        };
+      return {
+        messages: s.messages.map((m, i) => (i === idx ? { ...m, parts: [...m.parts, card] } : m)),
+      };
+    }),
+
+  setMemoryState: (proposalId, state) => {
+    set((s) => ({
+      messages: s.messages.map((m) => ({
+        ...m,
+        parts: m.parts.map((p) =>
+          p.kind === 'memory' && p.proposal.id === proposalId ? { ...p, state } : p,
+        ),
+      })),
+    }));
+    persist();
+  },
 
   setProposalState: (proposalId, state) => {
     set((s) => ({

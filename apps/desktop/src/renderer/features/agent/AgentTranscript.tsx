@@ -7,6 +7,7 @@ import type { ChatMessage, MessagePart } from '../../lib/agent-parts';
 import { QuestionCard } from './QuestionCard';
 import { PlanCard } from './PlanCard';
 import { ProposalCard } from './ProposalCard';
+import { MemoryCard } from './MemoryCard';
 import { Markdown } from './Markdown';
 import { ToolCard } from './ToolCard';
 import { AgentMark } from './AgentMark';
@@ -215,6 +216,8 @@ function Part({ part, streaming }: { part: MessagePart; streaming: boolean }) {
       return <ToolCard tool={part} />;
     case 'proposal':
       return <ProposalCard proposal={part.proposal} state={part.state} />;
+    case 'memory':
+      return <MemoryCard proposal={part.proposal} state={part.state} />;
     case 'plan':
       return <PlanCard plan={part.plan} />;
     case 'error':

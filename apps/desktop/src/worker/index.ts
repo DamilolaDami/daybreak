@@ -31,6 +31,7 @@ import {
   createAuditLog,
   createAuditReader,
   createAsoRepo,
+  createMemoryRepo,
   enqueueJob,
   activeJobKeys,
   reviewBrief,
@@ -55,6 +56,7 @@ import { makeReviewModel } from './review-model';
 import { makeReviewWorkflow, REVIEW_ANALYSIS_JOB, analysisKey } from './review-workflow';
 import { makeJobLoop } from './job-loop';
 import { makeAgentChat } from './agent-chat';
+import { memoryHandlers, memoryPromptBlock } from './memory';
 import { PLAN_JOB, planKey, runPlan } from './plan-apply';
 import { briefDue, briefRules, latestBrief, refreshBrief, setBriefRules } from './daily-brief';
 import { currentRejections, markDrafted, recordStoreStatus } from './store-status';
@@ -353,7 +355,12 @@ async function main() {
     await syncSales(credentialId, salesDeps);
   };
 
-  const agent = makeAgentChat((event) => send({ kind: 'event', event }), currentSettings);
+  const memory = createMemoryRepo(db);
+  const agent = makeAgentChat(
+    (event) => send({ kind: 'event', event }),
+    currentSettings,
+    () => memoryPromptBlock(memory.list(), apps.list()),
+  );
 
   const handlers: { [C in WorkerChannel | InternalChannel]: (input: unknown) => unknown } = {
     'activity.data': () => activityData(),
@@ -633,6 +640,7 @@ async function main() {
       return { hasApps: apps.list().length > 0, hasData: b.totalReviews > 0, ...b };
     },
     ...agent,
+    ...memoryHandlers(memory),
     // Summaries only: secret refs, fingerprints and meta stay out of the renderer.
     'credentials.list': () =>
       credentials

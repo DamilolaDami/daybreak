@@ -29,6 +29,7 @@ import { ascClientFor } from './credentials';
 import { buildMetricsTools } from './agent-tools-metrics';
 import { buildRepoTools } from './agent-tools-repo';
 import { buildRolloutTools } from './agent-tools-rollouts';
+import { buildMemoryTools } from './agent-tools-memory';
 import {
   buildsFor,
   catalogFor,
@@ -196,6 +197,7 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildCrashTools(deps),
     ...buildRepoTools(deps),
     ...buildRolloutTools(deps),
+    ...buildMemoryTools(deps),
     ...buildAsoTools({ ...deps, insights: (appId) => asoInsights(deps, appId) }),
     ...buildReleaseImpactTools({
       ...deps,
