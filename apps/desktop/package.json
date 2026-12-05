@@ -13,6 +13,7 @@
     "test": "vitest run --passWithNoTests",
     "rebuild:native": "electron-rebuild -f -o better-sqlite3",
     "release:mac": "bash ../../scripts/release-macos.sh",
+    "build:win-preview": "electron-vite build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --config electron-builder.json --win nsis --x64 --publish never -c.forceCodeSigning=false -c.npmRebuild=false",
     "demo": "vite --config vite.demo.config.ts"
   },
   "dependencies": {
