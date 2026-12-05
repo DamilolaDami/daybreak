@@ -71,6 +71,30 @@
       }
     ]
   },
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "icon": "resources/icon.png",
+    "artifactName": "Daybreak-${version}-win-${arch}.${ext}",
+    "files": [
+      "!node_modules/better-sqlite3/build/**",
+      "!node_modules/better-sqlite3/prebuilds/{darwin,linux,linuxmusl}-*.node",
+      "!node_modules/better-sqlite3/prebuilds/win32-arm64.node"
+    ]
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "artifactName": "Daybreak-Setup-${version}-${arch}.${ext}",
+    "shortcutName": "Daybreak",
+    "uninstallDisplayName": "Daybreak"
+  },
   "publish": {
     "provider": "generic",
     "url": "https://github.com/DamilolaDami/daybreak-releases/releases/latest/download"
