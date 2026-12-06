@@ -42,8 +42,8 @@ function setup() {
 it('sets up a suggested build from the keyboard and passes axe', async () => {
   const { container, invoke } = setup();
   const user = userEvent.setup();
-  const region = await screen.findByRole('region', { name: 'Build and upload' });
-  await within(region).findByText(/suggested/);
+  const region = await screen.findByRole('region', { name: 'Build and upload for testers' });
+  await within(region).findByText(/Not set · suggested/);
   const setUp = within(region).getAllByRole('button', { name: 'Set up' })[1];
   setUp?.focus();
   await user.keyboard('{Enter}');
@@ -67,7 +67,7 @@ it('sets up a suggested build from the keyboard and passes axe', async () => {
 it('rejects an output path outside the repo', async () => {
   const { invoke } = setup();
   const user = userEvent.setup();
-  const region = await screen.findByRole('region', { name: 'Build and upload' });
+  const region = await screen.findByRole('region', { name: 'Build and upload for testers' });
   await user.click(
     (await within(region).findAllByRole('button', { name: 'Set up' }))[0] as HTMLElement,
   );

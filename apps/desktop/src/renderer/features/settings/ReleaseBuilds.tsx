@@ -6,13 +6,26 @@ import {
   type BuildStore,
   type ReleaseBuild,
 } from '@daybreak/contracts';
-import { Button, TextField } from '@daybreak/ui';
+import { Button, IconButton, TextField } from '@daybreak/ui';
 import { AppErrorClient, useReleaseBuilds, useSetReleaseBuild } from '../../lib/ipc';
+import { InfoIcon } from '../../icons';
 import { Mono, Select } from './parts';
 
-const STORES: { store: BuildStore; name: string; to: string }[] = [
-  { store: 'app_store', name: 'App Store', to: 'TestFlight' },
-  { store: 'google_play', name: 'Google Play', to: 'the internal testing track' },
+const STORES: { store: BuildStore; name: string; to: string; about: string }[] = [
+  {
+    store: 'app_store',
+    name: 'App Store',
+    to: 'TestFlight',
+    about:
+      'Builds an .ipa and uploads it to TestFlight with your App Store Connect key. Testers get it once Apple finishes processing; external groups also need beta review.',
+  },
+  {
+    store: 'google_play',
+    name: 'Google Play',
+    to: 'the internal testing track',
+    about:
+      'Builds an .aab and uploads it to the internal testing track with your Google Play key. Internal testers get it within minutes; it never reaches production.',
+  },
 ];
 const TIMEOUTS = [15, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} minutes` }));
 const message = (e: unknown) =>
@@ -32,13 +45,27 @@ export function ReleaseBuilds({ appId }: { appId: string }) {
   return (
     <section aria-labelledby={`${id}-h`} className="flex flex-col gap-2">
       <div>
-        <h3 id={`${id}-h`} className="text-[13px] font-semibold">
-          Build and upload
-        </h3>
-        <p className="mt-0.5 text-[12px] leading-5 text-fg-muted">
-          The agent can propose building the latest commit and uploading it for testers. Daybreak
-          builds a clean copy, uploads with the store key it already has, and asks you first.
-        </p>
+        <div className="flex items-center gap-1">
+          <h3 id={`${id}-h`} className="text-[13px] font-semibold">
+            Build and upload for testers
+          </h3>
+          <IconButton
+            size="sm"
+            label="What happens when you approve"
+            hint="Daybreak builds a clean copy of the latest commit (not your open folder), uploads it with the store key it already has, then deletes the copy. It only reaches testers: never App Review or a public release."
+            tipAlign="start"
+            className="text-fg-muted"
+          >
+            <InfoIcon />
+          </IconButton>
+        </div>
+        <ol className="mt-1 list-decimal pl-4 text-[12px] leading-5 text-fg-muted">
+          <li>Set how each store’s build is made below.</li>
+          <li>
+            Ask the agent <q className="text-fg">Upload a build for testers</q>.
+          </li>
+          <li>Review the plan and approve it. Nothing builds or uploads before that.</li>
+        </ol>
       </div>
       {q.isPending ? (
         <p className="text-[13px] text-fg-muted">Loading…</p>
@@ -48,7 +75,7 @@ export function ReleaseBuilds({ appId }: { appId: string }) {
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-          {STORES.map(({ store, name, to }) => {
+          {STORES.map(({ store, name, to, about }) => {
             const build = q.data.builds[store];
             const suggested = q.data.suggestions.find((s) => s.store === store);
             return (
@@ -74,6 +101,19 @@ export function ReleaseBuilds({ appId }: { appId: string }) {
                       )}
                     </p>
                   </div>
+                  <IconButton
+                    size="sm"
+                    label={`About ${name} uploads`}
+                    hint={
+                      !build && suggested
+                        ? `${about} The suggested command comes from ${suggested.source}; check it before saving.`
+                        : about
+                    }
+                    tipAlign="end"
+                    className="text-fg-muted"
+                  >
+                    <InfoIcon />
+                  </IconButton>
                   {build ? (
                     <>
                       <Button
