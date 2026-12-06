@@ -90,11 +90,21 @@ export interface TextAreaProps extends Omit<
   label: string;
   hint?: ReactNode;
   error?: string | null;
+  /** Monospace text, for code-like values. */
+  mono?: boolean;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
 /** Multi-line TextField: same label, hint and error wiring; grows from `rows`. */
-export function TextArea({ label, hint, error, className, rows = 4, ...rest }: TextAreaProps) {
+export function TextArea({
+  label,
+  hint,
+  error,
+  mono,
+  className,
+  rows = 4,
+  ...rest
+}: TextAreaProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errId = error ? `${id}-err` : undefined;
@@ -112,12 +122,15 @@ export function TextArea({ label, hint, error, className, rows = 4, ...rest }: T
         {...rest}
         id={id}
         rows={rows}
+        // field-sizing ignores rows, so rows sets the starting height (20px lines + padding).
+        style={{ minHeight: `calc(${rows} * 1.25rem + 1rem + 2px)` }}
         aria-invalid={error ? true : undefined}
         aria-describedby={[errId, hintId].filter(Boolean).join(' ') || undefined}
         className={cn(
-          'field-sizing-content max-h-64 min-h-24 w-full resize-none rounded-lg border bg-bg px-3 py-2 text-[13.5px] leading-5 text-fg outline-none transition-colors',
+          'field-sizing-content max-h-64 w-full resize-none rounded-lg border bg-bg px-3 py-2 text-[13.5px] leading-5 text-fg outline-none transition-colors',
           'placeholder:text-fg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/60',
           error ? 'border-danger' : 'border-border hover:border-fg/25',
+          mono && 'font-mono text-[12.5px] tracking-tight',
         )}
       />
       {error && (

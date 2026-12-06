@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import {
   joinCommand,
   type App,
@@ -23,12 +23,7 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
   const { save, remove } = useCommandActions();
   const error = save.error ?? remove.error;
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      labelledBy={id}
-      className="w-[min(680px,calc(100vw-48px))]"
-    >
+    <Dialog open onClose={onClose} labelledBy={id} className="w-[min(680px,calc(100vw-48px))]">
       <div data-autofocus className="flex flex-col gap-5 p-6">
         <div>
           <h2 id={id} className="text-lg font-semibold">
@@ -60,6 +55,7 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
               {q.data.commands.map((c) => (
                 <CommandRow
                   key={c.id}
+                  appId={app.id}
                   command={c}
                   busy={save.isPending || remove.isPending}
                   onMode={(mode) =>
@@ -93,6 +89,7 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
                         cwd: s.cwd,
                         timeoutMinutes: s.timeoutMinutes,
                         mode: s.mode,
+                        env: s.env,
                       },
                     });
                   }}
@@ -130,41 +127,58 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
 const where = (cwd: string) => (cwd ? ` · in ${cwd}` : '');
 
 function CommandRow({
+  appId,
   command: c,
   busy,
   onMode,
   onRemove,
 }: {
+  appId: string;
   command: AppCommand;
   busy: boolean;
   onMode(mode: AppCommand['mode']): void;
   onRemove(): void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const vars = Object.keys(c.env);
   return (
-    <li className="flex items-center gap-3 px-3 py-2.5">
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-medium">{c.label}</p>
-        <p className="truncate text-[12px] text-fg-muted">
-          <Mono>{joinCommand(c.argv)}</Mono>
-          {where(c.cwd)} · stops after {c.timeoutMinutes} min
-        </p>
+    <li className="flex flex-col gap-3 px-3 py-2.5">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-medium">{c.label}</p>
+          <p className="truncate text-[12px] text-fg-muted">
+            <Mono>{joinCommand(c.argv)}</Mono>
+            {where(c.cwd)} · stops after {c.timeoutMinutes} min
+            {vars.length ? ` · sets ${vars.join(', ')}` : ''}
+          </p>
+        </div>
+        <Select
+          label={`When the agent asks to run ${c.label}`}
+          value={c.mode}
+          options={MODES}
+          disabled={busy}
+          onChange={onMode}
+        />
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-expanded={editing}
+          {...(busy ? { disabledReason: 'Saving…' } : {})}
+          onClick={() => setEditing((v) => !v)}
+        >
+          Edit
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          tooltip="The agent will have to ask before running it"
+          {...(busy ? { disabledReason: 'Saving…' } : {})}
+          onClick={onRemove}
+        >
+          Remove
+        </Button>
       </div>
-      <Select
-        label={`When the agent asks to run ${c.label}`}
-        value={c.mode}
-        options={MODES}
-        disabled={busy}
-        onChange={onMode}
-      />
-      <Button
-        size="sm"
-        variant="ghost"
-        tooltip="The agent will have to ask before running it"
-        {...(busy ? { disabledReason: 'Saving…' } : {})}
-        onClick={onRemove}
-      >
-        Remove
-      </Button>
+      {editing && <CommandForm appId={appId} initial={c} onDone={() => setEditing(false)} />}
     </li>
   );
 }

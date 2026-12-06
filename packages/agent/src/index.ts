@@ -20,3 +20,5 @@ export * from './issue-plan';
 export * from './localization-plan';
 export * from './build-upload-plan';
 export * from './offers-plan';
+export * from './changes-plan';
+export * from './command-setup-plan';

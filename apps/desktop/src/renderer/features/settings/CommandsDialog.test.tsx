@@ -20,6 +20,7 @@ const analyze = {
   cwd: '',
   timeoutMinutes: 5,
   mode: 'auto',
+  env: {},
   updatedAt: 1,
 };
 const tests = {
@@ -28,6 +29,7 @@ const tests = {
   cwd: '',
   timeoutMinutes: 10,
   mode: 'auto',
+  env: {},
   source: 'pubspec.yaml',
 };
 const clients: QueryClient[] = [];
@@ -91,6 +93,7 @@ it('adds a suggestion, changes a mode and removes a command from the keyboard, a
         cwd: '',
         timeoutMinutes: 10,
         mode: 'auto',
+        env: {},
       },
     }),
   );

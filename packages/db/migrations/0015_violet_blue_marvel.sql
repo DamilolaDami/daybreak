@@ -1,0 +1,1 @@
+ALTER TABLE `app_commands` ADD `env_json` text DEFAULT '{}' NOT NULL;

@@ -19,6 +19,7 @@ export function createAppCommandRepo(db: DB, clock: { now(): number } = { now: D
       cwd: r.cwd,
       timeoutMinutes: r.timeoutMinutes,
       mode: r.mode,
+      env: r.envJson,
       updatedAt: r.updatedAt,
     });
     return parsed.success ? parsed.data : null;
@@ -50,6 +51,7 @@ export function createAppCommandRepo(db: DB, clock: { now(): number } = { now: D
         cwd: draft.cwd,
         timeoutMinutes: draft.timeoutMinutes,
         mode: draft.mode,
+        envJson: draft.env,
         updatedAt: clock.now(),
       };
       if (id) {

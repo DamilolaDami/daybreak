@@ -11,6 +11,7 @@ const listed = (over: Partial<AppCommand> = {}): AppCommand => ({
   id: '00000000-0000-4000-8000-0000000000c1',
   appId: APP,
   label: 'Analyze',
+  env: {},
   argv: ['flutter', 'analyze'],
   cwd: '',
   timeoutMinutes: 5,
@@ -54,6 +55,7 @@ function setup(opts: { commands?: AppCommand[]; exitCode?: number } = {}) {
         cwd: '',
         timeoutMinutes: 5,
         mode: 'auto',
+        env: {},
         source: 'pubspec.yaml',
       },
       {
@@ -62,6 +64,7 @@ function setup(opts: { commands?: AppCommand[]; exitCode?: number } = {}) {
         cwd: '',
         timeoutMinutes: 10,
         mode: 'auto',
+        env: {},
         source: 'pubspec.yaml',
       },
     ],
@@ -259,5 +262,55 @@ describe('command runs', () => {
     );
     expect(upload).toHaveBeenCalledTimes(1);
     expect(removeFiles).toHaveBeenCalledTimes(1);
+  });
+
+  describe('run options (ADR 0025)', () => {
+    it('uses the list’s own variables, never the caller’s, and keeps a run’s changes', async () => {
+      const { runs, run } = setup({ commands: [listed({ env: { FLUTTER_ENV: 'ci' } })] });
+      const collect = vi.fn(async () => ({
+        baseSha: 'a'.repeat(40),
+        files: ['lib/a.dart'],
+        patch: 'diff',
+      }));
+      const kept = makeCommandRuns({
+        app: (id) => (id === APP ? app : null),
+        commands: {
+          list: () => [listed({ env: { FLUTTER_ENV: 'ci' } })],
+        } as unknown as AppCommandRepo,
+        audit: { append: vi.fn() },
+        worktreeRoot: '/wt',
+        env: async () => ({ PATH: '/bin' }),
+        emit: () => undefined,
+        run,
+        prepare: async () => '/wt/checks',
+        collect,
+      });
+      const r = await kept.runListed({
+        appId: APP,
+        runId: 'k1',
+        command: { argv: ['flutter', 'analyze'], cwd: '', timeoutMinutes: 5 },
+        options: { keepChanges: true },
+      });
+      expect(run.mock.calls.at(-1)?.[0].env).toMatchObject({ PATH: '/bin', FLUTTER_ENV: 'ci' });
+      expect(r.changedFiles).toEqual(['lib/a.dart']);
+      expect(kept.changes(APP, 'k1')).toMatchObject({
+        argv: ['flutter', 'analyze'],
+        files: ['lib/a.dart'],
+      });
+      expect(kept.changes('00000000-0000-4000-8000-000000000009', 'k1')).toBeNull();
+      expect(runs).toBeDefined();
+    });
+
+    it('refuses keeping changes and including uncommitted work together', async () => {
+      const { runs } = setup();
+      await expect(
+        runs.runListed({
+          appId: APP,
+          runId: 'k2',
+          command: { argv: ['flutter', 'analyze'], cwd: '', timeoutMinutes: 5 },
+          options: { keepChanges: true, withUncommitted: true },
+        }),
+      ).rejects.toThrow();
+    });
   });
 });

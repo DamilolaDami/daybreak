@@ -1,6 +1,14 @@
 import { useState } from 'react';
-import { AppCommandDraftSchema, splitCommand, type CommandMode } from '@daybreak/contracts';
-import { Button, TextField } from '@daybreak/ui';
+import {
+  AppCommandDraftSchema,
+  envLines,
+  joinCommand,
+  parseEnvLines,
+  splitCommand,
+  type AppCommand,
+  type CommandMode,
+} from '@daybreak/contracts';
+import { Button, TextArea, TextField } from '@daybreak/ui';
 import { AppErrorClient, useCommandActions } from '../../lib/ipc';
 import { Select } from './parts';
 
@@ -10,14 +18,26 @@ export const MODES: { value: CommandMode; label: string }[] = [
   { value: 'ask', label: 'Asks first' },
 ];
 
-/** Add one command by hand. The worker re-validates it and rejects duplicates. */
-export function CommandForm({ appId }: { appId: string }) {
+/**
+ * Add a command by hand, or edit one on the list (`initial`). The worker
+ * re-validates it and rejects duplicates.
+ */
+export function CommandForm({
+  appId,
+  initial,
+  onDone,
+}: {
+  appId: string;
+  initial?: AppCommand;
+  onDone?: () => void;
+}) {
   const { save } = useCommandActions();
-  const [label, setLabel] = useState('');
-  const [command, setCommand] = useState('');
-  const [cwd, setCwd] = useState('');
-  const [timeout, setTimeoutMinutes] = useState(10);
-  const [mode, setMode] = useState<CommandMode>('ask');
+  const [label, setLabel] = useState(initial?.label ?? '');
+  const [command, setCommand] = useState(initial ? joinCommand(initial.argv) : '');
+  const [cwd, setCwd] = useState(initial?.cwd ?? '');
+  const [timeout, setTimeoutMinutes] = useState(initial?.timeoutMinutes ?? 10);
+  const [mode, setMode] = useState<CommandMode>(initial?.mode ?? 'ask');
+  const [env, setEnv] = useState(initial ? envLines(initial.env) : '');
   const [touched, setTouched] = useState(false);
   const parsed = AppCommandDraftSchema.safeParse({
     label: label.trim() || command.trim().slice(0, 60),
@@ -25,8 +45,9 @@ export function CommandForm({ appId }: { appId: string }) {
     cwd: cwd.trim(),
     timeoutMinutes: timeout,
     mode,
+    env: parseEnvLines(env),
   });
-  const issue = (field: 'argv' | 'cwd') =>
+  const issue = (field: 'argv' | 'cwd' | 'env') =>
     touched && !parsed.success
       ? (parsed.error.issues.find((i) => i.path[0] === field)?.message ?? null)
       : null;
@@ -39,20 +60,22 @@ export function CommandForm({ appId }: { appId: string }) {
 
   return (
     <form
-      aria-label="Add a command"
+      aria-label={initial ? `Edit ${initial.label}` : 'Add a command'}
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         setTouched(true);
         if (!parsed.success) return;
         save.mutate(
-          { appId, id: null, command: parsed.data },
+          { appId, id: initial?.id ?? null, command: parsed.data },
           {
             onSuccess: () => {
               setLabel('');
               setCommand('');
               setCwd('');
+              setEnv('');
               setTouched(false);
+              onDone?.();
             },
           },
         );
@@ -64,7 +87,7 @@ export function CommandForm({ appId }: { appId: string }) {
           mono
           value={command}
           placeholder="flutter analyze"
-          hint="Runs directly, not in a shell: no &&, pipes or variables."
+          hint="Runs directly, not in a shell: no && or pipes. Set variables below."
           error={issue('argv')}
           onChange={(e) => setCommand(e.target.value)}
           onBlur={() => setTouched(true)}
@@ -87,6 +110,17 @@ export function CommandForm({ appId }: { appId: string }) {
         onChange={(e) => setCwd(e.target.value)}
         onBlur={() => setTouched(true)}
       />
+      <TextArea
+        label="Variables"
+        rows={2}
+        mono
+        value={env}
+        placeholder="FLUTTER_ENV=ci"
+        hint="One NAME=value per line, set only for this command. Stored as plain text, so no secrets."
+        error={issue('env')}
+        onChange={(e) => setEnv(e.target.value)}
+        onBlur={() => setTouched(true)}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <Select label="When the agent asks" value={mode} options={MODES} onChange={setMode} />
         <Select
@@ -96,8 +130,13 @@ export function CommandForm({ appId }: { appId: string }) {
           onChange={setTimeoutMinutes}
         />
         <span className="flex-1" />
+        {onDone && (
+          <Button variant="ghost" onClick={onDone}>
+            Cancel
+          </Button>
+        )}
         <Button type="submit" variant="secondary" loading={save.isPending}>
-          Add command
+          {initial ? 'Save changes' : 'Add command'}
         </Button>
       </div>
       {serverError && (

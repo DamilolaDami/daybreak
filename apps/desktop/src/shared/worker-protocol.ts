@@ -106,6 +106,7 @@ export const internalWorkerChannels = [
   'schedules.finish',
   'commands.listed',
   'commands.result',
+  'commands.changes',
 ] as const;
 export type InternalChannel = (typeof internalWorkerChannels)[number];
 

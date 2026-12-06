@@ -306,6 +306,7 @@ async function main() {
       emit: (event) => send({ kind: 'event', event }),
     });
 
+  const releaseBuildHandlers = makeReleaseBuilds({ settings, app: (id) => apps.get(id) });
   jobHandlers[PLAN_JOB] = async (payload) => {
     const { planId } = payload as { planId: string };
     try {
@@ -314,6 +315,13 @@ async function main() {
         app: (id) => apps.get(id),
         testCommand: (appId) => testCommands.get(appId),
         commands: commandRuns,
+        setup: {
+          listCommands: (appId) => appCommands.list(appId),
+          saveCommand: (appId, id, draft) => appCommands.save(appId, id, draft),
+          setTestCommand: (appId, testCommand) => testCommands.set(appId, testCommand),
+          setReleaseBuild: (appId, store, build) =>
+            releaseBuildHandlers['apps.setReleaseBuild']({ appId, store, build }),
+        },
         audit,
         secret: (credentialId) => request('secret.forCredential', { credentialId }),
         emit: (event) => send({ kind: 'event', event }),
@@ -682,7 +690,7 @@ async function main() {
     ...testCommandHandlers(testCommands, (id) => apps.get(id) !== null),
     ...commandRuns.handlers,
     ...schedules.handlers,
-    ...makeReleaseBuilds({ settings, app: (id) => apps.get(id) }),
+    ...releaseBuildHandlers,
     ...schedules.internal,
     // Main-only: a listed command the agent asked for, and a finished run's output.
     'commands.runListed': (raw: unknown) => commandRuns.runListed(raw),
@@ -691,6 +699,10 @@ async function main() {
       appCommands.list(z.object({ appId: z.string().uuid() }).parse(raw).appId),
     'commands.result': (raw: unknown) =>
       commandRuns.result(z.object({ runId: z.string().max(64) }).parse(raw).runId),
+    'commands.changes': (raw: unknown) => {
+      const q = z.object({ appId: z.string().uuid(), runId: z.string().max(64) }).parse(raw);
+      return commandRuns.changes(q.appId, q.runId);
+    },
     // Summaries only: secret refs, fingerprints and meta stay out of the renderer.
     'credentials.list': () =>
       credentials

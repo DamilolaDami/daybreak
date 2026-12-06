@@ -21,6 +21,8 @@ const base: CommandRunView = {
   timeoutMinutes: 30,
   reason: 'Upload the fixed build to TestFlight',
   planId: PLAN,
+  withUncommitted: false,
+  keepChanges: false,
   status: 'waiting',
   result: null,
 };
