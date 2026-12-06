@@ -1,6 +1,6 @@
 # Building a signed Daybreak release
 
-Run `pnpm typecheck && pnpm lint && pnpm test` before distribution. Update the desktop package version and add an entry in `apps/desktop/src/renderer/features/releases/notes.ts` for that exact version. Keep entries newest first. Entries are bundled and validated; they do not fetch a remote changelog. Users acknowledge each version independently and can reopen it from About or the command palette.
+Run `pnpm typecheck && pnpm lint && pnpm test` before distribution. Update the desktop package version and add an entry in `apps/desktop/src/renderer/features/releases/notes.json` for that exact version. Keep entries newest first. Then run `node scripts/site-releases.mjs` to regenerate the website's `/releases` page (`apps/site/releases.html`) from the same notes; a test fails if you forget. Entries are bundled and validated; they do not fetch a remote changelog. Users acknowledge each version independently and can reopen it from About or the command palette.
 
 On macOS with a Developer ID Application certificate installed, run `pnpm --filter @daybreak/desktop release:mac`. Supply `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, and `APPLE_TEAM_ID` in the environment, or set `DAYBREAK_SIGNING_CONFIG` to a user-owned file containing those three values. The default file is `apps/desktop/.signing.env`, which is ignored by Git. Never add passwords or certificate exports to the repository.
 
