@@ -30,3 +30,4 @@ export * from './app-command';
 export * from './play-listing';
 export * from './localization';
 export * from './competitors';
+export * from './scheduled-prompts';

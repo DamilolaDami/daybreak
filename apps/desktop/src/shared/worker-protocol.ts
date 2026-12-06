@@ -70,6 +70,9 @@ export const workerChannels = [
   'apps.setTestCommand',
   'apps.commands',
   'apps.saveCommand',
+  'schedules.list',
+  'schedules.save',
+  'schedules.remove',
   'apps.removeCommand',
   'commands.stop',
 ] as const;
@@ -95,6 +98,9 @@ export const internalWorkerChannels = [
   'commands.checkFix',
   'rollouts.claimAlarm',
   'competitors.changes',
+  'schedules.claimDue',
+  'schedules.claim',
+  'schedules.finish',
   'commands.listed',
   'commands.result',
 ] as const;

@@ -133,6 +133,14 @@ export const AppEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('plans.changed'), planId: z.string() }),
   /** A command the agent asked to run: waiting, running or finished (ADR 0022). */
   z.object({ type: z.literal('agent.command'), run: CommandRunViewSchema }),
+  /** A scheduled prompt ran unattended; any changes it proposed are draft plans. */
+  z.object({
+    type: z.literal('schedule.finished'),
+    scheduleId: z.string(),
+    prompt: z.string().max(200),
+    status: z.enum(['drafted', 'nothing', 'failed']),
+    planIds: z.array(z.string()).max(20),
+  }),
   /** A staged release looks worse than the last one; a pause/halt plan was drafted. */
   z.object({
     type: z.literal('rollout.alarm'),

@@ -223,6 +223,23 @@ export function makeNotifier(deps: NotifierDeps) {
         });
       if (e.type === 'store.changed') void storeNotice(e).catch(() => undefined);
       if (e.type === 'rollout.alarm') void rolloutNotice(e).catch(() => undefined);
+      if (e.type === 'schedule.finished' && e.status !== 'nothing')
+        deps.notify({
+          title:
+            e.status === 'drafted' ? 'Drafts are ready to review' : 'A scheduled prompt failed',
+          body:
+            e.status === 'drafted'
+              ? `“${e.prompt.slice(0, 80)}” left ${e.planIds.length} plan${e.planIds.length === 1 ? '' : 's'}. Nothing changes until you approve.`
+              : `“${e.prompt.slice(0, 80)}” didn’t finish. See Settings → Scheduled prompts.`,
+          open:
+            e.status === 'drafted'
+              ? {
+                  type: 'ui.navigate',
+                  view: 'plans',
+                  ...(e.planIds[0] ? { planId: e.planIds[0] } : {}),
+                }
+              : { type: 'ui.navigate', view: 'settings' },
+        });
       if (e.type === 'recap.ready' && e.notify)
         deps.notify({
           title: e.headline,

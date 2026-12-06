@@ -1,5 +1,6 @@
 import { AgentDefaults } from './AgentDefaults';
 import { AgentMemory } from './AgentMemory';
+import { ScheduledPrompts } from './ScheduledPrompts';
 import type { AgentEngine, AgentEngineStatus } from '@daybreak/contracts';
 import { Button } from '@daybreak/ui';
 import { useAgent } from '../../lib/agent-store';
@@ -32,6 +33,7 @@ export function AgentSettings() {
     >
       <AgentDefaults />
       <AgentMemory />
+      <ScheduledPrompts />
       <Group
         title="Current chat"
         footer={

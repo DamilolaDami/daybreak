@@ -673,3 +673,31 @@ export const useCommandActions = () => {
     }),
   };
 };
+
+/** Scheduled prompts: agent tasks that run on their own and only leave drafts. */
+export const useSchedules = () =>
+  useQuery({
+    queryKey: ['schedules.list'],
+    queryFn: () => call('schedules.list', {}),
+    // A run finishes on its own; keep "Running…" honest without a push event.
+    refetchInterval: 30_000,
+  });
+
+export const useScheduleActions = () => {
+  const qc = useQueryClient();
+  const done = () => qc.invalidateQueries({ queryKey: ['schedules.list'] });
+  return {
+    save: useMutation({
+      mutationFn: (i: Input<'schedules.save'>) => call('schedules.save', i),
+      onSuccess: done,
+    }),
+    remove: useMutation({
+      mutationFn: (i: Input<'schedules.remove'>) => call('schedules.remove', i),
+      onSuccess: done,
+    }),
+    runNow: useMutation({
+      mutationFn: (i: Input<'schedules.runNow'>) => call('schedules.runNow', i),
+      onSuccess: done,
+    }),
+  };
+};

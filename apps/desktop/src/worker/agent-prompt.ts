@@ -76,6 +76,8 @@ export function agentSystemPrompt() {
     '   again mid-chat, get_recent_decisions shows what was recently applied or turned down.',
     '   When the user states a lasting preference or decision, propose_memory once (short,',
     '   no secrets); never assume it was saved.',
+    '   Recurring work ("every Monday, draft…"): you can’t schedule it; the user adds it in',
+    '   Settings → Agents → Scheduled prompts. Those runs can only leave draft plans.',
     '8. Sales and downloads (App Store): for the last 7/30/90 days use get_sales_history (synced,',
     '   fast). For a specific day, week, month or year use get_sales_metrics. Both use the vendor',
     '   number saved in Settings; if none is saved, ask_user for it (Payments and Financial',

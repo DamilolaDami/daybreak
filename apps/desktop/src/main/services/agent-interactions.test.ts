@@ -151,3 +151,33 @@ describe('interactive tool lifecycle', () => {
     expect(() => s.broker.begin('turn3')).toThrow();
   });
 });
+
+describe('unattended (scheduled) turns', () => {
+  it('saves proposals as drafts without waiting, skips questions, and forgets it all at the end', async () => {
+    const events: AppEvent[] = [];
+    const broker = makeAgentInteractions({
+      broadcast: (e) => events.push(e),
+      getPlan: async () => plan(),
+    });
+    broker.begin('schedule-1', { unattended: true });
+    expect(broker.isUnattended()).toBe(true);
+    await expect(broker.reviewPlan(plan(), 'Tally', '3 replies')).resolves.toMatchObject({
+      status: 'drafted',
+      planId: plan().id,
+    });
+    await expect(
+      broker.ask(
+        AskUserInputSchema.parse({
+          questions: [
+            { question: 'Which tone?', options: [{ label: 'Warm' }, { label: 'Brief' }] },
+          ],
+        }),
+      ),
+    ).resolves.toMatchObject({ status: 'skipped' });
+    expect(events).toEqual([]);
+    expect(broker.draftedPlans()).toEqual([plan().id]);
+    broker.end('schedule-1');
+    expect(broker.isUnattended()).toBe(false);
+    expect(broker.draftedPlans()).toEqual([]);
+  });
+});

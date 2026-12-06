@@ -332,7 +332,11 @@ export function buildCommands(d: CommandDeps): Command[] {
           'Appearance',
           'theme background wallpaper glass blur opacity intensity accent color',
         ],
-        ['agents', 'Agents', 'claude codex model default agent'],
+        [
+          'agents',
+          'Agents',
+          'claude codex model default agent scheduled prompts schedule recurring every monday',
+        ],
         ['keys', 'Store keys', 'vendor number credentials api'],
         ['apps', 'Apps', 'connected'],
         ['budget', 'Budget', 'spend cap cost'],

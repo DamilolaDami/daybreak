@@ -27,6 +27,7 @@ import { makeMenuBar } from './menu-bar-tray';
 import { draftReleaseForBuild } from './services/store-setup';
 import { makeStoreWatcher } from './services/store-watcher';
 import { GUARD_EVERY_MS, makeRolloutGuard } from './services/rollout-guard';
+import { makeScheduledPrompts, SCHEDULE_TICK_MS } from './services/scheduled-prompts';
 import { rolloutsFor } from './services/agent-tools-rollouts';
 import { playAccountFor } from './services/credentials';
 import { createPlayVitalsReader } from '@daybreak/connector-google-play';
@@ -110,6 +111,11 @@ app.whenReady().then(async () => {
     broadcast,
     getPlan: (planId) => call('plans.get', { planId }),
   });
+  // A scheduled run has no chat to show cards in; its work is its draft plans.
+  const chatBroadcast = (event: AppEvent) => {
+    if (event.type.startsWith('agent.') && interactions.isUnattended()) return;
+    broadcast(event);
+  };
   const tools = await startAgentToolServer(
     {
       listApps: () => call('apps.list', {}) as never,
@@ -118,7 +124,7 @@ app.whenReady().then(async () => {
       createPlan: (plan) => call('plans.create', plan) as never,
       reviewsByIds: (ids) => call('reviews.byIds', { ids }) as never,
       worker: (channel, input) => call(channel, input),
-      broadcast,
+      broadcast: chatBroadcast,
       interactions,
       staging,
     },
@@ -210,6 +216,18 @@ app.whenReady().then(async () => {
   });
   setInterval(() => void guard.tick(), GUARD_EVERY_MS);
 
+  const schedules = makeScheduledPrompts({
+    worker: (channel, input) => call(channel, input),
+    interactions,
+    listApps: () => call('apps.list', {}) as never,
+    broadcast: (event) => {
+      broadcast(event);
+      notifier.onEvent(event);
+    },
+    warn: (m) => console.warn(`[schedules] ${m}`),
+  });
+  setInterval(() => void schedules.tick(), SCHEDULE_TICK_MS);
+
   let lastStorePoll = 0;
   const pollStore = () => {
     if (!syncIsDue(lastStorePoll, preferences.storeSyncMinutes, Date.now())) return;
@@ -237,6 +255,7 @@ app.whenReady().then(async () => {
       throw new Error(`Unknown worker request ${String(method)}`);
     },
     onEvent: (event) => {
+      if (event.type === 'agent.stream' && event.turnId.startsWith('schedule-')) return;
       broadcast(event);
       notifier.onEvent(event);
       menuBar.onEvent(event);
@@ -267,6 +286,7 @@ app.whenReady().then(async () => {
       storeSetup,
       staging,
       onSettings: applySettings,
+      schedules,
       menuBar: {
         openMain: ({ navigate }) => {
           menuBar.hidePopover();

@@ -79,6 +79,7 @@ import {
   syncAso,
 } from './aso-sync';
 import { asoOverview, briefAsoAlerts, ideasFor } from './aso-insights';
+import { makeSchedules } from './scheduled-prompts';
 import { competitorChanges, competitorWatchDue, watchCompetitors } from './competitor-watch';
 import {
   SALES_JOB,
@@ -119,6 +120,14 @@ async function main() {
     readActivity({ apps: apps.list(), credentials: credentials.list(), settings, jobs: activity });
   const plans = createPlanRepo(db);
   const audit = createAuditLog(db);
+  const schedules = makeSchedules({
+    settings,
+    apps,
+    overBudget: () => {
+      const v = settingsView();
+      return v.monthlyCapMicros > 0 && v.spentMicros >= v.monthlyCapMicros;
+    },
+  });
   const commandRuns = makeCommandRuns({
     app: (id) => apps.get(id),
     commands: appCommands,
@@ -670,6 +679,8 @@ async function main() {
     ...memoryHandlers(memory),
     ...testCommandHandlers(testCommands, (id) => apps.get(id) !== null),
     ...commandRuns.handlers,
+    ...schedules.handlers,
+    ...schedules.internal,
     // Main-only: a listed command the agent asked for, and a finished run's output.
     'commands.runListed': (raw: unknown) => commandRuns.runListed(raw),
     'commands.checkFix': (raw: unknown) => commandRuns.checkFix(raw),
