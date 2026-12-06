@@ -116,6 +116,7 @@ function Block({ block }: { block: ChatBlock }) {
         </div>
       </details>
     );
+  if (block.kind === 'copyable') return <Copyable block={block} />;
   if (block.kind === 'checklist')
     return (
       <section aria-label={block.title}>
@@ -172,6 +173,37 @@ function Block({ block }: { block: ChatBlock }) {
         </table>
       </div>
       {block.source && <p className="chat-source">{block.source}</p>}
+    </section>
+  );
+}
+
+/** Copy goes through the browser clipboard API: no Node, nothing leaves the machine. */
+function Copyable({ block }: { block: Extract<ChatBlock, { kind: 'copyable' }> }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  return (
+    <section aria-label={block.title} className="chat-copyable">
+      <div className="chat-copyable-head">
+        <h4 className="chat-block-title">{block.title}</h4>
+        <Button
+          size="sm"
+          variant="secondary"
+          tooltip="Copy to the clipboard"
+          onClick={() =>
+            void navigator.clipboard.writeText(block.text).then(
+              () => setState('copied'),
+              () => setState('failed'),
+            )
+          }
+        >
+          {state === 'copied' ? 'Copied' : 'Copy'}
+        </Button>
+      </div>
+      <pre className="chat-copyable-text">{block.text}</pre>
+      <p className="chat-source" aria-live="polite">
+        {state === 'failed'
+          ? 'Couldn’t copy. Select the text and copy it instead.'
+          : (block.hint ?? '')}
+      </p>
     </section>
   );
 }

@@ -637,6 +637,7 @@ async function main() {
       return transitions;
     },
     'store.markDrafted': (raw) => markDrafted(raw, storeDeps),
+    'store.rejections': () => currentRejections(storeDeps),
     'rollouts.claimAlarm': (raw) => claimRolloutAlarm(settings, raw),
     'competitors.changes': (raw) => {
       const { appId } = z.object({ appId: z.string().uuid().optional() }).parse(raw);

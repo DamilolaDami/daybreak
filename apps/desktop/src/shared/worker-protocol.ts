@@ -101,6 +101,7 @@ export const internalWorkerChannels = [
   'rollouts.claimAlarm',
   'competitors.changes',
   'schedules.claimDue',
+  'store.rejections',
   'schedules.claim',
   'schedules.finish',
   'commands.listed',
