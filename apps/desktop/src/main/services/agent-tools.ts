@@ -29,6 +29,7 @@ import { ascClientFor } from './credentials';
 import { buildMetricsTools } from './agent-tools-metrics';
 import { buildRepoTools } from './agent-tools-repo';
 import { buildCommandTools } from './agent-tools-commands';
+import { buildGithubTools } from './agent-tools-github';
 import { buildRolloutTools } from './agent-tools-rollouts';
 import { buildMemoryTools } from './agent-tools-memory';
 import { buildInsightTools } from './agent-tools-insights';
@@ -201,6 +202,7 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildCrashTools(deps),
     ...buildRepoTools(deps),
     ...buildCommandTools(deps),
+    ...buildGithubTools(deps),
     ...buildRolloutTools(deps),
     ...buildMemoryTools(deps),
     ...buildInsightTools(deps),

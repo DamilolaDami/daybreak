@@ -142,3 +142,10 @@ export async function releaseDiff(
     patchTruncated: truncated,
   };
 }
+
+/** The `origin` remote's URL, or null when there is none. */
+export async function originUrl(repo: string): Promise<string | null> {
+  return git(repo, ['remote', 'get-url', 'origin'])
+    .then((s) => s.trim() || null)
+    .catch(() => null);
+}

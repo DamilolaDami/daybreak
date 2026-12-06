@@ -61,6 +61,7 @@ const TITLES: Record<string, [string, string]> = {
   list_commands: ['Checking which commands you allow', 'Checked which commands you allow'],
   run_command: ['Running a command', 'Ran a command'],
   check_crash_fix: ['Checking the drafted fix', 'Checked the drafted fix'],
+  propose_github_issues: ['Drafting GitHub issues', 'Drafted GitHub issues to review'],
   propose_crash_fix: ['Drafting a fix branch', 'Drafted a fix for you to review'],
   get_play_subscriptions: [
     'Reading your Google Play subscriptions',
