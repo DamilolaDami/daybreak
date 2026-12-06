@@ -12,7 +12,7 @@ export function ReviewPreferences({ onClose }: { onClose(): void }) {
       open
       labelledBy={id}
       onClose={onClose}
-      className="h-auto w-[min(600px,calc(100vw-48px))]"
+      className="w-[min(600px,calc(100vw-48px))]"
     >
       <header className="flex items-center border-b border-border px-6 py-3">
         <h2 id={id} className="flex-1 font-semibold">

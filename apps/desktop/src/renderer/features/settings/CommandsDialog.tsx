@@ -27,7 +27,7 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
       open
       onClose={onClose}
       labelledBy={id}
-      className="h-auto w-[min(680px,calc(100vw-48px))]"
+      className="w-[min(680px,calc(100vw-48px))]"
     >
       <div data-autofocus className="flex flex-col gap-5 p-6">
         <div>

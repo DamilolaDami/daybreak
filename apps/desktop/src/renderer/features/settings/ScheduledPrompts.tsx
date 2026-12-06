@@ -6,7 +6,7 @@ import {
   type ScheduleCadence,
   type ScheduledPrompt,
 } from '@daybreak/contracts';
-import { Button, Dialog, IconButton, TextField } from '@daybreak/ui';
+import { Button, Dialog, IconButton, TextArea } from '@daybreak/ui';
 import { CloseIcon, PencilIcon } from '../../icons';
 import { AppErrorClient, useApps, useScheduleActions, useSchedules } from '../../lib/ipc';
 import { Group, Row, Select } from './parts';
@@ -201,12 +201,7 @@ function ScheduleDialog({
   };
 
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      labelledBy={id}
-      className="h-auto w-[min(580px,calc(100vw-48px))]"
-    >
+    <Dialog open onClose={onClose} labelledBy={id} className="w-[min(580px,calc(100vw-48px))]">
       <form
         data-autofocus
         className="flex flex-col gap-4 p-6"
@@ -224,7 +219,7 @@ function ScheduleDialog({
             sent or changed until you approve it in Plans.
           </p>
         </div>
-        <TextField
+        <TextArea
           label="What should the agent do?"
           required
           value={prompt}
@@ -320,12 +315,7 @@ function DeleteDialog({
 }) {
   const id = useId();
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      labelledBy={id}
-      className="h-auto w-[min(520px,calc(100vw-48px))]"
-    >
+    <Dialog open onClose={onClose} labelledBy={id} className="w-[min(520px,calc(100vw-48px))]">
       <div data-autofocus className="flex flex-col gap-4 p-6">
         <h2 id={id} className="text-lg font-semibold">
           Delete this scheduled prompt?

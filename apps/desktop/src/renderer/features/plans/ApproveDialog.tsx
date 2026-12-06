@@ -30,7 +30,7 @@ export function ApproveDialog({
       onClose={onClose}
       labelledBy={titleId}
       describedBy={bodyId}
-      className="h-auto w-[min(520px,calc(100vw-48px))]"
+      className="w-[min(520px,calc(100vw-48px))]"
     >
       <div data-autofocus className="flex flex-col gap-4 p-6">
         <h2 id={titleId} className="text-[17px] font-semibold">
