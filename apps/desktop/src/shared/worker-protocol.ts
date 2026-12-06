@@ -92,6 +92,7 @@ export const internalWorkerChannels = [
   'store.markDrafted',
   'aso.ideas',
   'commands.runListed',
+  'rollouts.claimAlarm',
   'commands.listed',
   'commands.result',
 ] as const;

@@ -29,7 +29,10 @@ async function appOf(deps: RolloutToolDeps, id: string) {
 }
 
 /** Live rollout state in both stores; a store that isn't connected reads as null. */
-export async function rolloutsFor(deps: RolloutToolDeps, app: App): Promise<Rollouts> {
+export async function rolloutsFor(
+  deps: Pick<RolloutToolDeps, 'credentialDb'>,
+  app: App,
+): Promise<Rollouts> {
   const [appStore, googlePlay] = await Promise.all([
     app.ascCredentialId && app.ascAppId
       ? readPhasedRelease(await ascClientFor(deps.credentialDb, app.ascCredentialId), app.ascAppId)

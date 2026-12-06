@@ -194,6 +194,17 @@ export function makeNotifier(deps: NotifierDeps) {
     if (n) deps.notify(n);
   }
 
+  /** A release that looks worse while rolling out. Shown even while Daybreak is open. */
+  async function rolloutNotice(e: Extract<AppEvent, { type: 'rollout.alarm' }>) {
+    if (!(await deps.settings()).notifyStore) return;
+    const name = (await deps.listApps()).find((a) => a.id === e.appId)?.name ?? 'Your app';
+    deps.notify({
+      title: `${e.store === 'app_store' ? 'Pause' : 'Halt'} the ${name} rollout?`,
+      body: `${e.reason}. A plan to stop it is ready to review.`,
+      open: { type: 'ui.navigate', view: 'plans', planId: e.planId },
+    });
+  }
+
   return {
     /** Call once at startup so the badge is right before anything changes. */
     start: () => refreshPlans(),
@@ -211,6 +222,7 @@ export function makeNotifier(deps: NotifierDeps) {
           open: { type: 'ui.navigate', view: 'brief' },
         });
       if (e.type === 'store.changed') void storeNotice(e).catch(() => undefined);
+      if (e.type === 'rollout.alarm') void rolloutNotice(e).catch(() => undefined);
       if (e.type === 'recap.ready' && e.notify)
         deps.notify({
           title: e.headline,

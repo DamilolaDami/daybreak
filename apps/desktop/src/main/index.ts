@@ -26,6 +26,10 @@ import { makeScreenshotStaging } from './services/screenshots';
 import { makeMenuBar } from './menu-bar-tray';
 import { draftReleaseForBuild } from './services/store-setup';
 import { makeStoreWatcher } from './services/store-watcher';
+import { GUARD_EVERY_MS, makeRolloutGuard } from './services/rollout-guard';
+import { rolloutsFor } from './services/agent-tools-rollouts';
+import { playAccountFor } from './services/credentials';
+import { createPlayVitalsReader } from '@daybreak/connector-google-play';
 import { ascClientFor } from './services/credentials';
 import { readStoreStatus } from '@daybreak/connector-app-store-connect';
 import { createMainWindow } from './windows/create-window';
@@ -182,6 +186,30 @@ app.whenReady().then(async () => {
     warn: (m) => console.warn(`[store-watch] ${m}`),
   });
 
+  const guard = makeRolloutGuard({
+    listApps: () => call('apps.list', {}) as never,
+    rollouts: (a) => rolloutsFor({ credentialDb }, a),
+    vitals: async (a) => {
+      if (!a.playCredentialId || !a.packageName) return null;
+      const reader = createPlayVitalsReader(await playAccountFor(credentialDb, a.playCredentialId));
+      const [crash, anr] = await Promise.all([
+        reader.crashRate(a.packageName, 14),
+        reader.anrRate(a.packageName, 14).catch(() => []),
+      ]);
+      return { crash, anr };
+    },
+    crashes: (appId) => call('crashes.list', { appId }),
+    claim: async (key) =>
+      ((await call('rollouts.claimAlarm', { key })) as { first: boolean }).first,
+    createPlan: (plan: Plan) => call('plans.create', plan) as Promise<Plan>,
+    emit: (event) => {
+      broadcast(event);
+      notifier.onEvent(event);
+    },
+    warn: (m) => console.warn(`[rollout-guard] ${m}`),
+  });
+  setInterval(() => void guard.tick(), GUARD_EVERY_MS);
+
   let lastStorePoll = 0;
   const pollStore = () => {
     if (!syncIsDue(lastStorePoll, preferences.storeSyncMinutes, Date.now())) return;
@@ -217,6 +245,7 @@ app.whenReady().then(async () => {
           .then((s) => {
             applySettings(s);
             pollStore();
+            void guard.tick();
           })
           .catch(() => undefined);
       }

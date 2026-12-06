@@ -61,6 +61,7 @@ import { makeAgentChat } from './agent-chat';
 import { memoryHandlers, memoryPromptBlock } from './memory';
 import { testCommandHandlers } from './test-commands';
 import { makeCommandRuns } from './command-runs';
+import { claimRolloutAlarm } from './rollout-alarms';
 import { testEnv } from './test-runner';
 import { effectivePath } from '@daybreak/llm';
 import { PLAN_JOB, planKey, runPlan } from './plan-apply';
@@ -623,6 +624,7 @@ async function main() {
       return transitions;
     },
     'store.markDrafted': (raw) => markDrafted(raw, storeDeps),
+    'rollouts.claimAlarm': (raw) => claimRolloutAlarm(settings, raw),
     'brief.setRules': (raw) => setBriefRules(settings, contract['brief.setRules'].input.parse(raw)),
     'settings.get': () => settingsView(),
     'settings.update': (raw) => {
