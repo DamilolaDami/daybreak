@@ -14,6 +14,7 @@ import type { AppCommandRepo } from '@daybreak/db';
 import { folderIn, prepareChecksWorktree } from './checks-worktree';
 import { suggestForRepo } from './command-detect';
 import { runTests } from './test-runner';
+import { applyFixToWorktree, FixChangesSchema } from './fix-check';
 
 /**
  * Runs the commands the agent asks for (ADR 0022), one at a time per app, in
@@ -34,6 +35,8 @@ export interface CommandRunDeps {
   run?: typeof runTests;
   prepare?: typeof prepareChecksWorktree;
   suggest?: (repo: string) => Promise<CommandSuggestion[]>;
+  /** The app's fix-branch test command (ADR 0020), which a fix check may also run. */
+  testCommand?: (appId: string) => CommandSpec | null;
 }
 
 export function makeCommandRuns(deps: CommandRunDeps) {
@@ -58,9 +61,8 @@ export function makeCommandRuns(deps: CommandRunDeps) {
     return next;
   }
 
-  async function run(appId: string, runId: string, raw: CommandSpec): Promise<CommandResult> {
-    const spec = CommandSpecSchema.parse(raw);
-    const repo = repoOf(appId);
+  /** Run one command in a prepared worktree, streaming output under `runId`. */
+  async function exec(root: string, runId: string, spec: CommandSpec): Promise<CommandResult> {
     if (active.has(runId)) throw appError('INVALID_INPUT', 'This command is already running.');
     const ctrl = new AbortController();
     active.set(runId, ctrl);
@@ -74,39 +76,47 @@ export function makeCommandRuns(deps: CommandRunDeps) {
       }
     };
     try {
-      return await serial(appId, async () => {
-        if (ctrl.signal.aborted)
-          return { exitCode: null, timedOut: false, stopped: true, durationMs: 0, tail: '' };
-        const root = await (deps.prepare ?? prepareChecksWorktree)(repo, deps.worktreeRoot, appId);
-        const r = await (deps.run ?? runTests)({
-          argv: spec.argv,
-          cwd: await folderIn(root, spec.cwd),
-          env: await deps.env(),
-          timeoutMs: spec.timeoutMinutes * 60_000,
-          signal: ctrl.signal,
-          onOutput: (chunk) => {
-            pending += chunk;
-            timer ??= setTimeout(flush, FLUSH_MS);
-          },
-        });
-        clearTimeout(timer);
-        flush();
-        const result: CommandResult = {
-          exitCode: r.exitCode,
-          timedOut: r.timedOut,
-          stopped: r.stopped,
-          durationMs: Math.round(r.durationMs),
-          tail: r.tail,
-        };
-        results.set(runId, result);
-        if (results.size > KEEP_RESULTS) results.delete(results.keys().next().value ?? '');
-        return result;
+      const r = await (deps.run ?? runTests)({
+        argv: spec.argv,
+        cwd: await folderIn(root, spec.cwd),
+        env: await deps.env(),
+        timeoutMs: spec.timeoutMinutes * 60_000,
+        signal: ctrl.signal,
+        onOutput: (chunk) => {
+          pending += chunk;
+          timer ??= setTimeout(flush, FLUSH_MS);
+        },
       });
+      clearTimeout(timer);
+      flush();
+      const result: CommandResult = {
+        exitCode: r.exitCode,
+        timedOut: r.timedOut,
+        stopped: r.stopped,
+        durationMs: Math.round(r.durationMs),
+        tail: r.tail,
+      };
+      results.set(runId, result);
+      if (results.size > KEEP_RESULTS) results.delete(results.keys().next().value ?? '');
+      return result;
     } finally {
       clearTimeout(timer);
       active.delete(runId);
     }
   }
+
+  /** A fresh checks worktree at HEAD for `job`, one job per app at a time. */
+  const inWorktree = <T>(appId: string, job: (root: string) => Promise<T>) => {
+    const repo = repoOf(appId);
+    return serial(appId, async () =>
+      job(await (deps.prepare ?? prepareChecksWorktree)(repo, deps.worktreeRoot, appId)),
+    );
+  };
+
+  const run = (appId: string, runId: string, raw: CommandSpec) => {
+    const spec = CommandSpecSchema.parse(raw);
+    return inWorktree(appId, (root) => exec(root, runId, spec));
+  };
 
   const failed = (r: CommandResult) => r.stopped || r.timedOut || r.exitCode !== 0;
   const last = (r: CommandResult, n: number) => r.tail.split('\n').slice(-n).join('\n');
@@ -152,6 +162,53 @@ export function makeCommandRuns(deps: CommandRunDeps) {
         },
       });
       return result;
+    },
+
+    /**
+     * Apply a drafted crash fix to the checks worktree and run the user's
+     * checks on it: only "Runs without asking" commands or the test command.
+     */
+    async checkFix(raw: unknown) {
+      const q = z
+        .object({
+          appId: z.string().uuid(),
+          runIds: z.array(z.string().min(1).max(64)).min(1).max(2),
+          fix: FixChangesSchema,
+          commands: z.array(CommandSpecSchema).min(1).max(2),
+        })
+        .parse(raw);
+      if (q.runIds.length !== q.commands.length)
+        throw appError('INVALID_INPUT', 'One run id per command.');
+      const listed = deps.commands.list(q.appId).filter((c) => c.mode === 'auto');
+      const test = deps.testCommand?.(q.appId) ?? null;
+      const specs = q.commands.map((c) => {
+        const hit =
+          listed.find((l) => sameCommand(l, c)) ?? (test && sameCommand(test, c) ? test : null);
+        if (!hit)
+          throw appError(
+            'FORBIDDEN',
+            `“${c.argv.join(' ')}” isn’t an allowed check. Use a “Runs without asking” command or the test command.`,
+          );
+        // The whole check has to fit in one agent tool call (about 30 minutes).
+        return { argv: hit.argv, cwd: hit.cwd, timeoutMinutes: Math.min(hit.timeoutMinutes, 15) };
+      });
+      return inWorktree(q.appId, async (root) => {
+        const changed = await applyFixToWorktree(root, q.fix);
+        const out: { command: string[]; result: CommandResult }[] = [];
+        for (const [i, spec] of specs.entries()) {
+          const result = await exec(root, q.runIds[i] ?? '', spec);
+          out.push({ command: spec.argv, result });
+          if (result.stopped) break;
+        }
+        deps.audit.append({
+          actor: 'agent',
+          action: 'command.checkFix',
+          target: q.appId,
+          payload: { changed, commands: specs.map((s) => s.argv) },
+          result: out.map((o) => ({ exitCode: o.result.exitCode, timedOut: o.result.timedOut })),
+        });
+        return { changed, runs: out };
+      });
     },
 
     /** The plan step of an approved one-step command plan. */

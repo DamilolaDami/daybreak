@@ -125,6 +125,7 @@ async function main() {
     worktreeRoot: process.env.DAYBREAK_WORKTREE_DIR,
     env: async () => testEnv(await effectivePath()),
     emit: (event) => send({ kind: 'event', event }),
+    testCommand: (appId) => testCommands.get(appId),
   });
   const chats = createChatRepo(db);
   const reviewAdmin = createReviewAdmin(db);
@@ -665,6 +666,7 @@ async function main() {
     ...commandRuns.handlers,
     // Main-only: a listed command the agent asked for, and a finished run's output.
     'commands.runListed': (raw: unknown) => commandRuns.runListed(raw),
+    'commands.checkFix': (raw: unknown) => commandRuns.checkFix(raw),
     'commands.listed': (raw: unknown) =>
       appCommands.list(z.object({ appId: z.string().uuid() }).parse(raw).appId),
     'commands.result': (raw: unknown) =>

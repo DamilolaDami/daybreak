@@ -92,6 +92,7 @@ export const internalWorkerChannels = [
   'store.markDrafted',
   'aso.ideas',
   'commands.runListed',
+  'commands.checkFix',
   'rollouts.claimAlarm',
   'commands.listed',
   'commands.result',
@@ -100,13 +101,16 @@ export type InternalChannel = (typeof internalWorkerChannels)[number];
 
 /** Most calls answer in milliseconds; a chat turn can take minutes. */
 export const workerTimeoutMs = (channel: WorkerChannel | InternalChannel): number =>
-  channel === 'reviews.draft'
-    ? 180_000
-    : channel === 'agent.send' || channel === 'commands.runListed'
-      ? 2_000_000
-      : channel === 'agent.status'
-        ? 20_000
-        : 30_000;
+  // Two checks of up to 15 minutes each, inside one 30-minute agent tool call.
+  channel === 'commands.checkFix'
+    ? 1_900_000
+    : channel === 'reviews.draft'
+      ? 180_000
+      : channel === 'agent.send' || channel === 'commands.runListed'
+        ? 2_000_000
+        : channel === 'agent.status'
+          ? 20_000
+          : 30_000;
 export type WorkerChannel = (typeof workerChannels)[number] & Channel;
 
 export type MainToWorker =

@@ -35,6 +35,15 @@ function setup() {
         },
       ];
     if (channel === 'commands.runListed' || channel === 'commands.result') return result;
+    if (channel === 'apps.testCommand')
+      return { testCommand: { argv: ['flutter', 'test'], cwd: '', timeoutMinutes: 20 } };
+    if (channel === 'commands.checkFix') {
+      const q = input as { commands: { argv: string[] }[] };
+      return {
+        changed: ['lib/cart.dart'],
+        runs: q.commands.map((c) => ({ command: c.argv, result: { ...result, exitCode: 0 } })),
+      };
+    }
     if (channel === 'plans.get') return plans.get((input as { planId: string }).planId) ?? null;
     if (channel === 'plans.discard') {
       const p = plans.get((input as { planId: string }).planId);
@@ -59,7 +68,11 @@ function setup() {
     runCommand.run(runCommand.input.parse({ appId: APP, reason: 'Check the fix', ...args }));
   const cards = () =>
     events.flatMap((e) => (e.type === 'agent.command' ? [e.run] : [])) as CommandRunView[];
-  return { interactions, worker, plans, call, cards };
+  const checkTool = tools.find((t) => t.name === 'check_crash_fix');
+  if (!checkTool) throw new Error('missing tool');
+  const check = (args: Record<string, unknown>) =>
+    checkTool.run(checkTool.input.parse({ appId: APP, fix: { edits: [] }, ...args }));
+  return { interactions, worker, plans, call, cards, check };
 }
 
 describe('run_command', () => {
@@ -126,6 +139,39 @@ describe('run_command', () => {
     s.interactions.begin('turn-1');
     await expect(s.call({ command: 'flutter test', folder: '../other' })).rejects.toThrow(
       /folder inside the repo/,
+    );
+  });
+});
+
+describe('check_crash_fix', () => {
+  it('runs the fix against allowed checks and the test command, and reports each', async () => {
+    const s = setup();
+    s.interactions.begin('turn-1');
+    const r = (await s.check({
+      commands: ['flutter analyze', 'flutter test'],
+      fix: { edits: [{ path: 'lib/cart.dart', find: 'items[0]', replace: 'items.firstOrNull' }] },
+    })) as { checks: { command: string; passed: boolean }[] };
+    expect(r.checks).toEqual([
+      expect.objectContaining({ command: 'flutter analyze', passed: true }),
+      expect.objectContaining({ command: 'flutter test', passed: true }),
+    ]);
+    expect(s.worker).toHaveBeenCalledWith(
+      'commands.checkFix',
+      expect.objectContaining({
+        commands: [
+          expect.objectContaining({ timeoutMinutes: 5 }),
+          expect.objectContaining({ timeoutMinutes: 20 }),
+        ],
+      }),
+    );
+    expect(s.cards().filter((c) => c.status === 'passed')).toHaveLength(2);
+  });
+
+  it('refuses checks the user hasn’t allowed', async () => {
+    const s = setup();
+    s.interactions.begin('turn-1');
+    await expect(s.check({ commands: ['./gradlew assembleRelease'] })).rejects.toThrow(
+      /isn’t an allowed check/,
     );
   });
 });
