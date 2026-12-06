@@ -1,5 +1,37 @@
 [
   {
+    "version": "0.6.0",
+    "publishedAt": 1796515200000,
+    "title": "Your agent does the busywork",
+    "summary": "The agent can run your project’s commands, upload builds for testers, translate your listing, set up offers, file bug reports from reviews and work on a schedule, always as plans you approve.",
+    "highlights": [
+      {
+        "title": "Commands and builds for testers",
+        "description": "Choose which of your project’s commands the agent may run, and the agent can check its own crash fixes against them. Set up a build once in Settings → Apps → Commands, then ask for a build for testers: after you approve, Daybreak builds the latest commit and uploads it to TestFlight or Google Play internal testing.",
+        "icon": "agent"
+      },
+      {
+        "title": "Listings in every language, offers that win people back",
+        "description": "Translate your App Store text into every locale as one plan. Create offer codes, win-back offers for lapsed subscribers and product page tests, priced in every country from one US price.",
+        "icon": "apps"
+      },
+      {
+        "title": "Watch competitors, guard rollouts",
+        "description": "Your brief reports when competitors change their version, price, name or listing. When a staged release goes bad, the agent drafts the plan to pause or halt it.",
+        "icon": "sunrise"
+      },
+      {
+        "title": "Prompts on a schedule",
+        "description": "Run a prompt every day or week in Settings → Agents. Scheduled runs only draft plans, so nothing changes until you approve. The agent can also turn bug reports in reviews into GitHub issues and draft your reply to an App Review rejection.",
+        "icon": "search"
+      }
+    ],
+    "fixes": [
+      "Dialogs end where their content ends instead of filling the window.",
+      "Scheduled prompts get a multi-line box that grows as you type."
+    ]
+  },
+  {
     "version": "0.5.0",
     "publishedAt": 1796428800000,
     "title": "Your agent can steer a release",

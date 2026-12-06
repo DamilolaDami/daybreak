@@ -15,7 +15,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Daybreak" />
     <meta property="og:title" content="Daybreak releases" />
-    <meta property="og:description" content="0.5.0: Your agent can steer a release" />
+    <meta property="og:description" content="0.6.0: Your agent does the busywork" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body class="page-releases">
@@ -52,17 +52,51 @@
             Every version, newest first. The app updates itself, and shows these notes the first
             time you open a new version.
           </p>
-          <a class="btn btn-sun btn-lg" href="https://github.com/DamilolaDami/daybreak-releases/releases/latest">Download 0.5.0 for Mac</a>
+          <a class="btn btn-sun btn-lg" href="https://github.com/DamilolaDami/daybreak-releases/releases/latest">Download 0.6.0 for Mac</a>
         </div>
       </section>
 
       <section class="section releases-list" aria-label="Release notes">
         <div class="wrap">
+        <article class="release" id="v0.6.0" aria-labelledby="v0.6.0-title">
+          <div class="release-meta">
+            <a class="release-version" href="#v0.6.0">0.6.0</a>
+            <time datetime="2026-12-06">December 6, 2026</time>
+            <span class="release-latest"><span aria-hidden="true">●</span> Latest</span>
+          </div>
+          <div class="release-body">
+            <h2 id="v0.6.0-title">Your agent does the busywork</h2>
+            <p class="release-summary">The agent can run your project’s commands, upload builds for testers, translate your listing, set up offers, file bug reports from reviews and work on a schedule, always as plans you approve.</p>
+            <ul class="release-highlights">
+              <li>
+                <h3>Commands and builds for testers</h3>
+                <p>Choose which of your project’s commands the agent may run, and the agent can check its own crash fixes against them. Set up a build once in Settings → Apps → Commands, then ask for a build for testers: after you approve, Daybreak builds the latest commit and uploads it to TestFlight or Google Play internal testing.</p>
+              </li>
+              <li>
+                <h3>Listings in every language, offers that win people back</h3>
+                <p>Translate your App Store text into every locale as one plan. Create offer codes, win-back offers for lapsed subscribers and product page tests, priced in every country from one US price.</p>
+              </li>
+              <li>
+                <h3>Watch competitors, guard rollouts</h3>
+                <p>Your brief reports when competitors change their version, price, name or listing. When a staged release goes bad, the agent drafts the plan to pause or halt it.</p>
+              </li>
+              <li>
+                <h3>Prompts on a schedule</h3>
+                <p>Run a prompt every day or week in Settings → Agents. Scheduled runs only draft plans, so nothing changes until you approve. The agent can also turn bug reports in reviews into GitHub issues and draft your reply to an App Review rejection.</p>
+              </li>
+            </ul>
+            <h3 class="release-sub">Fixes and polish</h3>
+            <ul class="release-fixes">
+              <li>Dialogs end where their content ends instead of filling the window.</li>
+              <li>Scheduled prompts get a multi-line box that grows as you type.</li>
+            </ul>
+          </div>
+        </article>
+
         <article class="release" id="v0.5.0" aria-labelledby="v0.5.0-title">
           <div class="release-meta">
             <a class="release-version" href="#v0.5.0">0.5.0</a>
             <time datetime="2026-12-05">December 5, 2026</time>
-            <span class="release-latest"><span aria-hidden="true">●</span> Latest</span>
           </div>
           <div class="release-body">
             <h2 id="v0.5.0-title">Your agent can steer a release</h2>
