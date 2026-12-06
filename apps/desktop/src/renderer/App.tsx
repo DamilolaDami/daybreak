@@ -2,6 +2,7 @@ import { ActivityView } from './features/activity/ActivityView';
 import { AppStoreSettingsDialog } from './features/app/AppStoreSettingsDialog';
 import { ReleaseSheet } from './features/releases/ReleaseSheet';
 import { RemoveAppDialog } from './features/apps/RemoveAppDialog';
+import { CommandsDialogHost } from './features/settings/CommandsDialog';
 import { AppStoreLink } from './features/app/AppStoreLink';
 import { useEffect } from 'react';
 import { IconButton, cn } from '@daybreak/ui';
@@ -168,6 +169,7 @@ export function App() {
 
       <ReleaseSheet />
       <RemoveAppDialog />
+      <CommandsDialogHost />
       <AddAppWizard />
       <CommandPalette />
       <PlanDialog />

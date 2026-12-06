@@ -1,4 +1,10 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { cn } from './cn';
 
 export interface TextFieldProps extends Omit<
@@ -63,6 +69,57 @@ export function TextField({
           </span>
         )}
       </div>
+      {error && (
+        <p id={errId} className="text-[12px] leading-4 text-danger">
+          {error}
+        </p>
+      )}
+      {hint && (
+        <p id={hintId} className="text-[12px] leading-4 text-fg-muted">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export interface TextAreaProps extends Omit<
+  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  'title' | 'id'
+> {
+  label: string;
+  hint?: ReactNode;
+  error?: string | null;
+  ref?: Ref<HTMLTextAreaElement>;
+}
+
+/** Multi-line TextField: same label, hint and error wiring; grows from `rows`. */
+export function TextArea({ label, hint, error, className, rows = 4, ...rest }: TextAreaProps) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errId = error ? `${id}-err` : undefined;
+  return (
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <label htmlFor={id} className="text-[13px] font-medium text-fg">
+        {label}
+        {rest.required ? (
+          <span aria-hidden="true" className="ml-0.5 text-fg-muted">
+            *
+          </span>
+        ) : null}
+      </label>
+      <textarea
+        {...rest}
+        id={id}
+        rows={rows}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[errId, hintId].filter(Boolean).join(' ') || undefined}
+        className={cn(
+          'field-sizing-content max-h-64 min-h-24 w-full resize-none rounded-lg border bg-bg px-3 py-2 text-[13.5px] leading-5 text-fg outline-none transition-colors',
+          'placeholder:text-fg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/60',
+          error ? 'border-danger' : 'border-border hover:border-fg/25',
+        )}
+      />
       {error && (
         <p id={errId} className="text-[12px] leading-4 text-danger">
           {error}

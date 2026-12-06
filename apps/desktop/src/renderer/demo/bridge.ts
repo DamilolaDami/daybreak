@@ -171,6 +171,46 @@ const handlers: Handlers = {
   }),
   'agent.questions': () => ({ turnId: null, questions: [] }),
   'agent.cancel': () => ok,
+  'apps.commands': (i) => ({
+    commands: [
+      {
+        id: '00000000-0000-4000-8000-00000000c0d1',
+        appId: i.appId,
+        label: 'Analyze',
+        argv: ['flutter', 'analyze'],
+        cwd: '',
+        timeoutMinutes: 5,
+        mode: 'auto',
+        updatedAt: NOW,
+      },
+    ],
+    suggestions: [
+      {
+        label: 'Tests',
+        argv: ['flutter', 'test'],
+        cwd: '',
+        timeoutMinutes: 10,
+        mode: 'auto',
+        source: 'pubspec.yaml',
+      },
+      {
+        label: 'Android lint',
+        argv: ['./gradlew', 'lint'],
+        cwd: 'android',
+        timeoutMinutes: 15,
+        mode: 'auto',
+        source: 'android/gradlew',
+      },
+      {
+        label: 'fastlane ios beta',
+        argv: ['bundle', 'exec', 'fastlane', 'ios', 'beta'],
+        cwd: 'ios',
+        timeoutMinutes: 30,
+        mode: 'ask',
+        source: 'ios/fastlane/Fastfile',
+      },
+    ],
+  }),
 };
 
 async function invoke<C extends Channel>(channel: C, input: Input<C>): Promise<Result<Output<C>>> {

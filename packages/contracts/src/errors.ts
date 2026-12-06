@@ -12,6 +12,8 @@ export const ErrorCodeSchema = z.enum([
   'UNAVAILABLE',
   /** A fix branch's tests ran and failed (or timed out). */
   'TESTS_FAILED',
+  /** A command the agent ran exited non-zero, timed out or was stopped (ADR 0022). */
+  'COMMAND_FAILED',
   'UNKNOWN',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;

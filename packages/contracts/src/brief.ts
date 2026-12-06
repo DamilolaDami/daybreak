@@ -31,6 +31,7 @@ export const BriefTaskSchema = z.object({
     'setup',
     'rejection',
     'aso',
+    'competitor',
   ]),
   title: z.string(),
   why: z.string(),

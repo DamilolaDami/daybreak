@@ -649,3 +649,70 @@ export const useSetTestCommand = () => {
     onSuccess: (r, i) => qc.setQueryData(['apps.testCommand', i.appId], r),
   });
 };
+
+/** An app's command list and what its repo suggests (ADR 0022). */
+export const useAppCommands = (appId: string) =>
+  useQuery({
+    queryKey: ['apps.commands', appId],
+    queryFn: () => call('apps.commands', { appId }),
+  });
+
+/** Add, change or remove a command; only the user does this. */
+export const useCommandActions = () => {
+  const qc = useQueryClient();
+  const done = (_: unknown, i: { appId: string }) =>
+    qc.invalidateQueries({ queryKey: ['apps.commands', i.appId] });
+  return {
+    save: useMutation({
+      mutationFn: (i: Input<'apps.saveCommand'>) => call('apps.saveCommand', i),
+      onSuccess: done,
+    }),
+    remove: useMutation({
+      mutationFn: (i: Input<'apps.removeCommand'>) => call('apps.removeCommand', i),
+      onSuccess: done,
+    }),
+  };
+};
+
+/** Scheduled prompts: agent tasks that run on their own and only leave drafts. */
+export const useSchedules = () =>
+  useQuery({
+    queryKey: ['schedules.list'],
+    queryFn: () => call('schedules.list', {}),
+    // A run finishes on its own; keep "Running…" honest without a push event.
+    refetchInterval: 30_000,
+  });
+
+export const useScheduleActions = () => {
+  const qc = useQueryClient();
+  const done = () => qc.invalidateQueries({ queryKey: ['schedules.list'] });
+  return {
+    save: useMutation({
+      mutationFn: (i: Input<'schedules.save'>) => call('schedules.save', i),
+      onSuccess: done,
+    }),
+    remove: useMutation({
+      mutationFn: (i: Input<'schedules.remove'>) => call('schedules.remove', i),
+      onSuccess: done,
+    }),
+    runNow: useMutation({
+      mutationFn: (i: Input<'schedules.runNow'>) => call('schedules.runNow', i),
+      onSuccess: done,
+    }),
+  };
+};
+
+/** How an app is built for each store, and what its repo suggests (ADR 0023). */
+export const useReleaseBuilds = (appId: string) =>
+  useQuery({
+    queryKey: ['apps.releaseBuilds', appId],
+    queryFn: () => call('apps.releaseBuilds', { appId }),
+  });
+
+export const useSetReleaseBuild = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: Input<'apps.setReleaseBuild'>) => call('apps.setReleaseBuild', i),
+    onSuccess: (_, i) => qc.invalidateQueries({ queryKey: ['apps.releaseBuilds', i.appId] }),
+  });
+};

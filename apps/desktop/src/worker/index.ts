@@ -33,6 +33,7 @@ import {
   createAsoRepo,
   createMemoryRepo,
   createTestCommandRepo,
+  createAppCommandRepo,
   enqueueJob,
   activeJobKeys,
   reviewBrief,
@@ -59,6 +60,10 @@ import { makeJobLoop } from './job-loop';
 import { makeAgentChat } from './agent-chat';
 import { memoryHandlers, memoryPromptBlock } from './memory';
 import { testCommandHandlers } from './test-commands';
+import { makeCommandRuns } from './command-runs';
+import { claimRolloutAlarm } from './rollout-alarms';
+import { testEnv } from './test-runner';
+import { effectivePath } from '@daybreak/llm';
 import { PLAN_JOB, planKey, runPlan } from './plan-apply';
 import { briefDue, briefRules, latestBrief, refreshBrief, setBriefRules } from './daily-brief';
 import { currentRejections, markDrafted, recordStoreStatus } from './store-status';
@@ -74,6 +79,9 @@ import {
   syncAso,
 } from './aso-sync';
 import { asoOverview, briefAsoAlerts, ideasFor } from './aso-insights';
+import { makeSchedules } from './scheduled-prompts';
+import { makeReleaseBuilds } from './release-builds';
+import { competitorChanges, competitorWatchDue, watchCompetitors } from './competitor-watch';
 import {
   SALES_JOB,
   salesCredentials,
@@ -104,6 +112,7 @@ async function main() {
 
   const apps = createAppRepo(db);
   const testCommands = createTestCommandRepo(db);
+  const appCommands = createAppCommandRepo(db);
   const reviews = createReviewRepo(db);
   const credentials = createCredentialRepo(db);
   const settings = createSettingsRepo(db);
@@ -112,6 +121,23 @@ async function main() {
     readActivity({ apps: apps.list(), credentials: credentials.list(), settings, jobs: activity });
   const plans = createPlanRepo(db);
   const audit = createAuditLog(db);
+  const schedules = makeSchedules({
+    settings,
+    apps,
+    overBudget: () => {
+      const v = settingsView();
+      return v.monthlyCapMicros > 0 && v.spentMicros >= v.monthlyCapMicros;
+    },
+  });
+  const commandRuns = makeCommandRuns({
+    app: (id) => apps.get(id),
+    commands: appCommands,
+    audit,
+    worktreeRoot: process.env.DAYBREAK_WORKTREE_DIR,
+    env: async () => testEnv(await effectivePath()),
+    emit: (event) => send({ kind: 'event', event }),
+    testCommand: (appId) => testCommands.get(appId),
+  });
   const chats = createChatRepo(db);
   const reviewAdmin = createReviewAdmin(db);
   const sales = createSalesRepo(db);
@@ -194,6 +220,7 @@ async function main() {
     crashes: crashRepo,
     rejections: () => currentRejections(storeDeps),
     asoAlerts: () => briefAsoAlerts({ apps, aso: createAsoRepo(db), settings }),
+    competitorChanges: () => competitorChanges({ apps, settings }),
     emit: (event: AppEvent) => send({ kind: 'event', event }),
   };
   const recapDeps = {
@@ -286,6 +313,7 @@ async function main() {
         plans,
         app: (id) => apps.get(id),
         testCommand: (appId) => testCommands.get(appId),
+        commands: commandRuns,
         audit,
         secret: (credentialId) => request('secret.forCredential', { credentialId }),
         emit: (event) => send({ kind: 'event', event }),
@@ -609,6 +637,12 @@ async function main() {
       return transitions;
     },
     'store.markDrafted': (raw) => markDrafted(raw, storeDeps),
+    'store.rejections': () => currentRejections(storeDeps),
+    'rollouts.claimAlarm': (raw) => claimRolloutAlarm(settings, raw),
+    'competitors.changes': (raw) => {
+      const { appId } = z.object({ appId: z.string().uuid().optional() }).parse(raw);
+      return competitorChanges({ apps, settings }, appId).slice(0, 40);
+    },
     'brief.setRules': (raw) => setBriefRules(settings, contract['brief.setRules'].input.parse(raw)),
     'settings.get': () => settingsView(),
     'settings.update': (raw) => {
@@ -646,6 +680,17 @@ async function main() {
     ...agent,
     ...memoryHandlers(memory),
     ...testCommandHandlers(testCommands, (id) => apps.get(id) !== null),
+    ...commandRuns.handlers,
+    ...schedules.handlers,
+    ...makeReleaseBuilds({ settings, app: (id) => apps.get(id) }),
+    ...schedules.internal,
+    // Main-only: a listed command the agent asked for, and a finished run's output.
+    'commands.runListed': (raw: unknown) => commandRuns.runListed(raw),
+    'commands.checkFix': (raw: unknown) => commandRuns.checkFix(raw),
+    'commands.listed': (raw: unknown) =>
+      appCommands.list(z.object({ appId: z.string().uuid() }).parse(raw).appId),
+    'commands.result': (raw: unknown) =>
+      commandRuns.result(z.object({ runId: z.string().max(64) }).parse(raw).runId),
     // Summaries only: secret refs, fingerprints and meta stay out of the renderer.
     'credentials.list': () =>
       credentials
@@ -739,6 +784,12 @@ async function main() {
       lastAsoSchedule = Date.now();
       for (const a of asoApps(apps.list(), settings)) queueAso(a.id);
     }
+    // Competitors' public listings, about once a day; nothing to queue, it's a few lookups.
+    const watch = { apps, aso: createAsoRepo(db), settings };
+    if (competitorWatchDue(watch))
+      watchCompetitors(watch).catch((err: unknown) =>
+        console.warn('[worker] competitor watch failed', err),
+      );
     // Crashes every 30 minutes: spikes matter within the hour, not the day.
     if (syncIsDue(lastCrashSchedule, preferences.crashSyncMinutes, Date.now())) {
       lastCrashSchedule = Date.now();

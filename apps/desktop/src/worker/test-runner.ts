@@ -57,7 +57,11 @@ export function runTests(opts: {
   env: Record<string, string>;
   timeoutMs: number;
   now?: () => number;
-}): Promise<TestRun> {
+  /** Live output, in order, as it arrives. */
+  onOutput?: (chunk: string) => void;
+  /** Stops the whole process group (the user pressed Stop). */
+  signal?: AbortSignal;
+}): Promise<TestRun & { stopped: boolean }> {
   const now = opts.now ?? Date.now;
   const [cmd, ...args] = opts.argv;
   if (!cmd) return Promise.reject(appError('INVALID_INPUT', 'The test command is empty.'));
@@ -74,7 +78,9 @@ export function runTests(opts: {
     });
     let out = '';
     const keep = (chunk: Buffer) => {
-      out += chunk.toString('utf8');
+      const text = chunk.toString('utf8');
+      opts.onOutput?.(text);
+      out += text;
       if (out.length > MAX_KEEP) out = out.slice(-MAX_KEEP);
     };
     child.stdout.on('data', keep);
@@ -89,33 +95,46 @@ export function runTests(opts: {
       }
     };
     let timedOut = false;
+    let stopped = false;
     let hard: NodeJS.Timeout | undefined;
+    const stop = () => {
+      kill('SIGTERM');
+      hard ??= setTimeout(() => kill('SIGKILL'), GRACE_MS);
+    };
     const timer = setTimeout(() => {
       timedOut = true;
-      kill('SIGTERM');
-      hard = setTimeout(() => kill('SIGKILL'), GRACE_MS);
+      stop();
     }, opts.timeoutMs);
+    const onAbort = () => {
+      stopped = true;
+      stop();
+    };
+    if (opts.signal?.aborted) onAbort();
+    else opts.signal?.addEventListener('abort', onAbort, { once: true });
 
     child.on('error', (err: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       clearTimeout(hard);
+      opts.signal?.removeEventListener('abort', onAbort);
       reject(
         err.code === 'ENOENT'
           ? appError(
               'NOT_FOUND',
-              `Couldn’t find “${cmd}”. Check the test command in Settings → Apps.`,
+              `Couldn’t find “${cmd}”. Check the command in Settings → Apps, or install it.`,
             )
-          : appError('UNAVAILABLE', `Couldn’t start the tests (${err.code ?? 'error'}).`),
+          : appError('UNAVAILABLE', `Couldn’t start the command (${err.code ?? 'error'}).`),
       );
     });
     child.on('close', (code) => {
       clearTimeout(timer);
       clearTimeout(hard);
+      opts.signal?.removeEventListener('abort', onAbort);
       // Anything the tests left running in the group goes too.
       if (group) kill('SIGKILL');
       resolve({
         exitCode: code,
         timedOut,
+        stopped,
         durationMs: now() - started,
         tail: out.split('\n').slice(-200).join('\n').trimEnd(),
       });

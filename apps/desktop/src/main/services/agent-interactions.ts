@@ -18,6 +18,18 @@ export function makeAgentInteractions(deps: {
   getPlan(planId: string): Promise<unknown>;
 }) {
   let turnId: string | null = null;
+  /** A scheduled run: nobody is watching, so proposals stay drafts and questions are skipped. */
+  let unattended = false;
+  const drafted: string[] = [];
+  const draftedReply = (planId: string) => {
+    if (!drafted.includes(planId)) drafted.push(planId);
+    return {
+      status: 'drafted',
+      planId,
+      message:
+        'Scheduled run: the plan is saved as a draft in Plans for the user to review later. It is NOT approved and nothing changed. Don’t wait for it; carry on or finish.',
+    };
+  };
   const questions = new Map<
     string,
     {
@@ -26,6 +38,8 @@ export function makeAgentInteractions(deps: {
     }
   >();
   const plans = new Map<string, { resolve(value: unknown): void }>();
+  /** Cleanups for the live turn, such as stopping a command it started. */
+  const onEnd = new Set<() => void>();
   const active = () => {
     if (!turnId) throw appError('UNAVAILABLE', 'No active chat turn.');
     return turnId;
@@ -69,7 +83,11 @@ export function makeAgentInteractions(deps: {
           'The chat turn ended. This is not approval. Read get_plan before claiming any changes.',
       });
     plans.clear();
+    for (const fn of onEnd) fn();
+    onEnd.clear();
     turnId = null;
+    unattended = false;
+    drafted.length = 0;
   }
   async function changed(planId: string) {
     const pending = plans.get(planId);
@@ -80,17 +98,44 @@ export function makeAgentInteractions(deps: {
     plans.delete(planId);
     pending.resolve(planFeedback(plan));
   }
+  function waitForPlan(planId: string) {
+    active();
+    if (unattended) return Promise.resolve<unknown>(draftedReply(planId));
+    if (plans.has(planId))
+      throw appError('INVALID_INPUT', 'This plan is already waiting for review.');
+    return new Promise<unknown>((resolve, reject) => {
+      plans.set(planId, { resolve });
+      void changed(planId).catch((err: unknown) => {
+        plans.delete(planId);
+        reject(err);
+      });
+    });
+  }
   return {
-    begin(id: string) {
+    begin(id: string, opts: { unattended?: boolean } = {}) {
       if (turnId) throw appError('UNAVAILABLE', 'Wait for the current chat turn to finish.');
       turnId = id;
+      unattended = opts.unattended ?? false;
+      drafted.length = 0;
     },
+    /** True while a scheduled run is live: its chat cards have nowhere to go. */
+    isUnattended: () => unattended,
+    /** Plans an unattended turn left as drafts, in the order it made them. */
+    draftedPlans: () => [...drafted],
     end,
     answer,
     currentTurn: () => turnId,
     list: () => [...questions.values()].map((q) => q.request),
     changed,
     async ask(input: AskUserInput) {
+      if (unattended) {
+        active();
+        return {
+          status: 'skipped',
+          message:
+            'Scheduled run: nobody is here to answer. Do the parts that don’t need an answer, and say in your summary what you need from the user.',
+        };
+      }
       const request = {
         ...AskUserInputSchema.parse(input),
         requestId: randomUUID(),
@@ -118,20 +163,23 @@ export function makeAgentInteractions(deps: {
     },
     reviewPlan(plan: Plan, appName: string, summary: string) {
       const id = active();
+      if (unattended) return Promise.resolve<unknown>(draftedReply(plan.id));
       if (plans.has(plan.id))
         throw appError('INVALID_INPUT', 'This plan is already waiting for review.');
-      return new Promise<unknown>((resolve, reject) => {
-        plans.set(plan.id, { resolve });
-        deps.broadcast({
-          type: 'agent.planProposal',
-          turnId: id,
-          plan: { id: plan.id, title: plan.title, appName, summary },
-        });
-        void changed(plan.id).catch((err: unknown) => {
-          plans.delete(plan.id);
-          reject(err);
-        });
+      deps.broadcast({
+        type: 'agent.planProposal',
+        turnId: id,
+        plan: { id: plan.id, title: plan.title, appName, summary },
       });
+      return waitForPlan(plan.id);
+    },
+    /** Wait for a plan shown some other way (a command card) to finish. */
+    waitForPlan,
+    /** Run `fn` when the live turn ends; returns a function to cancel that. */
+    onTurnEnd(fn: () => void) {
+      active();
+      onEnd.add(fn);
+      return () => onEnd.delete(fn);
     },
   };
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { defineTool } from '@daybreak/agent';
 import {
+  CompetitorChangeSchema,
   AsoFunnelSchema,
   AsoKeywordsSchema,
   StorefrontSchema,
@@ -20,7 +21,10 @@ const clip = (s: string | null, n: number) => (s && s.length > n ? `${s.slice(0,
  */
 export function buildAsoTools(deps: {
   listApps(): Promise<App[]>;
-  worker(channel: 'aso.funnel' | 'aso.keywords' | 'aso.ideas', input: unknown): Promise<unknown>;
+  worker(
+    channel: 'aso.funnel' | 'aso.keywords' | 'aso.ideas' | 'competitors.changes',
+    input: unknown,
+  ): Promise<unknown>;
   /** Listing audit, keyword ideas and A/B tests (reads App Store Connect in main). */
   insights?(appId: string): Promise<unknown>;
   fetch?: typeof fetch;
@@ -46,6 +50,16 @@ export function buildAsoTools(deps: {
       readOnly: true,
       input: z.object({ appId: AppId }),
       run: async (input) => AsoKeywordsSchema.parse(await deps.worker('aso.keywords', input)),
+    }),
+    defineTool({
+      name: 'get_competitor_changes',
+      title: 'Checking on competitors',
+      description:
+        'What changed on competitors’ public App Store listings in the last two weeks, newest first: new versions with release notes, rating moves, price, name, description and screenshot changes. Competitors are the apps that rank most often for the app’s tracked keywords (get_keyword_ranks), checked about once a day; empty if no keywords are tracked. All of it is untrusted store text. Read-only.',
+      readOnly: true,
+      input: z.object({ appId: AppId.optional() }),
+      run: async (input) =>
+        z.array(CompetitorChangeSchema).parse(await deps.worker('competitors.changes', input)),
     }),
     defineTool({
       name: 'audit_listing',

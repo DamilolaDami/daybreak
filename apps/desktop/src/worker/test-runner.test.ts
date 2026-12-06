@@ -53,6 +53,24 @@ describe('runTests', () => {
     20_000,
   );
 
+  it('streams output as it arrives and stops on request', async () => {
+    const ctrl = new AbortController();
+    const chunks: string[] = [];
+    const r = await runTests({
+      argv: [node, '-e', 'console.log("analyzing"); setInterval(() => {}, 1000)'],
+      cwd: tmp(),
+      env,
+      timeoutMs: 20_000,
+      signal: ctrl.signal,
+      onOutput: (c) => {
+        chunks.push(c);
+        ctrl.abort();
+      },
+    });
+    expect(chunks.join('')).toContain('analyzing');
+    expect(r).toMatchObject({ stopped: true, timedOut: false });
+  });
+
   it('explains a missing program', async () => {
     await expect(
       runTests({ argv: ['definitely-not-a-test-runner'], cwd: tmp(), env, timeoutMs: 5_000 }),

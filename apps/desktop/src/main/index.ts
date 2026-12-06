@@ -26,6 +26,11 @@ import { makeScreenshotStaging } from './services/screenshots';
 import { makeMenuBar } from './menu-bar-tray';
 import { draftReleaseForBuild } from './services/store-setup';
 import { makeStoreWatcher } from './services/store-watcher';
+import { GUARD_EVERY_MS, makeRolloutGuard } from './services/rollout-guard';
+import { makeScheduledPrompts, SCHEDULE_TICK_MS } from './services/scheduled-prompts';
+import { rolloutsFor } from './services/agent-tools-rollouts';
+import { playAccountFor } from './services/credentials';
+import { createPlayVitalsReader } from '@daybreak/connector-google-play';
 import { ascClientFor } from './services/credentials';
 import { readStoreStatus } from '@daybreak/connector-app-store-connect';
 import { createMainWindow } from './windows/create-window';
@@ -106,6 +111,11 @@ app.whenReady().then(async () => {
     broadcast,
     getPlan: (planId) => call('plans.get', { planId }),
   });
+  // A scheduled run has no chat to show cards in; its work is its draft plans.
+  const chatBroadcast = (event: AppEvent) => {
+    if (event.type.startsWith('agent.') && interactions.isUnattended()) return;
+    broadcast(event);
+  };
   const tools = await startAgentToolServer(
     {
       listApps: () => call('apps.list', {}) as never,
@@ -114,7 +124,7 @@ app.whenReady().then(async () => {
       createPlan: (plan) => call('plans.create', plan) as never,
       reviewsByIds: (ids) => call('reviews.byIds', { ids }) as never,
       worker: (channel, input) => call(channel, input),
-      broadcast,
+      broadcast: chatBroadcast,
       interactions,
       staging,
     },
@@ -182,6 +192,42 @@ app.whenReady().then(async () => {
     warn: (m) => console.warn(`[store-watch] ${m}`),
   });
 
+  const guard = makeRolloutGuard({
+    listApps: () => call('apps.list', {}) as never,
+    rollouts: (a) => rolloutsFor({ credentialDb }, a),
+    vitals: async (a) => {
+      if (!a.playCredentialId || !a.packageName) return null;
+      const reader = createPlayVitalsReader(await playAccountFor(credentialDb, a.playCredentialId));
+      const [crash, anr] = await Promise.all([
+        reader.crashRate(a.packageName, 14),
+        reader.anrRate(a.packageName, 14).catch(() => []),
+      ]);
+      return { crash, anr };
+    },
+    crashes: (appId) => call('crashes.list', { appId }),
+    claim: async (key) =>
+      ((await call('rollouts.claimAlarm', { key })) as { first: boolean }).first,
+    createPlan: (plan: Plan) => call('plans.create', plan) as Promise<Plan>,
+    emit: (event) => {
+      broadcast(event);
+      notifier.onEvent(event);
+    },
+    warn: (m) => console.warn(`[rollout-guard] ${m}`),
+  });
+  setInterval(() => void guard.tick(), GUARD_EVERY_MS);
+
+  const schedules = makeScheduledPrompts({
+    worker: (channel, input) => call(channel, input),
+    interactions,
+    listApps: () => call('apps.list', {}) as never,
+    broadcast: (event) => {
+      broadcast(event);
+      notifier.onEvent(event);
+    },
+    warn: (m) => console.warn(`[schedules] ${m}`),
+  });
+  setInterval(() => void schedules.tick(), SCHEDULE_TICK_MS);
+
   let lastStorePoll = 0;
   const pollStore = () => {
     if (!syncIsDue(lastStorePoll, preferences.storeSyncMinutes, Date.now())) return;
@@ -209,6 +255,7 @@ app.whenReady().then(async () => {
       throw new Error(`Unknown worker request ${String(method)}`);
     },
     onEvent: (event) => {
+      if (event.type === 'agent.stream' && event.turnId.startsWith('schedule-')) return;
       broadcast(event);
       notifier.onEvent(event);
       menuBar.onEvent(event);
@@ -217,6 +264,7 @@ app.whenReady().then(async () => {
           .then((s) => {
             applySettings(s);
             pollStore();
+            void guard.tick();
           })
           .catch(() => undefined);
       }
@@ -238,6 +286,7 @@ app.whenReady().then(async () => {
       storeSetup,
       staging,
       onSettings: applySettings,
+      schedules,
       menuBar: {
         openMain: ({ navigate }) => {
           menuBar.hidePopover();

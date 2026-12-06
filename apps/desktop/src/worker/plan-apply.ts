@@ -2,7 +2,14 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { App, AppEvent, TestCommand } from '@daybreak/contracts';
+import {
+  BUILD_UPLOAD_STEP,
+  BuildUploadStepSchema,
+  COMMAND_STEP,
+  type App,
+  type AppEvent,
+  type TestCommand,
+} from '@daybreak/contracts';
 import {
   applyPlan,
   ASC_STEP,
@@ -69,6 +76,11 @@ import {
 import type { PlanRepoImpl } from '@daybreak/db';
 import type { WorkerRequests } from '../shared/worker-protocol';
 import { repoFixExecutors } from './repo-fix';
+import type { CommandRuns } from './command-runs';
+import { githubExecutors } from './github-issues';
+import { localizationExecutors } from './localization-executors';
+import { offerExecutors } from './offer-executors';
+import { uploadAab, uploadIpa } from './release-upload';
 import { testEnv } from './test-runner';
 import { effectivePath } from '@daybreak/llm';
 
@@ -149,6 +161,8 @@ export async function runPlan(
     plans: PlanRepoImpl;
     app: (id: string) => App | null;
     testCommand: (appId: string) => TestCommand | null;
+    /** Runs approved one-step command plans (ADR 0022). */
+    commands?: Pick<CommandRuns, 'runStep' | 'buildAndUpload'>;
     audit: AuditLog;
     secret(credentialId: string): Promise<WorkerRequests['secret.forCredential']['result']>;
     emit(e: AppEvent): void;
@@ -208,6 +222,41 @@ export async function runPlan(
   // the store before writing.
   const as = <T>(i: unknown) => i as T;
   const executors: Record<string, StepExecutor> = {
+    ...githubExecutors(),
+    ...localizationExecutors(withAsc),
+    ...offerExecutors(withAsc, ascAppId),
+    [COMMAND_STEP]: (i, ctx) => {
+      if (!deps.commands) throw appError('UNAVAILABLE', 'Commands can’t run here.');
+      // The step id is the run id, so the chat card follows this run's output.
+      return deps.commands.runStep(app.id, ctx.idempotencyKey, i);
+    },
+    [BUILD_UPLOAD_STEP]: async (i, ctx) => {
+      if (!deps.commands) throw appError('UNAVAILABLE', 'Builds can’t run here.');
+      const step = BuildUploadStepSchema.parse(i);
+      return deps.commands.buildAndUpload(
+        app.id,
+        ctx.idempotencyKey,
+        step,
+        async (file, signal) => {
+          if (step.store === 'app_store') {
+            if (!app.ascCredentialId)
+              throw appError('NOT_FOUND', 'This app is not connected to App Store Connect.');
+            return uploadIpa(file, await deps.secret(app.ascCredentialId), {
+              path: await effectivePath(),
+              signal,
+            });
+          }
+          if (!app.playCredentialId || !app.packageName)
+            throw appError('NOT_FOUND', 'This app is not connected to Google Play.');
+          return uploadAab(
+            file,
+            await deps.secret(app.playCredentialId),
+            app.packageName,
+            step.notes,
+          );
+        },
+      );
+    },
     ...repoFixExecutors({
       appId: app.id,
       repoPath: app.repoPath,

@@ -114,7 +114,7 @@ function NoteDialog({
       open
       onClose={onClose}
       labelledBy={id}
-      className="h-auto w-[min(560px,calc(100vw-48px))]"
+      className="w-[min(560px,calc(100vw-48px))]"
     >
       <form
         data-autofocus
@@ -169,7 +169,7 @@ function DeleteDialog({ note, onClose }: { note: Memory; onClose(): void }) {
       open
       onClose={onClose}
       labelledBy={id}
-      className="h-auto w-[min(520px,calc(100vw-48px))]"
+      className="w-[min(520px,calc(100vw-48px))]"
     >
       <div data-autofocus className="flex flex-col gap-4 p-6">
         <h2 id={id} className="text-lg font-semibold">

@@ -24,7 +24,7 @@ export function AddAppWizard() {
       onClose={closeAddApp}
       labelledBy={titleId}
       describedBy={blurbId}
-      className="h-[640px]"
+      className="h-[min(560px,calc(100vh-96px))] overflow-hidden"
     >
       <WizardBody
         titleId={titleId}

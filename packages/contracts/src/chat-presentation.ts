@@ -150,6 +150,15 @@ export const ChatBlockSchema = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('details'), title: Label, body: Text }).strict(),
+  /** Text the user pastes somewhere Daybreak can't write to, with a Copy button. */
+  z
+    .object({
+      kind: z.literal('copyable'),
+      title: Label,
+      text: z.string().trim().min(1).max(6000),
+      hint: z.string().max(200).optional(),
+    })
+    .strict(),
 ]);
 export type ChatBlock = z.infer<typeof ChatBlockSchema>;
 export const ChatSourceSchema = z

@@ -15,3 +15,8 @@ export * from './fix-plan';
 export * from './rollout-plan';
 export * from './play-listing-plan';
 export * from './price-change-plan';
+export * from './command-plan';
+export * from './issue-plan';
+export * from './localization-plan';
+export * from './build-upload-plan';
+export * from './offers-plan';

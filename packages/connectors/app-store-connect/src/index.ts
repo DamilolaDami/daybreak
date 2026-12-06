@@ -317,3 +317,5 @@ export * from './itunes';
 export * from './screenshots';
 export * from './app-store-settings';
 export * from './experiments';
+export * from './localizations';
+export * from './offers';

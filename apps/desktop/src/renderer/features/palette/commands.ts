@@ -1,4 +1,5 @@
 import { useAppStoreSettingsDialog } from '../app/app-store-settings-state';
+import { useCommandsDialog } from '../settings/commands-dialog-state';
 import { useReleases } from '../releases/release-store';
 import { useAppRemoval } from '../apps/remove-app-store';
 import type { App, PlanSummary, Background } from '@daybreak/contracts';
@@ -138,6 +139,15 @@ export function buildCommands(d: CommandDeps): Command[] {
           run: () => useAppStoreSettingsDialog.getState().open(app.id, 'ageRating'),
         },
       ]),
+    ...d.apps
+      .filter((app) => app.repoPath)
+      .map<Command>((app) => ({
+        id: `commands:${app.id}`,
+        group: 'Apps',
+        label: `Commands the agent can run for ${app.name}`,
+        keywords: 'shell terminal cli run allow lint test analyze build fastlane',
+        run: () => useCommandsDialog.getState().open(app),
+      })),
     ...d.apps.map<Command>((app) => ({
       id: `remove-app:${app.id}`,
       group: 'Apps',
@@ -322,7 +332,11 @@ export function buildCommands(d: CommandDeps): Command[] {
           'Appearance',
           'theme background wallpaper glass blur opacity intensity accent color',
         ],
-        ['agents', 'Agents', 'claude codex model default agent'],
+        [
+          'agents',
+          'Agents',
+          'claude codex model default agent scheduled prompts schedule recurring every monday',
+        ],
         ['keys', 'Store keys', 'vendor number credentials api'],
         ['apps', 'Apps', 'connected'],
         ['budget', 'Budget', 'spend cap cost'],

@@ -4,6 +4,7 @@ import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from './Button';
 import { IconButton } from './IconButton';
+import { TextArea } from './TextField';
 import { placeTip, Tip, TIP_OPEN_DELAY_MS } from './Tip';
 
 afterEach(cleanup);
@@ -155,5 +156,24 @@ describe('placeTip', () => {
         vp,
       ),
     ).toEqual({ side: 'top', align: 'end' });
+  });
+});
+
+describe('TextArea', () => {
+  it('is labelled, takes multi-line text, and wires its error to the field', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(
+      <TextArea label="Prompt" required error="Too short" onChange={onChange} />,
+    );
+    const field = screen.getByRole('textbox', { name: /Prompt/ });
+    await user.tab();
+    expect(document.activeElement).toBe(field);
+    await user.keyboard('one{Enter}two');
+    expect((field as HTMLTextAreaElement).value).toBe('one\ntwo');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    const desc = field.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(desc)?.textContent).toBe('Too short');
+    await noAxeViolations(container);
   });
 });

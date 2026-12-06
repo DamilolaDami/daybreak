@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AppProposalSchema } from './events';
 import { AskUserRequestSchema, AskUserResponseSchema } from './interaction';
 import { MemoryProposalSchema } from './memory';
+import { CommandRunViewSchema } from './app-command';
 
 /** Saved cards are validated on both IPC reads and writes, including after reload. */
 export const ChatPartSchema = z.discriminatedUnion('kind', [
@@ -31,6 +32,7 @@ export const ChatPartSchema = z.discriminatedUnion('kind', [
     kind: z.literal('plan'),
     plan: z.object({ id: z.string(), title: z.string(), appName: z.string(), summary: z.string() }),
   }),
+  z.object({ kind: z.literal('command'), run: CommandRunViewSchema }),
   z.object({
     kind: z.literal('question'),
     request: AskUserRequestSchema,

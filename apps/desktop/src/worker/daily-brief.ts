@@ -10,6 +10,7 @@ import {
   type Review,
   type StoreRejection,
   type AsoAlert,
+  type CompetitorChange,
 } from '@daybreak/contracts';
 import { composeBrief, dayRange, salesSeries, type StoredCredential } from '@daybreak/core';
 import type { SalesRepo, SettingsRepo } from '@daybreak/db';
@@ -34,6 +35,8 @@ interface Deps {
   rejections?: () => StoreRejection[];
   /** Search terms that fell or conversion that dropped (Search & ASO). */
   asoAlerts?: () => AsoAlert[];
+  /** Changes on competitors' listings (competitor watch). */
+  competitorChanges?: () => CompetitorChange[];
   emit(e: AppEvent): void;
   now?: () => number;
 }
@@ -88,6 +91,7 @@ export function writeBrief(deps: Deps): DailyBrief {
       ),
       rejections: deps.rejections?.() ?? [],
       asoAlerts: deps.asoAlerts?.() ?? [],
+      competitorChanges: deps.competitorChanges?.() ?? [],
       setup: needsVendor
         ? [
             {

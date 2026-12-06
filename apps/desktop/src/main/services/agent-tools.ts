@@ -28,7 +28,13 @@ import { subscriptionMetrics } from './revenuecat';
 import { ascClientFor } from './credentials';
 import { buildMetricsTools } from './agent-tools-metrics';
 import { buildRepoTools } from './agent-tools-repo';
+import { buildCommandTools } from './agent-tools-commands';
+import { buildGithubTools } from './agent-tools-github';
 import { buildRolloutTools } from './agent-tools-rollouts';
+import { buildLocalizationTools } from './agent-tools-localization';
+import { buildOfferTools } from './agent-tools-offers';
+import { buildBuildTools } from './agent-tools-build';
+import { buildRejectionTools } from './agent-tools-rejection';
 import { buildMemoryTools } from './agent-tools-memory';
 import { buildInsightTools } from './agent-tools-insights';
 import { buildPlayTools } from './agent-tools-play';
@@ -199,7 +205,13 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildAppTools(deps),
     ...buildCrashTools(deps),
     ...buildRepoTools(deps),
+    ...buildCommandTools(deps),
+    ...buildGithubTools(deps),
     ...buildRolloutTools(deps),
+    ...buildLocalizationTools(deps),
+    ...buildOfferTools(deps),
+    ...buildBuildTools(deps),
+    ...buildRejectionTools(deps),
     ...buildMemoryTools(deps),
     ...buildInsightTools(deps),
     ...buildPlayTools(deps),

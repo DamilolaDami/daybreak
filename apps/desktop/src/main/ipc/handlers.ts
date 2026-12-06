@@ -58,6 +58,8 @@ export function buildHandlers(deps: {
   onSettings?(settings: SettingsView): void;
   /** The menu bar popover asks main to show the main window, or to close it. */
   menuBar?: { openMain(input: ParsedInput<'menubar.openMain'>): void; hide(): void };
+  /** Runs scheduled prompts as unattended agent turns (main owns the turn). */
+  schedules?: { runNow(input: unknown): Promise<{ started: boolean; reason: string | null }> };
 }): Handlers {
   const updater = makeUpdateChecker({
     version: app.getVersion(),
@@ -148,6 +150,19 @@ export function buildHandlers(deps: {
     'memory.delete': forward('memory.delete'),
     'apps.testCommand': forward('apps.testCommand'),
     'apps.setTestCommand': forward('apps.setTestCommand'),
+    'apps.commands': forward('apps.commands'),
+    'apps.saveCommand': forward('apps.saveCommand'),
+    'schedules.list': forward('schedules.list'),
+    'apps.releaseBuilds': forward('apps.releaseBuilds'),
+    'apps.setReleaseBuild': forward('apps.setReleaseBuild'),
+    'schedules.save': forward('schedules.save'),
+    'schedules.remove': forward('schedules.remove'),
+    'schedules.runNow': async (input) =>
+      deps.schedules
+        ? deps.schedules.runNow(input)
+        : { started: false, reason: 'Scheduled prompts aren’t available here.' },
+    'apps.removeCommand': forward('apps.removeCommand'),
+    'commands.stop': forward('commands.stop'),
     'aso.enable': ({ appId }) => draftAnalyticsPlan(deps.storeSetup, appId),
     'recap.latest': forward('recap.latest'),
     'recap.refresh': forward('recap.refresh'),
