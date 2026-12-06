@@ -54,7 +54,9 @@ export function Dialog({
         onClose();
       }}
       className={cn(
-        'dialog [&:not([open])]:hidden m-auto max-h-[min(720px,calc(100vh-48px))] w-[min(880px,calc(100vw-48px))] overflow-hidden p-0',
+        // Size to content up to a cap that leaves the window visible around it;
+        // long content scrolls inside rather than being clipped.
+        'dialog [&:not([open])]:hidden m-auto max-h-[min(720px,calc(100vh-96px))] w-[min(880px,calc(100vw-48px))] overflow-y-auto p-0',
         'rounded-2xl border border-card-border bg-bg text-fg shadow-2xl',
         className,
       )}

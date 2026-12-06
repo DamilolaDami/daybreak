@@ -30,7 +30,7 @@ export function AppStoreSettingsDialog() {
       open={target !== null}
       onClose={close}
       labelledBy={titleId}
-      className="flex max-h-[min(860px,calc(100vh-48px))] w-[min(760px,calc(100vw-48px))] flex-col"
+      className="flex max-h-[min(720px,calc(100vh-96px))] w-[min(760px,calc(100vw-48px))] flex-col overflow-hidden"
     >
       <header className="flex shrink-0 items-center gap-3 border-b border-border px-6 py-5">
         <h2 id={titleId} className="flex-1 text-[20px] font-bold tracking-[-0.02em]">

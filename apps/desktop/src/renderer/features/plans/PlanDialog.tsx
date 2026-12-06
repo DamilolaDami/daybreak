@@ -21,7 +21,7 @@ export function PlanDialog() {
       open={planDialogOpen}
       onClose={closePlan}
       labelledBy={titleId}
-      className="flex h-[min(800px,calc(100vh-48px))] max-h-[calc(100vh-48px)] w-[min(1120px,calc(100vw-48px))] flex-col"
+      className="flex h-[min(640px,calc(100vh-96px))] w-[min(1120px,calc(100vw-48px))] flex-col overflow-hidden"
     >
       <h2 id={titleId} className="sr-only">
         {showing ? 'Review plan' : 'Plans'}

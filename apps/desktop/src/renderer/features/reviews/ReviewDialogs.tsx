@@ -14,7 +14,7 @@ export function ReviewDialogs() {
         open={ui.reviewDialogOpen}
         labelledBy={id}
         onClose={ui.closeReview}
-        className="flex max-h-[calc(100vh-48px)] w-[min(850px,calc(100vw-48px))] flex-col"
+        className="flex max-h-[min(720px,calc(100vh-96px))] w-[min(850px,calc(100vw-48px))] flex-col overflow-hidden"
       >
         <header className="flex shrink-0 items-center border-b border-border px-6 py-3">
           <h2 id={id} className="flex-1 font-semibold">

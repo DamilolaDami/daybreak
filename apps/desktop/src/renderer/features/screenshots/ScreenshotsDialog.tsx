@@ -30,7 +30,7 @@ export function ScreenshotsDialog() {
       open={app !== null}
       onClose={closeScreenshots}
       labelledBy={titleId}
-      className="flex h-[min(820px,calc(100vh-48px))] w-[min(1080px,calc(100vw-48px))] flex-col"
+      className="flex max-h-[min(680px,calc(100vh-96px))] w-[min(1000px,calc(100vw-48px))] flex-col overflow-hidden"
     >
       {app && (
         <div data-autofocus className="flex min-h-0 flex-1 flex-col overflow-y-auto">
