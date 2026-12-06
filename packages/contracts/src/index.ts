@@ -28,3 +28,4 @@ export * from './memory';
 export * from './test-command';
 export * from './app-command';
 export * from './play-listing';
+export * from './localization';

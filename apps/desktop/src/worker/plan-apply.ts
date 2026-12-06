@@ -71,6 +71,7 @@ import type { WorkerRequests } from '../shared/worker-protocol';
 import { repoFixExecutors } from './repo-fix';
 import type { CommandRuns } from './command-runs';
 import { githubExecutors } from './github-issues';
+import { localizationExecutors } from './localization-executors';
 import { testEnv } from './test-runner';
 import { effectivePath } from '@daybreak/llm';
 
@@ -213,6 +214,7 @@ export async function runPlan(
   const as = <T>(i: unknown) => i as T;
   const executors: Record<string, StepExecutor> = {
     ...githubExecutors(),
+    ...localizationExecutors(withAsc),
     [COMMAND_STEP]: (i, ctx) => {
       if (!deps.commands) throw appError('UNAVAILABLE', 'Commands can’t run here.');
       // The step id is the run id, so the chat card follows this run's output.
