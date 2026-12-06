@@ -79,6 +79,7 @@ import {
   syncAso,
 } from './aso-sync';
 import { asoOverview, briefAsoAlerts, ideasFor } from './aso-insights';
+import { competitorChanges, competitorWatchDue, watchCompetitors } from './competitor-watch';
 import {
   SALES_JOB,
   salesCredentials,
@@ -209,6 +210,7 @@ async function main() {
     crashes: crashRepo,
     rejections: () => currentRejections(storeDeps),
     asoAlerts: () => briefAsoAlerts({ apps, aso: createAsoRepo(db), settings }),
+    competitorChanges: () => competitorChanges({ apps, settings }),
     emit: (event: AppEvent) => send({ kind: 'event', event }),
   };
   const recapDeps = {
@@ -626,6 +628,10 @@ async function main() {
     },
     'store.markDrafted': (raw) => markDrafted(raw, storeDeps),
     'rollouts.claimAlarm': (raw) => claimRolloutAlarm(settings, raw),
+    'competitors.changes': (raw) => {
+      const { appId } = z.object({ appId: z.string().uuid().optional() }).parse(raw);
+      return competitorChanges({ apps, settings }, appId).slice(0, 40);
+    },
     'brief.setRules': (raw) => setBriefRules(settings, contract['brief.setRules'].input.parse(raw)),
     'settings.get': () => settingsView(),
     'settings.update': (raw) => {
@@ -764,6 +770,12 @@ async function main() {
       lastAsoSchedule = Date.now();
       for (const a of asoApps(apps.list(), settings)) queueAso(a.id);
     }
+    // Competitors' public listings, about once a day; nothing to queue, it's a few lookups.
+    const watch = { apps, aso: createAsoRepo(db), settings };
+    if (competitorWatchDue(watch))
+      watchCompetitors(watch).catch((err: unknown) =>
+        console.warn('[worker] competitor watch failed', err),
+      );
     // Crashes every 30 minutes: spikes matter within the hour, not the day.
     if (syncIsDue(lastCrashSchedule, preferences.crashSyncMinutes, Date.now())) {
       lastCrashSchedule = Date.now();

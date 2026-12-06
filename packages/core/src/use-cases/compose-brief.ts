@@ -8,6 +8,7 @@ import type {
   SalesDay,
   StoreRejection,
   AsoAlert,
+  CompetitorChange,
 } from '@daybreak/contracts';
 
 export interface BriefInput {
@@ -30,6 +31,8 @@ export interface BriefInput {
   }[];
   /** Search terms that fell, or conversion that dropped (see asoAlerts). */
   asoAlerts?: AsoAlert[];
+  /** What competitors changed on their listings (see diffCompetitor). */
+  competitorChanges?: CompetitorChange[];
   /** App Store versions Apple rejected that are still waiting on the user. */
   rejections?: StoreRejection[];
   /** Apps that can't sync sales yet, and why. */
@@ -196,6 +199,33 @@ export function composeBrief(input: BriefInput, rules: BriefRules, now: number):
       target: { type: 'app', appId: a.appId, tab: 'aso' },
       // Below crashes and unhappy reviews, above a plain downloads dip.
       score: 45 + Math.min(20, Math.round(a.severity / 4)),
+    });
+  }
+  // Competitor news is context, not work: one quiet task per app, below everything else.
+  const rivals = new Map<string, CompetitorChange[]>();
+  for (const c of input.competitorChanges ?? []) {
+    if (!live.has(c.appId) || c.at < input.since) continue;
+    rivals.set(c.appId, [...(rivals.get(c.appId) ?? []), c]);
+  }
+  const KIND_ORDER = ['version', 'price', 'name', 'rating', 'listing'];
+  for (const [appId, list] of rivals) {
+    const sorted = [...list].sort(
+      (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind),
+    );
+    const lead = sorted[0];
+    if (!lead) continue;
+    const rest = sorted.slice(1).map((c) => c.title);
+    tasks.push({
+      id: `competitor:${appId}:${lead.competitorId}:${lead.kind}`,
+      kind: 'competitor',
+      title: lead.title,
+      why: rest.length
+        ? `Also: ${rest.slice(0, 2).join('; ')}${rest.length > 2 ? ` and ${plural(rest.length - 2, 'more change')}` : ''}.`
+        : lead.detail,
+      action: 'Compare listings',
+      appId,
+      target: { type: 'app', appId, tab: 'aso' },
+      score: 20 + Math.min(10, list.length * 2),
     });
   }
   for (const s of input.setup) {

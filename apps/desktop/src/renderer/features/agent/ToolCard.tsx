@@ -55,6 +55,7 @@ const TITLES: Record<string, [string, string]> = {
   get_recent_decisions: ['Reading recent decisions', 'Read recent decisions'],
   get_release_diff: ['Comparing two releases', 'Compared two releases'],
   get_rollouts: ['Reading your rollouts', 'Read your rollouts'],
+  get_competitor_changes: ['Checking on competitors', 'Checked on competitors'],
   get_localizations: ['Reading your App Store languages', 'Read your App Store languages'],
   propose_localizations: ['Drafting translations', 'Drafted translations to review'],
   get_play_vitals: ['Reading Android vitals', 'Read Android vitals'],

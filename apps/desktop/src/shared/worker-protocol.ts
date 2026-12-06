@@ -94,6 +94,7 @@ export const internalWorkerChannels = [
   'commands.runListed',
   'commands.checkFix',
   'rollouts.claimAlarm',
+  'competitors.changes',
   'commands.listed',
   'commands.result',
 ] as const;

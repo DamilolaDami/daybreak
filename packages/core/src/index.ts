@@ -14,3 +14,4 @@ export * from './use-cases/weekly-recap';
 export * from './use-cases/aso';
 export * from './use-cases/aso-insights';
 export * from './use-cases/rollout-guard';
+export * from './use-cases/competitor-watch';

@@ -198,4 +198,33 @@ describe('daily brief', () => {
       story: 'No new downloads on Saturday.',
     });
   });
+
+  it('folds competitor news into one quiet task per app, only since the last brief', () => {
+    const c = (kind: 'version' | 'rating', title: string, at = NOW - 3_600_000) => ({
+      appId: A,
+      competitorId: '42',
+      competitorName: 'Budgetly',
+      kind,
+      title,
+      detail: 'Dark mode',
+      at,
+    });
+    const b = composeBrief(
+      base({
+        competitorChanges: [
+          c('rating', 'Budgetly’s rating fell to 4.4'),
+          c('version', 'Budgetly shipped 4.2'),
+          c('version', 'Old news', NOW - 9 * 86_400_000),
+        ],
+      }),
+      rules,
+      NOW,
+    );
+    const t = b.top.find((x) => x.kind === 'competitor');
+    expect(t).toMatchObject({
+      title: 'Budgetly shipped 4.2',
+      why: 'Also: Budgetly’s rating fell to 4.4.',
+      target: { type: 'app', appId: A, tab: 'aso' },
+    });
+  });
 });
