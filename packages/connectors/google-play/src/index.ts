@@ -395,3 +395,4 @@ export * from './subscriptions';
 export * from './tracks';
 export * from './vitals';
 export * from './listing';
+export * from './upload';

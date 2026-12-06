@@ -32,6 +32,7 @@ import { buildCommandTools } from './agent-tools-commands';
 import { buildGithubTools } from './agent-tools-github';
 import { buildRolloutTools } from './agent-tools-rollouts';
 import { buildLocalizationTools } from './agent-tools-localization';
+import { buildBuildTools } from './agent-tools-build';
 import { buildMemoryTools } from './agent-tools-memory';
 import { buildInsightTools } from './agent-tools-insights';
 import { buildPlayTools } from './agent-tools-play';
@@ -206,6 +207,7 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildGithubTools(deps),
     ...buildRolloutTools(deps),
     ...buildLocalizationTools(deps),
+    ...buildBuildTools(deps),
     ...buildMemoryTools(deps),
     ...buildInsightTools(deps),
     ...buildPlayTools(deps),

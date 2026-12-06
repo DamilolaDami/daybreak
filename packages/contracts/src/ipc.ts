@@ -3,6 +3,7 @@ import { memoryContract } from './memory';
 import { testCommandContract } from './test-command';
 import { appCommandContract } from './app-command';
 import { scheduledPromptContract } from './scheduled-prompts';
+import { releaseBuildContract } from './release-build';
 import { AppStoreChangesSchema, AppStoreSettingsSchema } from './app-store-settings';
 import { UpdateStatusSchema } from './updates';
 import {
@@ -679,6 +680,7 @@ export const contract = {
   ...testCommandContract,
   ...appCommandContract,
   ...scheduledPromptContract,
+  ...releaseBuildContract,
 } as const;
 
 export type Contract = typeof contract;

@@ -701,3 +701,18 @@ export const useScheduleActions = () => {
     }),
   };
 };
+
+/** How an app is built for each store, and what its repo suggests (ADR 0023). */
+export const useReleaseBuilds = (appId: string) =>
+  useQuery({
+    queryKey: ['apps.releaseBuilds', appId],
+    queryFn: () => call('apps.releaseBuilds', { appId }),
+  });
+
+export const useSetReleaseBuild = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: Input<'apps.setReleaseBuild'>) => call('apps.setReleaseBuild', i),
+    onSuccess: (_, i) => qc.invalidateQueries({ queryKey: ['apps.releaseBuilds', i.appId] }),
+  });
+};

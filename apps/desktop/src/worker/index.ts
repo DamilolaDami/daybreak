@@ -80,6 +80,7 @@ import {
 } from './aso-sync';
 import { asoOverview, briefAsoAlerts, ideasFor } from './aso-insights';
 import { makeSchedules } from './scheduled-prompts';
+import { makeReleaseBuilds } from './release-builds';
 import { competitorChanges, competitorWatchDue, watchCompetitors } from './competitor-watch';
 import {
   SALES_JOB,
@@ -680,6 +681,7 @@ async function main() {
     ...testCommandHandlers(testCommands, (id) => apps.get(id) !== null),
     ...commandRuns.handlers,
     ...schedules.handlers,
+    ...makeReleaseBuilds({ settings, app: (id) => apps.get(id) }),
     ...schedules.internal,
     // Main-only: a listed command the agent asked for, and a finished run's output.
     'commands.runListed': (raw: unknown) => commandRuns.runListed(raw),

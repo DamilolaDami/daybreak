@@ -18,3 +18,4 @@ export * from './price-change-plan';
 export * from './command-plan';
 export * from './issue-plan';
 export * from './localization-plan';
+export * from './build-upload-plan';

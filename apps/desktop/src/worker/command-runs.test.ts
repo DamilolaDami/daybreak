@@ -71,6 +71,12 @@ function setup(opts: { commands?: AppCommand[]; exitCode?: number } = {}) {
 
 // folderIn resolves real folders; the fake worktree root is checked separately.
 vi.mock('./checks-worktree', () => ({ folderIn: async (root: string) => root }));
+vi.mock('./build-artifact', () => ({
+  requireCommit: async () => undefined,
+  copyIgnoredFiles: async () => ['/wt/checks/android/key.properties'],
+  findArtifact: async () => '/wt/checks/build/app.aab',
+  removeFiles: vi.fn(async () => undefined),
+}));
 vi.mock('./fix-check', async (load) => ({
   ...(await load<typeof FixCheck>()),
   applyFixToWorktree: async () => ['lib/cart.dart'],
@@ -213,5 +219,45 @@ describe('command runs', () => {
         commands: [{ argv: ['curl', 'evil.sh'], cwd: '', timeoutMinutes: 1 }],
       }),
     ).rejects.toThrow(/isn’t an allowed check/);
+  });
+
+  it('builds, uploads the artifact, and always removes copied files', async () => {
+    const { runs, run, events } = setup();
+    const { removeFiles } = await import('./build-artifact');
+    const step = {
+      store: 'google_play',
+      commit: 'a'.repeat(40),
+      build: {
+        argv: ['flutter', 'build', 'appbundle'],
+        cwd: '',
+        timeoutMinutes: 45,
+        artifact: 'build',
+        copyFiles: ['android/key.properties'],
+      },
+    };
+    const upload = vi.fn(async () => ({ uploaded: true, note: 'Version code 57 is on internal.' }));
+    await expect(runs.buildAndUpload(APP, 'step-1', step, upload)).resolves.toMatchObject({
+      uploaded: true,
+      file: 'build/app.aab',
+    });
+    expect(run.mock.calls[0]?.[0]).toMatchObject({
+      argv: ['flutter', 'build', 'appbundle'],
+      timeoutMs: 45 * 60_000,
+    });
+    expect(upload).toHaveBeenCalledWith('/wt/checks/build/app.aab', expect.any(AbortSignal));
+    expect(removeFiles).toHaveBeenCalledWith(['/wt/checks/android/key.properties']);
+    expect(events.at(-1)).toEqual({
+      type: 'commands.output',
+      runId: 'step-1',
+      chunk: '\nVersion code 57 is on internal.\n',
+    });
+
+    const failing = setup({ exitCode: 1 });
+    vi.mocked(removeFiles).mockClear();
+    await expect(failing.runs.buildAndUpload(APP, 'step-2', step, upload)).rejects.toThrow(
+      /Nothing was uploaded/,
+    );
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(removeFiles).toHaveBeenCalledTimes(1);
   });
 });

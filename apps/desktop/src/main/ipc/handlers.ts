@@ -153,6 +153,8 @@ export function buildHandlers(deps: {
     'apps.commands': forward('apps.commands'),
     'apps.saveCommand': forward('apps.saveCommand'),
     'schedules.list': forward('schedules.list'),
+    'apps.releaseBuilds': forward('apps.releaseBuilds'),
+    'apps.setReleaseBuild': forward('apps.setReleaseBuild'),
     'schedules.save': forward('schedules.save'),
     'schedules.remove': forward('schedules.remove'),
     'schedules.runNow': async (input) =>

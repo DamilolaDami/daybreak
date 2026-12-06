@@ -73,6 +73,8 @@ export const workerChannels = [
   'schedules.list',
   'schedules.save',
   'schedules.remove',
+  'apps.releaseBuilds',
+  'apps.setReleaseBuild',
   'apps.removeCommand',
   'commands.stop',
 ] as const;

@@ -48,9 +48,11 @@ function setup() {
   const invoke = vi.fn(async (channel: string, input: { command?: object }) =>
     channel === 'apps.commands'
       ? { ok: true, data: { commands: [analyze], suggestions: [tests] } }
-      : channel === 'apps.saveCommand'
-        ? { ok: true, data: { ...analyze, ...input.command } }
-        : { ok: true, data: { ok: true } },
+      : channel === 'apps.releaseBuilds'
+        ? { ok: true, data: { builds: { app_store: null, google_play: null }, suggestions: [] } }
+        : channel === 'apps.saveCommand'
+          ? { ok: true, data: { ...analyze, ...input.command } }
+          : { ok: true, data: { ok: true } },
   );
   Object.defineProperty(window, 'daybreak', { configurable: true, value: { invoke } });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

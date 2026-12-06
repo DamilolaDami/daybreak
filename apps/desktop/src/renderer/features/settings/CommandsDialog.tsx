@@ -8,6 +8,7 @@ import {
 import { Button, Dialog } from '@daybreak/ui';
 import { AppErrorClient, useAppCommands, useCommandActions } from '../../lib/ipc';
 import { CommandForm, MODES } from './CommandForm';
+import { ReleaseBuilds } from './ReleaseBuilds';
 import { Mono, Select } from './parts';
 import { useCommandsDialog } from './commands-dialog-state';
 
@@ -113,6 +114,8 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
           </h3>
           <CommandForm appId={app.id} />
         </section>
+
+        <ReleaseBuilds appId={app.id} />
 
         <div className="flex justify-end">
           <Button variant="ghost" onClick={onClose}>

@@ -149,3 +149,12 @@ export async function originUrl(repo: string): Promise<string | null> {
     .then((s) => s.trim() || null)
     .catch(() => null);
 }
+
+/** The commit HEAD points at, and the branch name if it's on one. */
+export async function headCommit(repo: string): Promise<{ sha: string; branch: string | null }> {
+  const sha = (await git(repo, ['rev-parse', 'HEAD'])).trim();
+  const branch = await git(repo, ['symbolic-ref', '--quiet', '--short', 'HEAD'])
+    .then((s) => s.trim() || null)
+    .catch(() => null);
+  return { sha, branch };
+}

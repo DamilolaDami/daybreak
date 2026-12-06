@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  BuildUploadStepSchema,
   CommandSpecSchema,
   contract,
   sameCommand,
@@ -15,6 +16,7 @@ import { folderIn, prepareChecksWorktree } from './checks-worktree';
 import { suggestForRepo } from './command-detect';
 import { runTests } from './test-runner';
 import { applyFixToWorktree, FixChangesSchema } from './fix-check';
+import { copyIgnoredFiles, findArtifact, removeFiles, requireCommit } from './build-artifact';
 
 /**
  * Runs the commands the agent asks for (ADR 0022), one at a time per app, in
@@ -208,6 +210,45 @@ export function makeCommandRuns(deps: CommandRunDeps) {
           result: out.map((o) => ({ exitCode: o.result.exitCode, timedOut: o.result.timedOut })),
         });
         return { changed, runs: out };
+      });
+    },
+
+    /**
+     * Build for a store and hand the file to `upload` (ADR 0023): a clean copy
+     * of the approved commit, the user's ignored signing files copied in for
+     * the build only, output streamed under `runId`.
+     */
+    async buildAndUpload(
+      appId: string,
+      runId: string,
+      raw: unknown,
+      upload: (file: string, signal: AbortSignal) => Promise<{ uploaded: boolean; note: string }>,
+    ) {
+      const step = BuildUploadStepSchema.parse(raw);
+      const repo = repoOf(appId);
+      return inWorktree(appId, async (root) => {
+        await requireCommit(root, step.commit);
+        const copied = await copyIgnoredFiles(repo, root, step.build.copyFiles);
+        try {
+          const r = await exec(root, runId, step.build);
+          if (failed(r))
+            throw appError(
+              'COMMAND_FAILED',
+              `The build ${r.stopped ? 'was stopped' : r.timedOut ? `didn’t finish within ${step.build.timeoutMinutes} minutes` : `exited with code ${r.exitCode ?? 'none'}`}. Nothing was uploaded.\n${last(r, 15)}`,
+            );
+          const file = await findArtifact(root, step.build, step.store);
+          const ctrl = new AbortController();
+          active.set(runId, ctrl);
+          try {
+            const done = await upload(file, ctrl.signal);
+            deps.emit({ type: 'commands.output', runId, chunk: `\n${done.note}\n` });
+            return { ...done, file: file.slice(root.length + 1), durationMs: r.durationMs };
+          } finally {
+            active.delete(runId);
+          }
+        } finally {
+          await removeFiles(copied);
+        }
       });
     },
 
