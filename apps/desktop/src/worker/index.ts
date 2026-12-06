@@ -33,6 +33,7 @@ import {
   createAsoRepo,
   createMemoryRepo,
   createTestCommandRepo,
+  createAppCommandRepo,
   enqueueJob,
   activeJobKeys,
   reviewBrief,
@@ -59,6 +60,9 @@ import { makeJobLoop } from './job-loop';
 import { makeAgentChat } from './agent-chat';
 import { memoryHandlers, memoryPromptBlock } from './memory';
 import { testCommandHandlers } from './test-commands';
+import { makeCommandRuns } from './command-runs';
+import { testEnv } from './test-runner';
+import { effectivePath } from '@daybreak/llm';
 import { PLAN_JOB, planKey, runPlan } from './plan-apply';
 import { briefDue, briefRules, latestBrief, refreshBrief, setBriefRules } from './daily-brief';
 import { currentRejections, markDrafted, recordStoreStatus } from './store-status';
@@ -104,6 +108,7 @@ async function main() {
 
   const apps = createAppRepo(db);
   const testCommands = createTestCommandRepo(db);
+  const appCommands = createAppCommandRepo(db);
   const reviews = createReviewRepo(db);
   const credentials = createCredentialRepo(db);
   const settings = createSettingsRepo(db);
@@ -112,6 +117,14 @@ async function main() {
     readActivity({ apps: apps.list(), credentials: credentials.list(), settings, jobs: activity });
   const plans = createPlanRepo(db);
   const audit = createAuditLog(db);
+  const commandRuns = makeCommandRuns({
+    app: (id) => apps.get(id),
+    commands: appCommands,
+    audit,
+    worktreeRoot: process.env.DAYBREAK_WORKTREE_DIR,
+    env: async () => testEnv(await effectivePath()),
+    emit: (event) => send({ kind: 'event', event }),
+  });
   const chats = createChatRepo(db);
   const reviewAdmin = createReviewAdmin(db);
   const sales = createSalesRepo(db);
@@ -286,6 +299,7 @@ async function main() {
         plans,
         app: (id) => apps.get(id),
         testCommand: (appId) => testCommands.get(appId),
+        commands: commandRuns,
         audit,
         secret: (credentialId) => request('secret.forCredential', { credentialId }),
         emit: (event) => send({ kind: 'event', event }),
@@ -646,6 +660,13 @@ async function main() {
     ...agent,
     ...memoryHandlers(memory),
     ...testCommandHandlers(testCommands, (id) => apps.get(id) !== null),
+    ...commandRuns.handlers,
+    // Main-only: a listed command the agent asked for, and a finished run's output.
+    'commands.runListed': (raw: unknown) => commandRuns.runListed(raw),
+    'commands.listed': (raw: unknown) =>
+      appCommands.list(z.object({ appId: z.string().uuid() }).parse(raw).appId),
+    'commands.result': (raw: unknown) =>
+      commandRuns.result(z.object({ runId: z.string().max(64) }).parse(raw).runId),
     // Summaries only: secret refs, fingerprints and meta stay out of the renderer.
     'credentials.list': () =>
       credentials

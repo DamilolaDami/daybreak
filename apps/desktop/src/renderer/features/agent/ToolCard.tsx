@@ -58,6 +58,8 @@ const TITLES: Record<string, [string, string]> = {
   get_play_vitals: ['Reading Android vitals', 'Read Android vitals'],
   propose_rollout_change: ['Drafting a rollout change', 'Drafted a rollout change to review'],
   read_repo_file: ['Reading your code', 'Read your code'],
+  list_commands: ['Checking which commands you allow', 'Checked which commands you allow'],
+  run_command: ['Running a command', 'Ran a command'],
   propose_crash_fix: ['Drafting a fix branch', 'Drafted a fix for you to review'],
   get_play_subscriptions: [
     'Reading your Google Play subscriptions',

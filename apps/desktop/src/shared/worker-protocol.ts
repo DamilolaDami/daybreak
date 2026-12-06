@@ -68,6 +68,10 @@ export const workerChannels = [
   'memory.delete',
   'apps.testCommand',
   'apps.setTestCommand',
+  'apps.commands',
+  'apps.saveCommand',
+  'apps.removeCommand',
+  'commands.stop',
 ] as const;
 
 /**
@@ -87,6 +91,9 @@ export const internalWorkerChannels = [
   'store.recordStatus',
   'store.markDrafted',
   'aso.ideas',
+  'commands.runListed',
+  'commands.listed',
+  'commands.result',
 ] as const;
 export type InternalChannel = (typeof internalWorkerChannels)[number];
 
@@ -94,7 +101,7 @@ export type InternalChannel = (typeof internalWorkerChannels)[number];
 export const workerTimeoutMs = (channel: WorkerChannel | InternalChannel): number =>
   channel === 'reviews.draft'
     ? 180_000
-    : channel === 'agent.send'
+    : channel === 'agent.send' || channel === 'commands.runListed'
       ? 2_000_000
       : channel === 'agent.status'
         ? 20_000

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { App, AppEvent, TestCommand } from '@daybreak/contracts';
+import { COMMAND_STEP, type App, type AppEvent, type TestCommand } from '@daybreak/contracts';
 import {
   applyPlan,
   ASC_STEP,
@@ -69,6 +69,7 @@ import {
 import type { PlanRepoImpl } from '@daybreak/db';
 import type { WorkerRequests } from '../shared/worker-protocol';
 import { repoFixExecutors } from './repo-fix';
+import type { CommandRuns } from './command-runs';
 import { testEnv } from './test-runner';
 import { effectivePath } from '@daybreak/llm';
 
@@ -149,6 +150,8 @@ export async function runPlan(
     plans: PlanRepoImpl;
     app: (id: string) => App | null;
     testCommand: (appId: string) => TestCommand | null;
+    /** Runs approved one-step command plans (ADR 0022). */
+    commands?: Pick<CommandRuns, 'runStep'>;
     audit: AuditLog;
     secret(credentialId: string): Promise<WorkerRequests['secret.forCredential']['result']>;
     emit(e: AppEvent): void;
@@ -208,6 +211,11 @@ export async function runPlan(
   // the store before writing.
   const as = <T>(i: unknown) => i as T;
   const executors: Record<string, StepExecutor> = {
+    [COMMAND_STEP]: (i, ctx) => {
+      if (!deps.commands) throw appError('UNAVAILABLE', 'Commands can’t run here.');
+      // The step id is the run id, so the chat card follows this run's output.
+      return deps.commands.runStep(app.id, ctx.idempotencyKey, i);
+    },
     ...repoFixExecutors({
       appId: app.id,
       repoPath: app.repoPath,

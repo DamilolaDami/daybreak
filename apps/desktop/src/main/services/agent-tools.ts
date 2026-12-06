@@ -28,6 +28,7 @@ import { subscriptionMetrics } from './revenuecat';
 import { ascClientFor } from './credentials';
 import { buildMetricsTools } from './agent-tools-metrics';
 import { buildRepoTools } from './agent-tools-repo';
+import { buildCommandTools } from './agent-tools-commands';
 import { buildRolloutTools } from './agent-tools-rollouts';
 import { buildMemoryTools } from './agent-tools-memory';
 import { buildInsightTools } from './agent-tools-insights';
@@ -199,6 +200,7 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildAppTools(deps),
     ...buildCrashTools(deps),
     ...buildRepoTools(deps),
+    ...buildCommandTools(deps),
     ...buildRolloutTools(deps),
     ...buildMemoryTools(deps),
     ...buildInsightTools(deps),

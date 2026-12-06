@@ -649,3 +649,27 @@ export const useSetTestCommand = () => {
     onSuccess: (r, i) => qc.setQueryData(['apps.testCommand', i.appId], r),
   });
 };
+
+/** An app's command list and what its repo suggests (ADR 0022). */
+export const useAppCommands = (appId: string) =>
+  useQuery({
+    queryKey: ['apps.commands', appId],
+    queryFn: () => call('apps.commands', { appId }),
+  });
+
+/** Add, change or remove a command; only the user does this. */
+export const useCommandActions = () => {
+  const qc = useQueryClient();
+  const done = (_: unknown, i: { appId: string }) =>
+    qc.invalidateQueries({ queryKey: ['apps.commands', i.appId] });
+  return {
+    save: useMutation({
+      mutationFn: (i: Input<'apps.saveCommand'>) => call('apps.saveCommand', i),
+      onSuccess: done,
+    }),
+    remove: useMutation({
+      mutationFn: (i: Input<'apps.removeCommand'>) => call('apps.removeCommand', i),
+      onSuccess: done,
+    }),
+  };
+};

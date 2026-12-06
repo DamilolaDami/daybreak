@@ -26,6 +26,8 @@ export function makeAgentInteractions(deps: {
     }
   >();
   const plans = new Map<string, { resolve(value: unknown): void }>();
+  /** Cleanups for the live turn, such as stopping a command it started. */
+  const onEnd = new Set<() => void>();
   const active = () => {
     if (!turnId) throw appError('UNAVAILABLE', 'No active chat turn.');
     return turnId;
@@ -69,6 +71,8 @@ export function makeAgentInteractions(deps: {
           'The chat turn ended. This is not approval. Read get_plan before claiming any changes.',
       });
     plans.clear();
+    for (const fn of onEnd) fn();
+    onEnd.clear();
     turnId = null;
   }
   async function changed(planId: string) {
@@ -79,6 +83,18 @@ export function makeAgentInteractions(deps: {
     if (plans.get(planId) !== pending || !isPlanFinished(plan)) return;
     plans.delete(planId);
     pending.resolve(planFeedback(plan));
+  }
+  function waitForPlan(planId: string) {
+    active();
+    if (plans.has(planId))
+      throw appError('INVALID_INPUT', 'This plan is already waiting for review.');
+    return new Promise<unknown>((resolve, reject) => {
+      plans.set(planId, { resolve });
+      void changed(planId).catch((err: unknown) => {
+        plans.delete(planId);
+        reject(err);
+      });
+    });
   }
   return {
     begin(id: string) {
@@ -120,18 +136,20 @@ export function makeAgentInteractions(deps: {
       const id = active();
       if (plans.has(plan.id))
         throw appError('INVALID_INPUT', 'This plan is already waiting for review.');
-      return new Promise<unknown>((resolve, reject) => {
-        plans.set(plan.id, { resolve });
-        deps.broadcast({
-          type: 'agent.planProposal',
-          turnId: id,
-          plan: { id: plan.id, title: plan.title, appName, summary },
-        });
-        void changed(plan.id).catch((err: unknown) => {
-          plans.delete(plan.id);
-          reject(err);
-        });
+      deps.broadcast({
+        type: 'agent.planProposal',
+        turnId: id,
+        plan: { id: plan.id, title: plan.title, appName, summary },
       });
+      return waitForPlan(plan.id);
+    },
+    /** Wait for a plan shown some other way (a command card) to finish. */
+    waitForPlan,
+    /** Run `fn` when the live turn ends; returns a function to cancel that. */
+    onTurnEnd(fn: () => void) {
+      active();
+      onEnd.add(fn);
+      return () => onEnd.delete(fn);
     },
   };
 }

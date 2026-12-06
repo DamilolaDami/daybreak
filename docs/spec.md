@@ -582,7 +582,7 @@ The app holds keys that can change a developer's live store listings and prices,
 
 - Work only in a separate git worktree on a new branch. Never touch the user's working tree.
 - File tools are restricted to the linked repo path, with path traversal checks.
-- No shell commands in v1. Later, an allowlist (`flutter test`, `xcodebuild test`) with a timeout and user approval.
+- Commands run only from the user's per-app list or as a one-step plan the user approves, in a separate checks worktree at HEAD, with no shell, a timeout and no Daybreak secrets in the environment (ADR 0020, ADR 0022).
 - Never push. The user pushes or opens the PR.
 
 ## BYOS daemon

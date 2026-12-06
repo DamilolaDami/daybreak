@@ -6,6 +6,7 @@ import { Button, cn } from '@daybreak/ui';
 import type { ChatMessage, MessagePart } from '../../lib/agent-parts';
 import { QuestionCard } from './QuestionCard';
 import { PlanCard } from './PlanCard';
+import { CommandCard } from './CommandCard';
 import { ProposalCard } from './ProposalCard';
 import { MemoryCard } from './MemoryCard';
 import { Markdown } from './Markdown';
@@ -220,6 +221,8 @@ function Part({ part, streaming }: { part: MessagePart; streaming: boolean }) {
       return <MemoryCard proposal={part.proposal} state={part.state} />;
     case 'plan':
       return <PlanCard plan={part.plan} />;
+    case 'command':
+      return <CommandCard run={part.run} />;
     case 'error':
       return (
         <p role="alert" className="chat-error">

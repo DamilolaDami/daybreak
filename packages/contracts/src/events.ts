@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AskUserRequestSchema, AskUserResponseSchema } from './interaction';
 import { StoreTransitionSchema } from './store-status';
 import { MemoryProposalSchema } from './memory';
+import { CommandRunViewSchema } from './app-command';
 
 /** What one streamed agent turn reports while it runs. */
 export const AgentStreamEventSchema = z.discriminatedUnion('type', [
@@ -130,6 +131,14 @@ export const AppEventSchema = z.discriminatedUnion('type', [
     plan: z.object({ id: z.string(), title: z.string(), appName: z.string(), summary: z.string() }),
   }),
   z.object({ type: z.literal('plans.changed'), planId: z.string() }),
+  /** A command the agent asked to run: waiting, running or finished (ADR 0022). */
+  z.object({ type: z.literal('agent.command'), run: CommandRunViewSchema }),
+  /** Live output of a running command, in order. Not saved. */
+  z.object({
+    type: z.literal('commands.output'),
+    runId: z.string().min(1).max(64),
+    chunk: z.string().max(16_384),
+  }),
   /** App Store analytics or keyword ranks were refreshed for an app. */
   z.object({ type: z.literal('aso.synced'), appId: z.string(), failed: z.boolean() }),
   /** App Store Connect moved a build or version on (seen by the status watcher). */

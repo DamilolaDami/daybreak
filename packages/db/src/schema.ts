@@ -349,6 +349,24 @@ export const agentMemory = sqliteTable(
  * The command the user chose to run an app's tests in a fix branch (ADR
  * 0020). Set only in Settings; agents can read it but never change it.
  */
+/** Commands the agent may run for an app (ADR 0022). Only the user edits them. */
+export const appCommands = sqliteTable(
+  'app_commands',
+  {
+    id: text('id').primaryKey(),
+    appId: text('app_id')
+      .notNull()
+      .references(() => apps.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    argvJson: text('argv_json', { mode: 'json' }).notNull(),
+    cwd: text('cwd').notNull().default(''),
+    timeoutMinutes: integer('timeout_minutes').notNull().default(10),
+    mode: text('mode').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [index('app_commands_app_idx').on(t.appId)],
+);
+
 export const appTestCommands = sqliteTable('app_test_commands', {
   appId: text('app_id')
     .primaryKey()

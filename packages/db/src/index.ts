@@ -17,6 +17,7 @@ export * from './repos/crashes';
 export * from './repos/aso';
 export * from './repos/memory';
 export * from './repos/test-commands';
+export * from './repos/app-commands';
 
 export * from './repos/remove-app';
 export * from './repos/activity';

@@ -274,6 +274,12 @@ Agents act inside Daybreak only through tools on Daybreak's local MCP server
   opens the normal UI flow (for apps, the add-app wizard), which re-verifies
   everything before saving.
 - Tool errors return `toAppError(err).message`, never raw errors.
+- Commands (ADR 0022): agents run programs only through `run_command`, never
+  through a CLI's own shell. A command runs straight away only if the user put
+  it on the app's list as "Runs without asking"; anything else becomes a
+  one-step plan the user approves from the chat card. It runs in the app's
+  checks worktree at HEAD (never the user's checkout), with no shell, a time
+  limit and no Daybreak secrets. No tool can add or change a listed command.
 - Adding a tool: `defineTool` in `agent-tools.ts`, then add its
   running/finished wording to `TITLES` in `renderer/features/agent/ToolCard.tsx`,
   and mention it in the system prompt in `worker/index.ts` if the agent needs

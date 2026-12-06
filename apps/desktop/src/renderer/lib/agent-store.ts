@@ -7,6 +7,7 @@ import type {
   MemoryProposal,
   AskUserRequest,
   AskUserResponse,
+  CommandRunView,
 } from '@daybreak/contracts';
 import { AppErrorClient, call } from './ipc';
 import {
@@ -31,6 +32,8 @@ interface AgentState {
   cancel(): Promise<void>;
   onQuestion(request: AskUserRequest): void;
   onAnswer(response: AskUserResponse): void;
+  /** Add or update a command card in its turn. */
+  onCommand(run: CommandRunView): void;
   /** Restore the latest saved conversation (called once on launch). */
   restore(): Promise<void>;
   /** Open a saved conversation. */
@@ -180,6 +183,31 @@ export const useAgent = create<AgentState>((set, get) => ({
       };
     });
     persist();
+  },
+  onCommand: (run) => {
+    set((s) => {
+      const card: MessagePart = { kind: 'command', run };
+      const has = (m: ChatMessage) =>
+        m.parts.some((p) => p.kind === 'command' && p.run.id === run.id);
+      const found = s.messages.some((m) => m.id === run.turnId);
+      return {
+        messages: found
+          ? s.messages.map((m) =>
+              m.id !== run.turnId
+                ? m
+                : {
+                    ...m,
+                    parts: has(m)
+                      ? m.parts.map((p) => (p.kind === 'command' && p.run.id === run.id ? card : p))
+                      : [...m.parts, card],
+                  },
+            )
+          : [
+              ...s.messages,
+              { id: run.turnId, role: 'assistant', engine: s.engine, pending: true, parts: [card] },
+            ],
+      };
+    });
   },
   onAnswer: (response) => {
     set((s) => ({

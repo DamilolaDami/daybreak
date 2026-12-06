@@ -1,0 +1,183 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { App, AppCommand, AppEvent } from '@daybreak/contracts';
+import type { AppCommandRepo } from '@daybreak/db';
+import { makeCommandRuns } from './command-runs';
+import type { runTests } from './test-runner';
+
+const APP = '00000000-0000-4000-8000-000000000001';
+const app = { id: APP, name: 'Fernly', repoPath: '/code/fernly' } as App;
+const listed = (over: Partial<AppCommand> = {}): AppCommand => ({
+  id: '00000000-0000-4000-8000-0000000000c1',
+  appId: APP,
+  label: 'Analyze',
+  argv: ['flutter', 'analyze'],
+  cwd: '',
+  timeoutMinutes: 5,
+  mode: 'auto',
+  updatedAt: 1,
+  ...over,
+});
+
+function setup(opts: { commands?: AppCommand[]; exitCode?: number } = {}) {
+  const events: AppEvent[] = [];
+  const audit = { append: vi.fn() };
+  const run = vi.fn<typeof runTests>(async (o) => {
+    o.onOutput?.('No issues found!\n');
+    return {
+      exitCode: opts.exitCode ?? 0,
+      timedOut: false,
+      stopped: false,
+      durationMs: 1200,
+      tail: 'No issues found!',
+    };
+  });
+  const commands = {
+    list: () => opts.commands ?? [listed()],
+    save: vi.fn((_a: string, _id: string | null, c: unknown) => c),
+    remove: vi.fn(),
+  } as unknown as AppCommandRepo;
+  const runs = makeCommandRuns({
+    app: (id) => (id === APP ? app : null),
+    commands,
+    audit,
+    worktreeRoot: '/wt',
+    env: async () => ({ PATH: '/bin' }),
+    emit: (e) => events.push(e),
+    run,
+    prepare: async () => '/wt/checks',
+    suggest: async () => [
+      {
+        label: 'Analyze',
+        argv: ['flutter', 'analyze'],
+        cwd: '',
+        timeoutMinutes: 5,
+        mode: 'auto',
+        source: 'pubspec.yaml',
+      },
+      {
+        label: 'Tests',
+        argv: ['flutter', 'test'],
+        cwd: '',
+        timeoutMinutes: 10,
+        mode: 'auto',
+        source: 'pubspec.yaml',
+      },
+    ],
+  });
+  return { runs, run, audit, events, commands };
+}
+
+// folderIn resolves real folders; the fake worktree root is checked separately.
+vi.mock('./checks-worktree', () => ({ folderIn: async (root: string) => root }));
+
+describe('command runs', () => {
+  it('runs a listed auto command with the list’s own limit, streams output and audits it', async () => {
+    const { runs, run, audit, events } = setup();
+    const r = await runs.runListed({
+      appId: APP,
+      runId: 'r1',
+      command: { argv: ['flutter', 'analyze'], cwd: '', timeoutMinutes: 30 },
+    });
+    expect(r).toMatchObject({ exitCode: 0, tail: 'No issues found!' });
+    expect(run.mock.calls[0]?.[0]).toMatchObject({ cwd: '/wt/checks', timeoutMs: 5 * 60_000 });
+    await vi.waitFor(() =>
+      expect(events).toContainEqual({
+        type: 'commands.output',
+        runId: 'r1',
+        chunk: 'No issues found!\n',
+      }),
+    );
+    expect(audit.append).toHaveBeenCalledWith(
+      expect.objectContaining({ actor: 'agent', action: 'command.run' }),
+    );
+    expect(runs.result('r1')?.exitCode).toBe(0);
+  });
+
+  it('refuses commands that aren’t on the auto list', async () => {
+    const { runs, run } = setup({ commands: [listed({ mode: 'ask' })] });
+    await expect(
+      runs.runListed({
+        appId: APP,
+        runId: 'r2',
+        command: { argv: ['flutter', 'analyze'], cwd: '', timeoutMinutes: 5 },
+      }),
+    ).rejects.toThrow(/isn’t on this app’s “Runs without asking” list/);
+    await expect(
+      runs.runListed({
+        appId: APP,
+        runId: 'r3',
+        command: { argv: ['rm', '-rf', '/'], cwd: '', timeoutMinutes: 5 },
+      }),
+    ).rejects.toThrow(/Runs without asking/);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('fails an approved plan step on a non-zero exit, with the output', async () => {
+    const { runs } = setup({ exitCode: 2 });
+    await expect(
+      runs.runStep(APP, 'step-1', { argv: ['./gradlew', 'test'], cwd: '', timeoutMinutes: 10 }),
+    ).rejects.toMatchObject({
+      code: 'COMMAND_FAILED',
+      message: expect.stringContaining('Exited with code 2'),
+    });
+    expect(runs.result('step-1')?.exitCode).toBe(2);
+  });
+
+  it('stops a running command', async () => {
+    const { runs, run } = setup();
+    run.mockImplementationOnce(
+      (o) =>
+        new Promise((resolve) =>
+          o.signal?.addEventListener('abort', () =>
+            resolve({ exitCode: null, timedOut: false, stopped: true, durationMs: 5, tail: '' }),
+          ),
+        ),
+    );
+    const pending = runs.runStep(APP, 's2', {
+      argv: ['flutter', 'test'],
+      cwd: '',
+      timeoutMinutes: 10,
+    });
+    await vi.waitFor(() => expect(run).toHaveBeenCalled());
+    expect(runs.handlers['commands.stop']({ runId: 's2' })).toEqual({ stopped: true });
+    await expect(pending).rejects.toThrow(/Stopped before it finished/);
+    expect(runs.handlers['commands.stop']({ runId: 's2' })).toEqual({ stopped: false });
+  });
+
+  it('lists commands with only the suggestions not already added', async () => {
+    const { runs } = setup();
+    const r = await runs.handlers['apps.commands']({ appId: APP });
+    expect(r.commands.map((c) => c.label)).toEqual(['Analyze']);
+    expect(r.suggestions.map((s) => s.label)).toEqual(['Tests']);
+  });
+
+  it('rejects a duplicate command and validates saves at the boundary', () => {
+    const { runs } = setup();
+    expect(() =>
+      runs.handlers['apps.saveCommand']({
+        appId: APP,
+        id: null,
+        command: {
+          label: 'Again',
+          argv: ['flutter', 'analyze'],
+          cwd: '',
+          timeoutMinutes: 5,
+          mode: 'auto',
+        },
+      }),
+    ).toThrow(/already on the list as “Analyze”/);
+    expect(() =>
+      runs.handlers['apps.saveCommand']({
+        appId: APP,
+        id: null,
+        command: {
+          label: 'Bad',
+          argv: ['flutter'],
+          cwd: '../outside',
+          timeoutMinutes: 5,
+          mode: 'auto',
+        },
+      }),
+    ).toThrow();
+  });
+});

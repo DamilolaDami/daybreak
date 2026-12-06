@@ -6,6 +6,7 @@ import { useUi } from '../../lib/ui-store';
 import { PlanAppIcon } from '../plans/plan-app';
 import { Group, Mono, Page, Row, Status } from './parts';
 import { TestCommandDialog } from './TestCommandDialog';
+import { useCommandsDialog } from './commands-dialog-state';
 import { useState } from 'react';
 
 function stores(a: App) {
@@ -21,6 +22,7 @@ export function AppsSettings() {
   const rules = useBriefRules().data;
   const setRules = useSetBriefRules();
   const [testsFor, setTestsFor] = useState<App | null>(null);
+  const openCommands = useCommandsDialog((s) => s.open);
   const mutedUntil = (id: string) =>
     rules?.mutedApps.find((m) => m.appId === id && m.until > Date.now())?.until ?? null;
   const mute = (id: string, until: number | null) =>
@@ -119,6 +121,15 @@ export function AppsSettings() {
                 onClick={() => setTestsFor(a)}
               >
                 Tests
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                tooltip="Choose which commands the agent can run in this app’s code"
+                {...(a.repoPath ? {} : { disabledReason: 'Link a code folder first' })}
+                onClick={() => openCommands(a)}
+              >
+                Commands
               </Button>
               <Button
                 size="sm"

@@ -63,6 +63,12 @@ export const PlanIcon = () => (
     <path d="M5.5 6.5 6.5 7.5 8.5 5.5M5.5 10.5h5" />
   </Svg>
 );
+export const TerminalIcon = () => (
+  <Svg>
+    <rect x="2" y="3" width="12" height="10" rx="1.5" />
+    <path d="M4.5 6.5 6.5 8l-2 1.5M8 10h3" />
+  </Svg>
+);
 export const GearIcon = () => (
   <Svg>
     <circle cx="8" cy="8" r="2" />

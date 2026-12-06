@@ -1,5 +1,6 @@
 import { useAgent, persist } from './agent-store';
 import { useUi } from './ui-store';
+import { useCommandOutput } from './command-output';
 
 /** Route streamed turn events and agent proposals from main into the store. */
 export function subscribeAgentEvents(): () => void {
@@ -15,6 +16,10 @@ export function subscribeAgentEvents(): () => void {
       persist();
     } else if (e.type === 'agent.question') useAgent.getState().onQuestion(e.request);
     else if (e.type === 'agent.answered') useAgent.getState().onAnswer(e.response);
+    else if (e.type === 'agent.command') {
+      useAgent.getState().onCommand(e.run);
+      persist();
+    } else if (e.type === 'commands.output') useCommandOutput.getState().append(e.runId, e.chunk);
     else if (e.type === 'agent.finished') {
       useAgent.setState((s) => {
         if (!s.messages.some((m) => m.id === e.turnId)) return s;
