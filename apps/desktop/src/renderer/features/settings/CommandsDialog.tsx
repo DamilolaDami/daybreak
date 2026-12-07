@@ -5,41 +5,69 @@ import {
   type AppCommand,
   type CommandSuggestion,
 } from '@daybreak/contracts';
-import { Button, Dialog } from '@daybreak/ui';
+import { Button, Dialog, IconButton, cn } from '@daybreak/ui';
 import { AppErrorClient, useAppCommands, useCommandActions } from '../../lib/ipc';
+import { InfoIcon } from '../../icons';
 import { CommandForm, MODES } from './CommandForm';
 import { ReleaseBuilds } from './ReleaseBuilds';
-import { Mono, Select } from './parts';
+import { Mono } from './parts';
 import { useCommandsDialog } from './commands-dialog-state';
 
+const HOW_IT_RUNS =
+  'Each run uses a fresh copy of the latest commit, never your open folder. No shell, and none of Daybreak’s keys. Anything not set to “Runs without asking” shows you a card in chat first.';
+
 /**
- * The only place commands are added or changed (ADR 0022). The agent can run
- * "Runs without asking" ones straight away; every other command shows a card
- * in chat first. Commands run in a copy of the latest commit.
+ * Where the user lists the commands agents may run (ADR 0022). The agent
+ * can also propose changes here, but only as a plan the user approves
+ * (ADR 0025).
  */
 export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) {
   const id = useId();
   const q = useAppCommands(app.id);
   const { save, remove } = useCommandActions();
+  /** The one form open at a time: a new command, or the id being edited. */
+  const [open, setOpen] = useState<string | null>(null);
+  const busy = save.isPending || remove.isPending;
   const error = save.error ?? remove.error;
   return (
-    <Dialog open onClose={onClose} labelledBy={id} className="w-[min(680px,calc(100vw-48px))]">
-      <div data-autofocus className="flex flex-col gap-5 p-6">
-        <div>
-          <h2 id={id} className="text-lg font-semibold">
-            Commands for {app.name}
-          </h2>
-          <p className="mt-1 text-[13px] leading-5 text-fg-muted">
-            The agent runs these in a fresh copy of the latest commit, never your checkout, with no
-            shell and none of Daybreak’s keys. “Runs without asking” starts as soon as the agent
-            asks. Anything else, listed or not, shows you a card in chat first.
+    <Dialog open onClose={onClose} labelledBy={id} className="w-[min(640px,calc(100vw-48px))]">
+      <div data-autofocus className="flex flex-col gap-6 p-6">
+        <header>
+          <div className="flex items-center gap-1">
+            <h2 id={id} className="text-lg font-semibold">
+              Commands for {app.name}
+            </h2>
+            <IconButton
+              size="sm"
+              label="How commands run"
+              hint={HOW_IT_RUNS}
+              tipAlign="start"
+              className="text-fg-muted"
+            >
+              <InfoIcon />
+            </IconButton>
+          </div>
+          <p className="mt-0.5 text-[13px] leading-5 text-fg-muted">
+            Programs the agent can run to check your code, like analyze, lint or tests.
           </p>
-        </div>
+        </header>
 
-        <section aria-labelledby={`${id}-allowed`} className="flex flex-col gap-2">
-          <h3 id={`${id}-allowed`} className="text-[13px] font-semibold">
-            Allowed
-          </h3>
+        <section aria-labelledby={`${id}-list`} className="flex flex-col gap-2">
+          <div className="flex min-h-8 items-center justify-between gap-3">
+            <h3 id={`${id}-list`} className="text-[13px] font-semibold">
+              Your commands
+            </h3>
+            {open !== 'new' && (
+              <Button size="sm" variant="secondary" onClick={() => setOpen('new')}>
+                Add command
+              </Button>
+            )}
+          </div>
+          {open === 'new' && (
+            <div className="rounded-lg border border-border p-3">
+              <CommandForm appId={app.id} onDone={() => setOpen(null)} />
+            </div>
+          )}
           {q.isPending ? (
             <p className="text-[13px] text-fg-muted">Loading…</p>
           ) : q.isError ? (
@@ -47,9 +75,11 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
               Couldn’t load the commands. Close this and try again.
             </p>
           ) : q.data.commands.length === 0 ? (
-            <p className="text-[13px] text-fg-muted">
-              None yet. Add one below, or pick from what Daybreak found in your repo.
-            </p>
+            open !== 'new' && (
+              <p className="text-[13px] text-fg-muted">
+                None yet. Add one, or pick from what Daybreak found below.
+              </p>
+            )
           ) : (
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
               {q.data.commands.map((c) => (
@@ -57,14 +87,18 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
                   key={c.id}
                   appId={app.id}
                   command={c}
-                  busy={save.isPending || remove.isPending}
-                  onMode={(mode) =>
-                    save.mutate({ appId: app.id, id: c.id, command: { ...c, mode } })
-                  }
+                  busy={busy}
+                  editing={open === c.id}
+                  onEdit={(on) => setOpen(on ? c.id : null)}
                   onRemove={() => remove.mutate({ appId: app.id, id: c.id })}
                 />
               ))}
             </ul>
+          )}
+          {error && open === null && (
+            <p role="alert" className="text-[13px] text-danger">
+              {error instanceof AppErrorClient ? error.message : 'Couldn’t save. Try again.'}
+            </p>
           )}
         </section>
 
@@ -78,8 +112,8 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
                 <SuggestionRow
                   key={`${s.cwd}:${s.argv.join('\u0000')}`}
                   suggestion={s}
-                  busy={save.isPending}
-                  onAdd={() => {
+                  busy={busy}
+                  onAdd={() =>
                     save.mutate({
                       appId: app.id,
                       id: null,
@@ -91,26 +125,13 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
                         mode: s.mode,
                         env: s.env,
                       },
-                    });
-                  }}
+                    })
+                  }
                 />
               ))}
             </ul>
           </section>
         )}
-
-        {error && (
-          <p role="alert" className="text-[13px] text-danger">
-            {error instanceof AppErrorClient ? error.message : 'Couldn’t save. Try again.'}
-          </p>
-        )}
-
-        <section aria-labelledby={`${id}-add`} className="flex flex-col gap-2">
-          <h3 id={`${id}-add`} className="text-[13px] font-semibold">
-            Add a command
-          </h3>
-          <CommandForm appId={app.id} />
-        </section>
 
         <ReleaseBuilds appId={app.id} />
 
@@ -124,61 +145,71 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
   );
 }
 
-const where = (cwd: string) => (cwd ? ` · in ${cwd}` : '');
+const modeLabel = (mode: AppCommand['mode']) => MODES.find((m) => m.value === mode)?.label ?? mode;
+
+/** Where it runs, its limit and its variables, in one muted line. */
+function details(c: AppCommand) {
+  const vars = Object.keys(c.env);
+  return [
+    c.cwd ? `in ${c.cwd}` : null,
+    `stops after ${c.timeoutMinutes} min`,
+    vars.length ? `sets ${vars.join(', ')}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 function CommandRow({
   appId,
   command: c,
   busy,
-  onMode,
+  editing,
+  onEdit,
   onRemove,
 }: {
   appId: string;
   command: AppCommand;
   busy: boolean;
-  onMode(mode: AppCommand['mode']): void;
+  editing: boolean;
+  onEdit(on: boolean): void;
   onRemove(): void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const vars = Object.keys(c.env);
+  const saving = busy ? { disabledReason: 'Saving…' } : {};
+  if (editing)
+    return (
+      <li className="p-3">
+        <CommandForm appId={appId} initial={c} onDone={() => onEdit(false)} />
+      </li>
+    );
   return (
-    <li className="flex flex-col gap-3 px-3 py-2.5">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium">{c.label}</p>
-          <p className="truncate text-[12px] text-fg-muted">
-            <Mono>{joinCommand(c.argv)}</Mono>
-            {where(c.cwd)} · stops after {c.timeoutMinutes} min
-            {vars.length ? ` · sets ${vars.join(', ')}` : ''}
-          </p>
-        </div>
-        <Select
-          label={`When the agent asks to run ${c.label}`}
-          value={c.mode}
-          options={MODES}
-          disabled={busy}
-          onChange={onMode}
-        />
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-expanded={editing}
-          {...(busy ? { disabledReason: 'Saving…' } : {})}
-          onClick={() => setEditing((v) => !v)}
-        >
-          Edit
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          tooltip="The agent will have to ask before running it"
-          {...(busy ? { disabledReason: 'Saving…' } : {})}
-          onClick={onRemove}
-        >
-          Remove
-        </Button>
+    <li className="flex items-center gap-3 px-3 py-2.5">
+      <div className="min-w-0 flex-1">
+        <p className="flex items-baseline gap-2 text-[13px]">
+          <span className="font-medium">{c.label}</span>
+          <span className="flex items-center gap-1.5 text-[12px] text-fg-muted">
+            <span
+              aria-hidden="true"
+              className={cn('size-1.5 rounded-full', c.mode === 'auto' ? 'bg-success' : 'bg-fg/30')}
+            />
+            {modeLabel(c.mode)}
+          </span>
+        </p>
+        <p className="truncate text-[12px] text-fg-muted">
+          <Mono>{joinCommand(c.argv)}</Mono> · {details(c)}
+        </p>
       </div>
-      {editing && <CommandForm appId={appId} initial={c} onDone={() => setEditing(false)} />}
+      <Button size="sm" variant="ghost" {...saving} onClick={() => onEdit(true)}>
+        Edit
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        tooltip="The agent will have to ask before running it"
+        {...saving}
+        onClick={onRemove}
+      >
+        Remove
+      </Button>
     </li>
   );
 }
@@ -192,20 +223,19 @@ function SuggestionRow({
   busy: boolean;
   onAdd(): void;
 }) {
-  const mode = MODES.find((m) => m.value === s.mode)?.label ?? s.mode;
   return (
     <li className="flex items-center gap-3 px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-medium">{s.label}</p>
         <p className="truncate text-[12px] text-fg-muted">
           <Mono>{joinCommand(s.argv)}</Mono>
-          {where(s.cwd)} · from {s.source}
+          {s.cwd ? ` · in ${s.cwd}` : ''} · from {s.source}
         </p>
       </div>
       <Button
         size="sm"
-        variant="secondary"
-        tooltip={`Add it as “${mode}”`}
+        variant="ghost"
+        tooltip={`Add it as “${modeLabel(s.mode)}”`}
         {...(busy ? { disabledReason: 'Saving…' } : {})}
         onClick={onAdd}
       >

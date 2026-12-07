@@ -68,7 +68,7 @@ function setup() {
   return { ...result, invoke, onClose };
 }
 
-it('adds a suggestion, changes a mode and removes a command from the keyboard, and passes axe', async () => {
+it('adds a suggestion, edits a mode and removes a command from the keyboard, and passes axe', async () => {
   const { container, invoke } = setup();
   const user = userEvent.setup();
   const dialog = await screen.findByRole('dialog', { name: 'Commands for Fernly' });
@@ -98,10 +98,14 @@ it('adds a suggestion, changes a mode and removes a command from the keyboard, a
     }),
   );
 
+  await user.click(within(dialog).getByRole('button', { name: 'Edit' }));
+  const edit = within(dialog).getByRole('form', { name: 'Edit Analyze' });
+  expect(document.activeElement).toBe(within(edit).getByRole('textbox', { name: 'Command' }));
   await user.selectOptions(
-    within(dialog).getByRole('combobox', { name: 'When the agent asks to run Analyze' }),
+    within(edit).getByRole('combobox', { name: 'When the agent asks' }),
     'ask',
   );
+  await user.click(within(edit).getByRole('button', { name: 'Save changes' }));
   await waitFor(() =>
     expect(invoke).toHaveBeenCalledWith(
       'apps.saveCommand',
@@ -111,6 +115,7 @@ it('adds a suggestion, changes a mode and removes a command from the keyboard, a
       }),
     ),
   );
+  await waitFor(() => expect(within(dialog).queryByRole('form')).toBeNull());
 
   within(dialog).getByRole('button', { name: 'Remove' }).focus();
   await user.keyboard(' ');
@@ -126,6 +131,8 @@ it('validates a new command and closes on Escape', async () => {
   const { invoke, onClose } = setup();
   const user = userEvent.setup();
   const dialog = await screen.findByRole('dialog', { name: 'Commands for Fernly' });
+  expect(within(dialog).queryByRole('form')).toBeNull();
+  await user.click(within(dialog).getByRole('button', { name: 'Add command' }));
   const form = within(dialog).getByRole('form', { name: 'Add a command' });
   await user.type(within(form).getByRole('textbox', { name: 'Run in folder' }), '../x');
   await user.click(within(form).getByRole('button', { name: 'Add command' }));
@@ -144,7 +151,6 @@ it('edits a command’s variables from the keyboard and refuses a blocked one', 
   const edit = await within(dialog).findByRole('button', { name: 'Edit' });
   edit.focus();
   await user.keyboard('{Enter}');
-  expect(edit.getAttribute('aria-expanded')).toBe('true');
   const form = within(dialog).getByRole('form', { name: 'Edit Analyze' });
   const vars = within(form).getByRole('textbox', { name: 'Variables' });
 
