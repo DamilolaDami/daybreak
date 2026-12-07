@@ -1,5 +1,38 @@
 [
   {
+    "version": "0.7.0",
+    "publishedAt": 1796601600000,
+    "title": "Ship it in one go",
+    "summary": "Ask the agent to ship a release and approve one plan: Daybreak builds, uploads, waits for Apple and submits, or rolls out on Google Play. It checks what Apple would reject first, and plans are easier to follow.",
+    "highlights": [
+      {
+        "title": "Ship a release as one plan",
+        "description": "On the App Store, Daybreak builds the latest commit, uploads it, waits for Apple to process it, attaches it, sets What’s New and submits for review. On Google Play it uploads to internal testing, then releases to the share of users you choose. Submitting and releasing to production ask for your tick first.",
+        "icon": "sunrise"
+      },
+      {
+        "title": "Catch rejections before Apple does",
+        "description": "Ready for review now checks text length in every language, empty fields in your other languages, subscriptions missing metadata and, from your code, permission prompts with no reason and the privacy manifest.",
+        "icon": "apps"
+      },
+      {
+        "title": "Pull requests and commands that keep their work",
+        "description": "The agent can open a pull request for a Daybreak fix branch, pushed with your own git and never forced. Commands can run on your uncommitted changes, keep what they fix as a new branch and use variables, and the agent can propose your command setup for you to approve.",
+        "icon": "agent"
+      },
+      {
+        "title": "Plans that read like a checklist",
+        "description": "Plans that run in order show numbered steps. A short note says what happens, steps that are hard to undo are confirmed right where they are, and the button says exactly what it does. While a plan runs you see what it’s waiting for, and finished steps link to their result.",
+        "icon": "search"
+      }
+    ],
+    "fixes": [
+      "Each app in Settings → Apps has just Open and a “⋯” menu.",
+      "The Commands dialog is simpler, and the test command lives in it.",
+      "Agents has one agent setting, and models save as you type."
+    ]
+  },
+  {
     "version": "0.6.0",
     "publishedAt": 1796515200000,
     "title": "Your agent does the busywork",

@@ -15,7 +15,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Daybreak" />
     <meta property="og:title" content="Daybreak releases" />
-    <meta property="og:description" content="0.6.0: Your agent does the busywork" />
+    <meta property="og:description" content="0.7.0: Ship it in one go" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body class="page-releases">
@@ -52,17 +52,52 @@
             Every version, newest first. The app updates itself, and shows these notes the first
             time you open a new version.
           </p>
-          <a class="btn btn-sun btn-lg" href="https://github.com/DamilolaDami/daybreak-releases/releases/latest">Download 0.6.0 for Mac</a>
+          <a class="btn btn-sun btn-lg" href="https://github.com/DamilolaDami/daybreak-releases/releases/latest">Download 0.7.0 for Mac</a>
         </div>
       </section>
 
       <section class="section releases-list" aria-label="Release notes">
         <div class="wrap">
+        <article class="release" id="v0.7.0" aria-labelledby="v0.7.0-title">
+          <div class="release-meta">
+            <a class="release-version" href="#v0.7.0">0.7.0</a>
+            <time datetime="2026-12-07">December 7, 2026</time>
+            <span class="release-latest"><span aria-hidden="true">●</span> Latest</span>
+          </div>
+          <div class="release-body">
+            <h2 id="v0.7.0-title">Ship it in one go</h2>
+            <p class="release-summary">Ask the agent to ship a release and approve one plan: Daybreak builds, uploads, waits for Apple and submits, or rolls out on Google Play. It checks what Apple would reject first, and plans are easier to follow.</p>
+            <ul class="release-highlights">
+              <li>
+                <h3>Ship a release as one plan</h3>
+                <p>On the App Store, Daybreak builds the latest commit, uploads it, waits for Apple to process it, attaches it, sets What’s New and submits for review. On Google Play it uploads to internal testing, then releases to the share of users you choose. Submitting and releasing to production ask for your tick first.</p>
+              </li>
+              <li>
+                <h3>Catch rejections before Apple does</h3>
+                <p>Ready for review now checks text length in every language, empty fields in your other languages, subscriptions missing metadata and, from your code, permission prompts with no reason and the privacy manifest.</p>
+              </li>
+              <li>
+                <h3>Pull requests and commands that keep their work</h3>
+                <p>The agent can open a pull request for a Daybreak fix branch, pushed with your own git and never forced. Commands can run on your uncommitted changes, keep what they fix as a new branch and use variables, and the agent can propose your command setup for you to approve.</p>
+              </li>
+              <li>
+                <h3>Plans that read like a checklist</h3>
+                <p>Plans that run in order show numbered steps. A short note says what happens, steps that are hard to undo are confirmed right where they are, and the button says exactly what it does. While a plan runs you see what it’s waiting for, and finished steps link to their result.</p>
+              </li>
+            </ul>
+            <h3 class="release-sub">Fixes and polish</h3>
+            <ul class="release-fixes">
+              <li>Each app in Settings → Apps has just Open and a “⋯” menu.</li>
+              <li>The Commands dialog is simpler, and the test command lives in it.</li>
+              <li>Agents has one agent setting, and models save as you type.</li>
+            </ul>
+          </div>
+        </article>
+
         <article class="release" id="v0.6.0" aria-labelledby="v0.6.0-title">
           <div class="release-meta">
             <a class="release-version" href="#v0.6.0">0.6.0</a>
             <time datetime="2026-12-06">December 6, 2026</time>
-            <span class="release-latest"><span aria-hidden="true">●</span> Latest</span>
           </div>
           <div class="release-body">
             <h2 id="v0.6.0-title">Your agent does the busywork</h2>
