@@ -4,6 +4,7 @@ import { Button } from '@daybreak/ui';
 import { askAgent } from '../../lib/agent-store';
 import { useApps, useBriefRules, useDailyBrief, useRefreshBrief } from '../../lib/ipc';
 import { useUi } from '../../lib/ui-store';
+import { useOpenWaitingPlans } from '../plans/open-waiting';
 import { BriefHero } from './BriefHero';
 import { BriefStories, BriefWins } from './BriefStories';
 import { BriefTasks } from './BriefTasks';
@@ -19,6 +20,7 @@ export function BriefView() {
   const refresh = useRefreshBrief();
   const rules = useBriefRules().data;
   const ui = useUi();
+  const openWaiting = useOpenWaitingPlans();
   const checked = useRef(false);
   const b = q.data;
 
@@ -56,7 +58,7 @@ export function BriefView() {
       if (x.appId) ui.openApp(x.appId, 'reviews');
       else ui.go('reviews');
     } else if (x.type === 'plan') ui.openPlan(x.planId);
-    else if (x.type === 'plans') ui.openPlans();
+    else if (x.type === 'plans') openWaiting();
     else if (x.type === 'crashes') ui.openCrashes(x.appId);
     else if (x.type === 'app') ui.openApp(x.appId, x.tab);
     else ui.openSettings(x.section);
@@ -85,7 +87,7 @@ export function BriefView() {
         brief={b}
         onOpen={open}
         onAsk={(prompt) => askAgent(prompt, { view: 'Today', appName: null })}
-        onMore={() => ui.openPlans()}
+        onMore={openWaiting}
       />
       <BriefStories brief={b} onOpen={(id) => ui.openApp(id, 'sales')} />
       <BriefWins brief={b} />

@@ -15,6 +15,7 @@ import {
   ThemeIcon,
 } from '../icons';
 import { useApps, useListing, usePlans } from '../lib/ipc';
+import { isWaiting, useOpenWaitingPlans } from '../features/plans/open-waiting';
 import { SyncStatus } from './SyncStatus';
 import { useUi, type View } from '../lib/ui-store';
 import { TRAFFIC_LIGHT_INSET } from './chrome';
@@ -166,8 +167,8 @@ function AppRow({ app, active, onOpen }: { app: App; active: boolean; onOpen: ()
  */
 function StatusCard() {
   const plans = usePlans().data ?? [];
-  const { openPlans } = useUi();
-  const waiting = plans.filter((p) => ['draft', 'partial', 'failed'].includes(p.status)).length;
+  const openWaiting = useOpenWaitingPlans();
+  const waiting = plans.filter(isWaiting).length;
   const broken = plans.some((p) => p.status === 'failed' || p.status === 'partial');
   // Waiting work tints the card; a failed apply uses the danger colour instead.
   const tone = !waiting ? null : broken ? 'danger' : 'accent';
@@ -185,7 +186,7 @@ function StatusCard() {
     >
       <Button
         variant="ghost"
-        onClick={openPlans}
+        onClick={openWaiting}
         className={cn(
           'h-auto w-full justify-start gap-2.5! rounded-none px-2.5 py-2 text-left font-normal text-fg',
           tone === 'accent'

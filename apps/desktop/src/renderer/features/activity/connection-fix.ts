@@ -60,3 +60,22 @@ export function problemText(c: Connection): string {
       return 'The last sync didn’t finish.';
   }
 }
+
+/**
+ * One line naming what's wrong, for the sidebar: "Pace Notes reviews stopped
+ * syncing", not "1 connection needs you".
+ */
+export function problemHeadline(problems: Connection[], appName: (id: string) => string | null) {
+  const first = problems[0];
+  if (!first) return null;
+  const app = first.appId ? appName(first.appId) : null;
+  const what = SOURCE_LABEL[first.source];
+  const line =
+    first.status === 'setup'
+      ? `Set up ${what.toLowerCase()}${app ? ` for ${app}` : ''}`
+      : app
+        ? `${app} ${what.toLowerCase()} stopped syncing`
+        : `${first.label} stopped syncing`;
+  // The count goes first so a narrow sidebar truncates the detail, not the count.
+  return problems.length > 1 ? `${problems.length} issues: ${line}` : line;
+}

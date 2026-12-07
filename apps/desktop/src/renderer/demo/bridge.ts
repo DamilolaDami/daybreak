@@ -223,6 +223,9 @@ const handlers: Handlers = {
       },
     ],
   }),
+  'apps.testCommand': () => ({
+    testCommand: { argv: ['flutter', 'test'], cwd: '', timeoutMinutes: 10 },
+  }),
   'apps.releaseBuilds': () => ({
     builds: {
       app_store: {

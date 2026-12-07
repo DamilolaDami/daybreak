@@ -67,8 +67,12 @@ function setup(fail = false) {
 it('requires confirmation, focuses Cancel, supports keyboard removal and refreshes the app list', async () => {
   const user = userEvent.setup();
   const { invoke, container } = setup();
-  const trigger = await screen.findByRole('button', { name: 'Remove' });
+  const trigger = await screen.findByRole('button', { name: 'More for Example' });
   act(() => trigger.focus());
+  await user.keyboard('{Enter}');
+  expect(document.activeElement?.textContent).toContain('Commands, tests and builds');
+  await user.keyboard('{ArrowUp}');
+  expect(document.activeElement?.textContent).toContain('Remove Example…');
   await user.keyboard('{Enter}');
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
   expect(invoke.mock.calls.some(([channel]) => channel === 'apps.remove')).toBe(false);
@@ -80,6 +84,7 @@ it('requires confirmation, focuses Cancel, supports keyboard removal and refresh
   fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
   expect(screen.queryByRole('dialog')).toBeNull();
   await user.click(trigger);
+  await user.click(screen.getByRole('menuitem', { name: /Remove Example…/ }));
   await user.tab();
   const confirm = screen.getByRole('button', { name: 'Remove from Daybreak' });
   expect(document.activeElement).toBe(confirm);
@@ -96,7 +101,8 @@ it('requires confirmation, focuses Cancel, supports keyboard removal and refresh
 it('keeps the confirmation and app when active work prevents removal', async () => {
   const user = userEvent.setup();
   const { invoke } = setup(true);
-  await user.click(await screen.findByRole('button', { name: 'Remove' }));
+  await user.click(await screen.findByRole('button', { name: 'More for Example' }));
+  await user.click(screen.getByRole('menuitem', { name: /Remove Example…/ }));
   await user.click(screen.getByRole('button', { name: 'Remove from Daybreak' }));
   await screen.findByRole('alert');
   expect(screen.getByRole('dialog')).toBeTruthy();

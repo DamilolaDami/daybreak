@@ -64,7 +64,7 @@ export function ScheduledPrompts() {
 
   return (
     <Group
-      title="Scheduled prompts"
+      title="Your prompts"
       action={
         <Button size="sm" variant="ghost" onClick={() => setEditing('new')}>
           Add prompt

@@ -11,6 +11,7 @@ import { SalesTab } from '../sales/SalesTab';
 import { AsoTab } from '../aso/AsoTab';
 import { BuildsTab } from './BuildsTab';
 import { Overview } from './Overview';
+import { AppMenu } from '../apps/AppMenu';
 
 const TABS: { id: AppTab; label: string }[] = [
   { id: 'overview', label: 'App Store page' },
@@ -82,6 +83,8 @@ export function AppPage({ appId }: { appId: string }) {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-3 border-b border-border px-8">
         <Tabs id={tabsId} value={appTab} onChange={setAppTab} appId={appId} />
+        <span className="flex-1" />
+        <AppMenu app={app} size="md" />
       </div>
       <ConnectionBanner
         sources={['reviews', 'sales', 'crashes', 'analytics', 'keywords']}

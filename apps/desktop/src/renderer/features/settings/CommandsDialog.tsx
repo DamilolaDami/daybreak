@@ -10,6 +10,7 @@ import { AppErrorClient, useAppCommands, useCommandActions } from '../../lib/ipc
 import { InfoIcon } from '../../icons';
 import { CommandForm, MODES } from './CommandForm';
 import { ReleaseBuilds } from './ReleaseBuilds';
+import { TestCommandSection } from './TestCommand';
 import { Mono } from './parts';
 import { useCommandsDialog } from './commands-dialog-state';
 
@@ -132,6 +133,8 @@ export function CommandsDialog({ app, onClose }: { app: App; onClose(): void }) 
             </ul>
           </section>
         )}
+
+        <TestCommandSection app={app} />
 
         <ReleaseBuilds appId={app.id} />
 

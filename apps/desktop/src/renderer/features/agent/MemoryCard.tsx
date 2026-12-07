@@ -6,7 +6,7 @@ import { AppErrorClient, useSaveMemory } from '../../lib/ipc';
 
 /**
  * A note the agent suggests remembering. Nothing is saved until the user
- * clicks Save; the note then shows in Settings → Agents, where it can be
+ * clicks Save; the note then shows in Settings → Memory, where it can be
  * edited or deleted.
  */
 export function MemoryCard({
@@ -65,7 +65,7 @@ export function MemoryCard({
             size="sm"
             variant="primary"
             loading={save.isPending}
-            tooltip="The agent reads saved notes in new chats. Edit or delete them in Settings → Agents"
+            tooltip="The agent reads saved notes in new chats. Edit or delete them in Settings → Memory"
             onClick={onSave}
           >
             Save note

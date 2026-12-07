@@ -207,3 +207,16 @@ export const OpenWindowIcon = () => (
     <path d="M11.5 9.5v2.5a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12V6A1.5 1.5 0 0 1 4 4.5h2.5" />
   </Svg>
 );
+export const MoreIcon = () => (
+  <Svg>
+    <circle cx="3.5" cy="8" r="0.6" fill="currentColor" />
+    <circle cx="8" cy="8" r="0.6" fill="currentColor" />
+    <circle cx="12.5" cy="8" r="0.6" fill="currentColor" />
+  </Svg>
+);
+export const BookIcon = () => (
+  <Svg>
+    <path d="M3 2.5h7.5a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2z" />
+    <path d="M3 11.5a2 2 0 0 1 2-2h7.5" />
+  </Svg>
+);

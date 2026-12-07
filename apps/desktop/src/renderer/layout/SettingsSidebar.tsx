@@ -1,7 +1,9 @@
 import { SidebarItem, cn } from '@daybreak/ui';
 import {
   ArrowLeftIcon,
+  BookIcon,
   ChartIcon,
+  ClockIcon,
   GearIcon,
   InfoIcon,
   KeyIcon,
@@ -20,6 +22,8 @@ export const SETTINGS_NAV: {
   { id: 'general', label: 'General', icon: GearIcon },
   { id: 'appearance', label: 'Appearance', icon: PaletteIcon },
   { id: 'agents', label: 'Agents', icon: SparkIcon },
+  { id: 'memory', label: 'Memory', icon: BookIcon },
+  { id: 'schedules', label: 'Scheduled prompts', icon: ClockIcon },
   { id: 'keys', label: 'Store keys', icon: KeyIcon },
   { id: 'apps', label: 'Apps', icon: StoreIcon },
   { id: 'budget', label: 'Budget', icon: ChartIcon },
