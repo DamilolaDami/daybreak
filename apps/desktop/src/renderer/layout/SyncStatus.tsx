@@ -7,6 +7,7 @@ import { useRunFix } from '../features/activity/ConnectionBanner';
 import {
   fixFor,
   needsYou,
+  problemHeadline,
   problemText,
   SOURCE_LABEL,
   type Connection,
@@ -36,12 +37,13 @@ export function SyncStatus({ tinted }: { tinted: boolean }) {
   const [open, setOpen] = useState<{ left: number; bottom: number } | null>(null);
   const panelId = useId();
   const trigger = useRef<HTMLDivElement>(null);
+  const apps = useApps().data ?? [];
   if (state.length === 0 && connections.length === 0 && !workerDown) return null;
 
   const text = workerDown
     ? 'Background sync stopped'
     : problems.length > 0
-      ? `${problems.length} connection${problems.length === 1 ? '' : 's'} need${problems.length === 1 ? 's' : ''} you`
+      ? problemHeadline(problems, (id) => apps.find((a) => a.id === id)?.name ?? null)
       : syncing
         ? 'Syncing…'
         : last

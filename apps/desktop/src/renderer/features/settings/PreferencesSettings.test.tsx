@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, within, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import axe from 'axe-core';
@@ -64,22 +64,24 @@ it('keeps login registration disabled in development', async () => {
   const login = await screen.findByRole('switch', { name: 'Launch Daybreak at login' });
   expect(login).toHaveProperty('disabled', true);
 });
-it('saves agent defaults without resetting the current conversation and validates model input', async () => {
+it('saves the chat agent without resetting a chat in progress, saves models on Enter and validates them', async () => {
   const { container, invoke } = setup('agent');
   const user = userEvent.setup();
-  useAgent.setState({ engine: 'claude', threadId: 'existing', pending: false });
-  const agent = await screen.findByRole('combobox', { name: 'Default agent for new chats' });
-  await user.selectOptions(agent, 'codex');
+  useAgent.setState({
+    engine: 'claude',
+    threadId: 'existing',
+    pending: false,
+    messages: [{ id: 'm1', role: 'user', engine: 'claude', parts: [] }],
+  });
+  const group = await screen.findByRole('radiogroup', { name: 'Agent for chats' });
+  await user.click(within(group).getByRole('radio', { name: 'Codex' }));
   await waitFor(() => expect(useAgent.getState().defaultEngine).toBe('codex'));
   expect(useAgent.getState().threadId).toBe('existing');
   expect(useAgent.getState().engine).toBe('claude');
+  expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
   const model = screen.getByRole('textbox', { name: 'Codex model' });
-  await user.type(model, 'custom-model');
-  const save = screen.getByRole('button', { name: 'Save Codex model' });
-  save.focus();
-  await user.keyboard('{Enter}');
+  await user.type(model, 'custom-model{Enter}');
   expect(invoke).toHaveBeenCalledWith('settings.update', { codexModel: 'custom-model' });
-  await waitFor(() => expect(agent).toHaveProperty('disabled', false));
   await user.type(screen.getByRole('textbox', { name: 'Claude model' }), 'bad model');
   expect(screen.getByRole('textbox', { name: 'Claude model' }).getAttribute('aria-invalid')).toBe(
     'true',
@@ -88,5 +90,14 @@ it('saves agent defaults without resetting the current conversation and validate
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([]);
   useAgent.getState().reset();
+  expect(useAgent.getState().engine).toBe('codex');
+});
+
+it('switches an empty chat to the chosen agent straight away', async () => {
+  setup('agent');
+  const user = userEvent.setup();
+  useAgent.setState({ engine: 'claude', defaultEngine: 'claude', pending: false, messages: [] });
+  const group = await screen.findByRole('radiogroup', { name: 'Agent for chats' });
+  await user.click(within(group).getByRole('radio', { name: 'Codex' }));
   expect(useAgent.getState().engine).toBe('codex');
 });

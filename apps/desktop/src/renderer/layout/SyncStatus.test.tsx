@@ -61,7 +61,9 @@ it('opens by keyboard, fixes a rejected key in Store keys, and closes on Escape'
   ];
   const { container } = render(<SyncStatus tinted={false} />);
   const user = userEvent.setup();
-  const trigger = screen.getByRole('button', { name: '2 connections need you' });
+  const trigger = screen.getByRole('button', {
+    name: '2 issues: EatWise reviews stopped syncing',
+  });
   expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
   await user.tab();
   expect(document.activeElement).toBe(trigger);
@@ -99,7 +101,7 @@ it('retries temporary failures and links to background tasks', async () => {
   connections = [conn({ status: 'error', errorCode: 'UNAVAILABLE' })];
   render(<SyncStatus tinted={false} />);
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: '1 connection needs you' }));
+  await user.click(screen.getByRole('button', { name: 'EatWise reviews stopped syncing' }));
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(check).toHaveBeenCalledWith({ source: 'reviews', scopeId: 'a1' });
   await user.click(screen.getByRole('button', { name: 'Background tasks' }));

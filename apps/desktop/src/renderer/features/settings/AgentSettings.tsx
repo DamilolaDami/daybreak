@@ -1,11 +1,7 @@
 import { AgentDefaults } from './AgentDefaults';
-import { AgentMemory } from './AgentMemory';
-import { ScheduledPrompts } from './ScheduledPrompts';
 import type { AgentEngine, AgentEngineStatus } from '@daybreak/contracts';
 import { Button } from '@daybreak/ui';
-import { useAgent } from '../../lib/agent-store';
 import { useAgentStatus } from '../../lib/ipc';
-import { Segmented } from '../app/Segmented';
 import { AgentMark } from '../agent/AgentMark';
 import { Group, Mono, Page, Row, Status } from './parts';
 
@@ -23,38 +19,14 @@ function status(s: AgentEngineStatus) {
 
 export function AgentSettings() {
   const q = useAgentStatus();
-  const { engine, setEngine, messages } = useAgent();
   const engines = q.data?.engines ?? [];
 
   return (
     <Page
       title="Agents"
-      description="Daybreak runs the agent CLIs you already use, with your own sign-in. They can read and draft plans; nothing reaches a store until you approve it."
+      description="Daybreak runs the agent CLIs you already use, with your own sign-in. They read, run the commands you allow, and draft plans; nothing reaches a store or your code until you approve it."
     >
       <AgentDefaults />
-      <AgentMemory />
-      <ScheduledPrompts />
-      <Group
-        title="Current chat"
-        footer={
-          messages.length > 0
-            ? 'Switching starts a new chat: each agent keeps its own memory.'
-            : undefined
-        }
-      >
-        <Row label="Agent" description="Switch to a fresh chat with this agent.">
-          <Segmented<AgentEngine>
-            label="Agent for chat"
-            value={engine}
-            onChange={(e) => e !== engine && setEngine(e)}
-            options={[
-              { id: 'claude', label: 'Claude Code' },
-              { id: 'codex', label: 'Codex' },
-            ]}
-          />
-        </Row>
-      </Group>
-
       <Group
         title="Installed agents"
         action={
@@ -116,12 +88,16 @@ export function AgentSettings() {
           description="Your apps, listings, builds, reviews, plans, and commits in a linked repo."
         />
         <Row
+          label="Run"
+          description="Commands you listed as “Runs without asking”, in a fresh copy of your code. Any other command asks you first."
+        />
+        <Row
           label="Propose"
-          description="Listing edits, releases, build actions, review replies and subscriptions, as plans you approve."
+          description="Listing edits, releases, builds, review replies, subscriptions, code changes and command setup, as plans you approve."
         />
         <Row
           label="Never"
-          description="See your keys, run shell commands, edit files, or change a store without your approval."
+          description="See your keys, use a shell, touch your open checkout or push code, or change a store without your approval."
         />
       </Group>
     </Page>

@@ -29,7 +29,7 @@ export function AgentMemory() {
 
   return (
     <Group
-      title="Memory"
+      title="Notes"
       action={
         <Button size="sm" variant="ghost" onClick={() => setEditing('new')}>
           Add note

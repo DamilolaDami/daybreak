@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AppCommandDraftSchema,
   envLines,
@@ -32,6 +32,9 @@ export function CommandForm({
   onDone?: () => void;
 }) {
   const { save } = useCommandActions();
+  const ref = useRef<HTMLFormElement>(null);
+  // The form replaces the button that opened it, so focus would drop to the page.
+  useEffect(() => ref.current?.querySelector('input')?.focus(), []);
   const [label, setLabel] = useState(initial?.label ?? '');
   const [command, setCommand] = useState(initial ? joinCommand(initial.argv) : '');
   const [cwd, setCwd] = useState(initial?.cwd ?? '');
@@ -60,6 +63,7 @@ export function CommandForm({
 
   return (
     <form
+      ref={ref}
       aria-label={initial ? `Edit ${initial.label}` : 'Add a command'}
       className="flex flex-col gap-3"
       onSubmit={(e) => {
@@ -81,13 +85,13 @@ export function CommandForm({
         );
       }}
     >
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-start gap-3">
         <TextField
           label="Command"
           mono
           value={command}
           placeholder="flutter analyze"
-          hint="Runs directly, not in a shell: no && or pipes. Set variables below."
+          hint="No shell, so no && or pipes."
           error={issue('argv')}
           onChange={(e) => setCommand(e.target.value)}
           onBlur={() => setTouched(true)}
@@ -96,46 +100,50 @@ export function CommandForm({
           label="Name"
           value={label}
           placeholder="Analyze"
-          hint="What the chat card calls it."
+          hint="Shown on the chat card."
           onChange={(e) => setLabel(e.target.value)}
         />
-      </div>
-      <TextField
-        label="Run in folder"
-        mono
-        value={cwd}
-        placeholder="The repo root"
-        hint="Relative to the repo root, like ios or android."
-        error={issue('cwd')}
-        onChange={(e) => setCwd(e.target.value)}
-        onBlur={() => setTouched(true)}
-      />
-      <TextArea
-        label="Variables"
-        rows={2}
-        mono
-        value={env}
-        placeholder="FLUTTER_ENV=ci"
-        hint="One NAME=value per line, set only for this command. Stored as plain text, so no secrets."
-        error={issue('env')}
-        onChange={(e) => setEnv(e.target.value)}
-        onBlur={() => setTouched(true)}
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <Select label="When the agent asks" value={mode} options={MODES} onChange={setMode} />
-        <Select
-          label="Stop the command after"
-          value={timeout}
-          options={TIMEOUTS}
-          onChange={setTimeoutMinutes}
+        <TextField
+          label="Run in folder"
+          mono
+          value={cwd}
+          placeholder="The repo root"
+          hint="Inside the repo, like ios."
+          error={issue('cwd')}
+          onChange={(e) => setCwd(e.target.value)}
+          onBlur={() => setTouched(true)}
         />
+        <TextArea
+          label="Variables"
+          rows={1}
+          mono
+          value={env}
+          placeholder="FLUTTER_ENV=ci"
+          hint="NAME=value, one per line. Not for secrets."
+          error={issue('env')}
+          onChange={(e) => setEnv(e.target.value)}
+          onBlur={() => setTouched(true)}
+        />
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <Labeled label="When the agent asks">
+          <Select label="When the agent asks" value={mode} options={MODES} onChange={setMode} />
+        </Labeled>
+        <Labeled label="Stop after">
+          <Select
+            label="Stop the command after"
+            value={timeout}
+            options={TIMEOUTS}
+            onChange={setTimeoutMinutes}
+          />
+        </Labeled>
         <span className="flex-1" />
         {onDone && (
           <Button variant="ghost" onClick={onDone}>
             Cancel
           </Button>
         )}
-        <Button type="submit" variant="secondary" loading={save.isPending}>
+        <Button type="submit" variant="primary" loading={save.isPending}>
           {initial ? 'Save changes' : 'Add command'}
         </Button>
       </div>
@@ -145,5 +153,17 @@ export function CommandForm({
         </p>
       )}
     </form>
+  );
+}
+
+/** A visible caption over a select; the select keeps its own accessible name. */
+function Labeled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span aria-hidden="true" className="text-[13px] font-medium text-fg">
+        {label}
+      </span>
+      {children}
+    </div>
   );
 }

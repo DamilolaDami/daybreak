@@ -12,12 +12,7 @@ export function DiscardDialog({
 }) {
   const id = useId();
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      labelledBy={id}
-      className="w-[min(520px,calc(100vw-48px))]"
-    >
+    <Dialog open onClose={onClose} labelledBy={id} className="w-[min(520px,calc(100vw-48px))]">
       <div data-autofocus className="flex flex-col gap-4 p-6">
         <h2 id={id} className="text-lg font-semibold">
           Discard this plan?

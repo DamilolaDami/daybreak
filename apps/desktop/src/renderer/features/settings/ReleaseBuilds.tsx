@@ -43,7 +43,10 @@ export function ReleaseBuilds({ appId }: { appId: string }) {
     null,
   );
   return (
-    <section aria-labelledby={`${id}-h`} className="flex flex-col gap-2">
+    <section
+      aria-labelledby={`${id}-h`}
+      className="flex flex-col gap-2 border-t border-border pt-5"
+    >
       <div>
         <div className="flex items-center gap-1">
           <h3 id={`${id}-h`} className="text-[13px] font-semibold">
@@ -59,13 +62,11 @@ export function ReleaseBuilds({ appId }: { appId: string }) {
             <InfoIcon />
           </IconButton>
         </div>
-        <ol className="mt-1 list-decimal pl-4 text-[12px] leading-5 text-fg-muted">
-          <li>Set how each store’s build is made below.</li>
-          <li>
-            Ask the agent <q className="text-fg">Upload a build for testers</q>.
-          </li>
-          <li>Review the plan and approve it. Nothing builds or uploads before that.</li>
-        </ol>
+        <p className="mt-0.5 text-[13px] leading-5 text-fg-muted">
+          Set how each store’s build is made, then ask the agent to{' '}
+          <q className="text-fg">upload a build for testers</q>. Nothing builds until you approve
+          the plan.
+        </p>
       </div>
       {q.isPending ? (
         <p className="text-[13px] text-fg-muted">Loading…</p>

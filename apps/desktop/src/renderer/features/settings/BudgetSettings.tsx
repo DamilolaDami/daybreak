@@ -33,10 +33,7 @@ export function BudgetSettings() {
   const month = new Date(s.monthStart).toLocaleDateString(undefined, { month: 'long' });
 
   return (
-    <Page
-      title="Budget"
-      description="A monthly cap on what model calls may cost. At the cap, scheduled jobs pause before they start; nothing stops halfway through applying a plan."
-    >
+    <Page title="Budget" description="A monthly cap on what Daybreak’s own model calls may cost.">
       <Group title={`${month} so far`}>
         <div className="px-4 py-4">
           <div className="flex items-baseline gap-2">
@@ -100,6 +97,17 @@ export function BudgetSettings() {
             </span>
           )}
         </form>
+      </Group>
+
+      <Group title="At the cap">
+        <Row
+          label="Pauses"
+          description="Scheduled prompts and drafting review replies. They start again next month, or when you raise the cap."
+        />
+        <Row
+          label="Keeps working"
+          description="Your own chats with the agent, and any plan you’ve approved: nothing stops halfway."
+        />
       </Group>
     </Page>
   );

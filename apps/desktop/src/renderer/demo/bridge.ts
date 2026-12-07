@@ -181,6 +181,18 @@ const handlers: Handlers = {
         cwd: '',
         timeoutMinutes: 5,
         mode: 'auto',
+        env: {},
+        updatedAt: NOW,
+      },
+      {
+        id: '00000000-0000-4000-8000-00000000c0d2',
+        appId: i.appId,
+        label: 'Build runner',
+        argv: ['dart', 'run', 'build_runner', 'build'],
+        cwd: '',
+        timeoutMinutes: 10,
+        mode: 'ask',
+        env: { FLUTTER_ENV: 'ci' },
         updatedAt: NOW,
       },
     ],
@@ -208,6 +220,34 @@ const handlers: Handlers = {
         timeoutMinutes: 30,
         mode: 'ask',
         source: 'ios/fastlane/Fastfile',
+      },
+    ],
+  }),
+  'apps.testCommand': () => ({
+    testCommand: { argv: ['flutter', 'test'], cwd: '', timeoutMinutes: 10 },
+  }),
+  'apps.releaseBuilds': () => ({
+    builds: {
+      app_store: {
+        argv: ['flutter', 'build', 'ipa', '--release'],
+        cwd: '',
+        timeoutMinutes: 45,
+        artifact: 'build/ios/ipa',
+        copyFiles: [],
+      },
+      google_play: null,
+    },
+    suggestions: [
+      {
+        store: 'google_play',
+        build: {
+          argv: ['flutter', 'build', 'appbundle', '--release'],
+          cwd: '',
+          timeoutMinutes: 45,
+          artifact: 'build/app/outputs/bundle/release',
+          copyFiles: ['android/key.properties'],
+        },
+        source: 'pubspec.yaml',
       },
     ],
   }),

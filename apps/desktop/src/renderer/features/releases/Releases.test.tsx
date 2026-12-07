@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import axe from 'axe-core';
@@ -11,6 +11,7 @@ import { installedReleases } from './notes';
 import { useUi } from '../../lib/ui-store';
 
 const clients: QueryClient[] = [];
+let plans: { status: string }[] = [];
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '');
@@ -21,6 +22,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   localStorage.clear();
+  plans = [];
   useReleases.setState({ open: false, selectedVersion: null, readVersions: [] });
 });
 afterEach(() => {
@@ -36,7 +38,12 @@ function setup(version = '0.2.0') {
   };
   Object.defineProperty(window, 'daybreak', {
     configurable: true,
-    value: { invoke: vi.fn(async () => ({ ok: true, data: info })) },
+    value: {
+      invoke: vi.fn(async (channel: string) => ({
+        ok: true,
+        data: channel === 'plans.list' ? plans : info,
+      })),
+    },
   });
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -127,4 +134,21 @@ it('recovers from invalid read history and blocked browser storage', () => {
   useReleases.getState().markRead('invalid');
   expect(useReleases.getState().readVersions).toEqual(['0.2.0']);
   blocked.mockRestore();
+});
+
+it('can be dismissed without reading, and steps aside while plans need you', async () => {
+  const user = userEvent.setup();
+  setup();
+  await user.click(screen.getByRole('button', { name: 'Dismiss what’s new' }));
+  expect(screen.queryByRole('button', { name: /What’s new in Daybreak/ })).toBeNull();
+  expect(readReleaseHistory()).toEqual(['0.2.0']);
+
+  cleanup();
+  localStorage.clear();
+  useReleases.setState({ readVersions: [] });
+  plans = [{ status: 'draft' }];
+  setup();
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: /What’s new in Daybreak/ })).toBeNull(),
+  );
 });

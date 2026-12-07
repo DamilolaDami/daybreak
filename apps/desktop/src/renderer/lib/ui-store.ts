@@ -6,11 +6,21 @@ export type View = 'brief' | 'reviews' | 'crashes' | 'aso' | 'activity' | 'setti
 export type AppTab =
   'overview' | 'builds' | 'sales' | 'aso' | 'impact' | 'reviews' | 'subscriptions';
 export type SettingsSection =
-  'general' | 'appearance' | 'agents' | 'keys' | 'apps' | 'budget' | 'about';
+  | 'general'
+  | 'appearance'
+  | 'agents'
+  | 'memory'
+  | 'schedules'
+  | 'keys'
+  | 'apps'
+  | 'budget'
+  | 'about';
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   'general',
   'appearance',
   'agents',
+  'memory',
+  'schedules',
   'keys',
   'apps',
   'budget',
