@@ -15,6 +15,7 @@ import {
 } from '@daybreak/contracts';
 import { FERNLY, apps } from './apps';
 import { fernlyInsights, releaseChat } from './ship';
+import { asoImpact, asoPopularity } from './aso-impact';
 import { appInfo } from './app-info';
 import { activity } from './activity';
 import { frameFromUrl, openFromUrl, updateStatus } from './frame';
@@ -77,6 +78,12 @@ const handlers: Handlers = {
   'aso.insights': (i) =>
     i.appId === FERNLY ? fernlyInsights : { audit: null, ideas: [], experiments: [], notes: [] },
   'aso.sync': () => ({ queued: false }),
+  'aso.impact': (i) => asoImpact(i.appId, changes(FERNLY)[0]),
+  // ?popularity=off shows the optional Apple Ads setup instead.
+  'aso.popularity': (i) =>
+    new URLSearchParams(location.search).get('popularity') === 'off'
+      ? { connected: false, country: i.country, week: null, terms: [], error: null }
+      : asoPopularity(i),
   'crashes.all': () => crashOverview,
   'crashes.list': (i) => crashList(i.appId),
   'crashes.sync': () => queued,

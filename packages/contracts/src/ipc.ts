@@ -42,6 +42,8 @@ import { AppliedChangeSchema, WeeklyRecapSchema } from './store-status';
 import { UiNavigateSchema } from './events';
 import { ScreenshotOrderSchema, ScreenshotsViewSchema, StagedShotSchema } from './screenshots';
 import {
+  AsoImpactSchema,
+  AsoPopularitySchema,
   AsoInsightsSchema,
   AsoOverviewSchema,
   AsoFunnelSchema,
@@ -222,6 +224,13 @@ export const contract = {
   },
   /** Every app's funnel and keyword movement at a glance (the sidebar Search & ASO view). */
   'aso.overview': { input: z.object({}), output: AsoOverviewSchema },
+  /** Apple's search popularity for terms in one storefront, when Apple Ads is connected. */
+  'aso.popularity': {
+    input: z.object({ country: StorefrontSchema, terms: z.array(KeywordSchema).max(100) }),
+    output: AsoPopularitySchema,
+  },
+  /** Each recent listing or release change with the funnel and ranks before vs after it. */
+  'aso.impact': { input: z.object({ appId: z.string().uuid() }), output: AsoImpactSchema },
   /** Listing audit, keyword ideas and Product Page Optimization tests for one app. */
   'aso.insights': { input: z.object({ appId: z.string().uuid() }), output: AsoInsightsSchema },
   /** Draft a plan that turns on App Store analytics reports (needs an Admin key). */
@@ -404,7 +413,7 @@ export const contract = {
   },
   /** Opens a native file dialog in main. Null when the user cancels. */
   'credentials.pickFile': {
-    input: z.object({ kind: z.enum(['asc_p8', 'play_json']) }),
+    input: z.object({ kind: z.enum(['asc_p8', 'play_json', 'apple_ads_pem']) }),
     output: z
       .object({
         stagingId: z.string(),
@@ -426,6 +435,16 @@ export const contract = {
   'credentials.ascApps': {
     input: z.object({ credentialId: Id }),
     output: z.object({ apps: z.array(AscAppSchema) }),
+  },
+  /** Verify an Apple Ads API key by listing its ad accounts, then save it (ADR 0027). */
+  'credentials.connectAppleAds': {
+    input: z.object({
+      clientId: z.string().trim().max(80),
+      teamId: z.string().trim().max(80),
+      keyId: z.string().trim().max(40),
+      stagingId: Id,
+    }),
+    output: z.object({ credential: CredentialSummarySchema, account: z.string() }),
   },
   /** Verify a Play service account can reach this package, then save it. */
   'credentials.connectPlay': {

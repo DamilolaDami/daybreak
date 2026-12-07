@@ -34,6 +34,9 @@ export const KEY_PAGES = {
   sentry: (base = 'https://sentry.io') => `${base}/settings/account/api/auth-tokens/`,
   revenuecat: 'https://app.revenuecat.com/',
   revenuecatDocs: 'https://www.revenuecat.com/docs/projects/authentication',
+  appleAds: 'https://ads.apple.com/',
+  appleAdsDocs:
+    'https://developer.apple.com/documentation/apple-ads-platform-api/implementing-oauth-for-the-apple-ads-platform-api',
 };
 
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {

@@ -1,10 +1,13 @@
 import { useId, useState, type FormEvent } from 'react';
-import type { App, AsoKeywords, KeywordRank } from '@daybreak/contracts';
+import type { App, AsoKeywords, KeywordRank, TermPopularity } from '@daybreak/contracts';
 import { Button, IconButton, cn } from '@daybreak/ui';
 import { ChevronIcon, CloseIcon, PlusIcon } from '../../icons';
-import { useAsoInsights, useAsoKeywords, useSetKeywords } from '../../lib/ipc';
+import { useAsoKeywords, useAsoPopularity, useSetKeywords } from '../../lib/ipc';
 import { Select } from '../settings/parts';
 import { compact, Panel, ZONES, zoneOf } from './parts';
+import { PopularityMeter, PopularityNote } from './Popularity';
+import { Starter } from './StarterTerms';
+import { Competitors } from './Competitors';
 
 const STOREFRONTS = [
   ['us', 'United States'],
@@ -39,6 +42,8 @@ export function RankBoard({ app }: { app: App }) {
   const keywords = k?.keywords.map((x) => x.keyword) ?? [];
   const country = k?.country ?? 'us';
   const full = keywords.length >= 25;
+  const pop = useAsoPopularity(country, keywords).data;
+  const byTerm = new Map(pop?.terms.map((t) => [t.term, t]));
   const set = (next: string[], c = country) =>
     save.mutate({ appId: app.id, country: c, keywords: next.slice(0, 25) });
 
@@ -121,9 +126,15 @@ export function RankBoard({ app }: { app: App }) {
         />
       ) : (
         k && (
-          <Zones k={k} me={app.ascAppId} onRemove={(w) => set(keywords.filter((x) => x !== w))} />
+          <Zones
+            k={k}
+            me={app.ascAppId}
+            popularity={pop?.connected && !pop.error ? byTerm : null}
+            onRemove={(w) => set(keywords.filter((x) => x !== w))}
+          />
         )
       )}
+      {k && k.keywords.length > 0 && <PopularityNote pop={pop} />}
       {k && k.competitors.length > 0 && <Competitors list={k.competitors} />}
     </Panel>
   );
@@ -132,10 +143,13 @@ export function RankBoard({ app }: { app: App }) {
 function Zones({
   k,
   me,
+  popularity,
   onRemove,
 }: {
   k: AsoKeywords;
   me: string | null;
+  /** Apple Ads popularity by term; null when not connected. */
+  popularity: Map<string, TermPopularity> | null;
   onRemove: (w: string) => void;
 }) {
   return (
@@ -153,7 +167,13 @@ function Zones({
             </h4>
             <ul className="mt-1.5 divide-y divide-border rounded-xl border border-border bg-card">
               {rows.map((r) => (
-                <Row key={r.keyword} row={r} me={me} onRemove={() => onRemove(r.keyword)} />
+                <Row
+                  key={r.keyword}
+                  row={r}
+                  me={me}
+                  popularity={popularity ? (popularity.get(r.keyword) ?? 'unlisted') : null}
+                  onRemove={() => onRemove(r.keyword)}
+                />
               ))}
             </ul>
           </section>
@@ -173,7 +193,17 @@ function Zones({
   );
 }
 
-function Row({ row, me, onRemove }: { row: KeywordRank; me: string | null; onRemove: () => void }) {
+function Row({
+  row,
+  me,
+  popularity,
+  onRemove,
+}: {
+  row: KeywordRank;
+  me: string | null;
+  popularity: TermPopularity | 'unlisted' | null;
+  onRemove: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   // Log scale: moving from #40 to #20 matters less than #4 to #2.
@@ -217,6 +247,7 @@ function Row({ row, me, onRemove }: { row: KeywordRank; me: string | null; onRem
             </span>
           )}
         </span>
+        {popularity && <PopularityMeter p={popularity} />}
         {/* Where on the first 200 results: green zone first screen, amber close. */}
         <span
           aria-hidden="true"
@@ -285,107 +316,5 @@ function Row({ row, me, onRemove }: { row: KeywordRank; me: string | null; onRem
         </div>
       )}
     </li>
-  );
-}
-
-function Competitors({ list }: { list: AsoKeywords['competitors'] }) {
-  return (
-    <div className="mt-6 border-t border-border pt-5">
-      <h4 className="text-[13px] font-semibold">Who you’re up against</h4>
-      <p className="mt-0.5 text-[12.5px] text-fg-muted">
-        Apps in the top 10 for your terms, most frequent first.
-      </p>
-      <ul className="mt-3 grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
-        {list.slice(0, 6).map((c) => (
-          <li key={c.id} className="rounded-xl border border-border px-3.5 py-3">
-            <p className="line-clamp-2 text-[13px] leading-snug font-medium">{c.name}</p>
-            <p className="mt-1.5 flex items-baseline gap-1.5 text-[12px] text-fg-muted tabular-nums">
-              {c.rating !== null && (
-                <span className="font-semibold text-fg">{c.rating.toFixed(1)}★</span>
-              )}
-              <span>{compact(c.ratings)} ratings</span>
-            </p>
-            <p className="mt-0.5 text-[12px] text-fg-muted">
-              {c.appearances === 1
-                ? 'Top 10 for one of your terms'
-                : `Top 10 for ${c.appearances} of your terms`}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-const STARTER_SOURCE: [RegExp, string][] = [
-  [/app’s name/, 'Your brand'],
-  [/after your brand/, 'From your name'],
-  [/subtitle/, 'From your subtitle'],
-  [/keyword field/, 'In your keywords'],
-];
-
-/** First run: the terms the listing already aims at, ticked, one button to track them. */
-function Starter({
-  app,
-  pending,
-  onTrack,
-}: {
-  app: App;
-  pending: boolean;
-  onTrack: (terms: string[]) => void;
-}) {
-  const ideas = (useAsoInsights(app.id).data?.ideas ?? []).filter((i) => i.source === 'starter');
-  const [off, setOff] = useState<Set<string>>(new Set());
-  const picked = ideas.filter((i) => !off.has(i.term)).map((i) => i.term);
-  if (ideas.length === 0)
-    return (
-      <p className="mt-5 text-[13px] text-fg-muted">
-        No search terms yet. Add the words someone would type to find an app like {app.name}.
-      </p>
-    );
-  return (
-    <fieldset className="mt-5 rounded-xl border border-border bg-surface-1/60 px-4 py-4">
-      <legend className="sr-only">Suggested search terms</legend>
-      <p className="text-[14px] font-semibold">Start with what your listing aims at</p>
-      <p className="mt-0.5 text-[12.5px] text-fg-muted">
-        Tomorrow you’ll see where each one ranks, and ideas for better terms.
-      </p>
-      <ul className="mt-3 grid gap-x-6 gap-y-1 @xl:grid-cols-2">
-        {ideas.map((i) => {
-          const from = STARTER_SOURCE.find(([re]) => re.test(i.why))?.[1] ?? 'From your listing';
-          return (
-            <li key={i.term}>
-              <label className="flex cursor-pointer items-baseline gap-2.5 rounded-lg px-1 py-1.5 text-[13.5px] hover:bg-fg/[0.04]">
-                <input
-                  type="checkbox"
-                  checked={!off.has(i.term)}
-                  onChange={() =>
-                    setOff((s) => {
-                      const n = new Set(s);
-                      if (n.has(i.term)) n.delete(i.term);
-                      else n.add(i.term);
-                      return n;
-                    })
-                  }
-                  className="translate-y-[2px] accent-[var(--accent)]"
-                />
-                <span className="font-medium">{i.term}</span>
-                <span className="text-[12px] text-fg-muted">{from}</span>
-              </label>
-            </li>
-          );
-        })}
-      </ul>
-      <Button
-        variant="primary"
-        size="sm"
-        className="mt-3"
-        loading={pending}
-        disabledReason={picked.length ? undefined : 'Tick at least one term'}
-        onClick={() => onTrack(picked)}
-      >
-        Track {picked.length} term{picked.length === 1 ? '' : 's'}
-      </Button>
-    </fieldset>
   );
 }

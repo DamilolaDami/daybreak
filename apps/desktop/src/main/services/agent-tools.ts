@@ -4,6 +4,7 @@ import { buildPresentationTools, presentChatCard } from './agent-tools-presentat
 import { buildReleaseImpactTools } from './agent-tools-impact';
 import { buildCrashTools } from './agent-tools-crashes';
 import { buildAsoTools } from './agent-tools-aso';
+import { popularity as readPopularity } from './apple-ads';
 import { asoInsights } from './aso-insights';
 import { z } from 'zod';
 import {
@@ -222,7 +223,11 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildInsightTools(deps),
     ...buildPlayTools(deps),
     ...buildPriceTools(deps),
-    ...buildAsoTools({ ...deps, insights: (appId) => asoInsights(deps, appId) }),
+    ...buildAsoTools({
+      ...deps,
+      insights: (appId) => asoInsights(deps, appId),
+      popularity: (input) => readPopularity(deps.credentialDb, input),
+    }),
     ...buildReleaseImpactTools({
       ...deps,
       currentTurn: () => deps.interactions.currentTurn(),

@@ -178,6 +178,28 @@ export const useConnectRevenueCat = () => {
   });
 };
 
+/** Verify and save an Apple Ads key (ADR 0027); the .pem was picked in main. */
+export const useConnectAppleAds = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Input<'credentials.connectAppleAds'>) =>
+      call('credentials.connectAppleAds', input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['credentials.list'] });
+      void qc.invalidateQueries({ queryKey: ['aso.popularity'] });
+    },
+  });
+};
+
+/** Apple's search popularity for terms (only fetched when there are terms). */
+export const useAsoPopularity = (country: string, terms: string[]) =>
+  useQuery({
+    queryKey: ['aso.popularity', country, [...terms].sort()],
+    queryFn: () => call('aso.popularity', { country, terms: terms.slice(0, 100) }),
+    enabled: terms.length > 0,
+    staleTime: 60 * 60_000,
+  });
+
 export const useConnectSentry = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -407,6 +429,10 @@ export const useAsoFunnel = (appId: string, days: 7 | 30 | 90) =>
     placeholderData: (prev) => prev,
   });
 
+/** Each recent listing or release change, before vs after (the "Did it work?" section). */
+export const useAsoImpact = (appId: string) =>
+  useQuery({ queryKey: ['aso.impact', appId], queryFn: () => call('aso.impact', { appId }) });
+
 export const useAsoOverview = () =>
   useQuery({ queryKey: ['aso.overview'], queryFn: () => call('aso.overview', {}) });
 
@@ -503,6 +529,7 @@ export function useAppEvents() {
           void qc.invalidateQueries({ queryKey: ['aso.keywords', e.appId] });
           void qc.invalidateQueries({ queryKey: ['aso.overview'] });
           void qc.invalidateQueries({ queryKey: ['aso.insights', e.appId] });
+          void qc.invalidateQueries({ queryKey: ['aso.impact', e.appId] });
         }
         if (e.type === 'recap.ready') void qc.invalidateQueries({ queryKey: ['recap.latest'] });
         if (e.type === 'store.changed') void qc.invalidateQueries({ queryKey: ['store.builds'] });
@@ -529,6 +556,7 @@ export function useAppEvents() {
           void qc.invalidateQueries({ queryKey: ['store.appInfo'] });
           void qc.invalidateQueries({ queryKey: ['release.readiness'] });
           void qc.invalidateQueries({ queryKey: ['changes.list'] });
+          void qc.invalidateQueries({ queryKey: ['aso.impact'] });
           void qc.invalidateQueries({ queryKey: ['screenshots.list'] });
         }
         if (e.type === 'worker.ready') void qc.invalidateQueries();

@@ -35,6 +35,7 @@ import {
 } from '../services/screenshots';
 import { connectRevenueCat, subscriptionMetrics } from '../services/revenuecat';
 import { connectSentry, linkSentry, sentryProjects } from '../services/sentry';
+import { connectAppleAds, popularity } from '../services/apple-ads';
 import type { Handlers } from './register';
 import { buildReviewHandlers } from './reviews';
 import { buildAgentHandlers } from './agent';
@@ -136,6 +137,7 @@ export function buildHandlers(deps: {
     },
     'aso.funnel': forward('aso.funnel'),
     'aso.overview': forward('aso.overview'),
+    'aso.impact': forward('aso.impact'),
     'aso.insights': ({ appId }) =>
       asoInsights(
         { ...deps.storeSetup, worker: (channel, input) => deps.worker.call(channel, input) },
@@ -207,6 +209,8 @@ export function buildHandlers(deps: {
     'credentials.connectAsc': (input) => creds.connectAsc(credentialDb, input),
     'credentials.ascApps': ({ credentialId }) => creds.ascApps(credentialDb, credentialId),
     'credentials.connectPlay': (input) => creds.connectPlay(credentialDb, input),
+    'credentials.connectAppleAds': (input) => connectAppleAds(credentialDb, input),
+    'aso.popularity': (input) => popularity(credentialDb, input),
     'credentials.connectRevenueCat': ({ secretKey }) =>
       connectRevenueCat(credentialDb, listApps, secretKey),
     'credentials.connectSentry': async (input) => {

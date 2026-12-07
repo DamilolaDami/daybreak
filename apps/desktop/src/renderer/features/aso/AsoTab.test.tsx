@@ -87,6 +87,14 @@ const insights: AsoInsights = {
   notes: [],
 };
 
+/** Replies for the channels added with ADR 0027 (nothing applied, Apple Ads not connected). */
+const fresh = (channel: string) =>
+  channel === 'aso.popularity'
+    ? { connected: false, country: 'us', week: null, terms: [], error: null }
+    : channel === 'aso.impact'
+      ? { setup: 'waiting', changes: [] }
+      : null;
+
 function setup(f: AsoFunnel) {
   const invoke = vi.fn(async (channel: string) => ({
     ok: true,
@@ -99,7 +107,7 @@ function setup(f: AsoFunnel) {
             ? { id: 'plan-a' }
             : channel === 'aso.insights'
               ? insights
-              : [],
+              : (fresh(channel) ?? []),
   }));
   Object.defineProperty(window, 'daybreak', {
     configurable: true,
@@ -191,7 +199,7 @@ it('offers starter terms to a new user and tracks the ticked ones', async () => 
           ? empty
           : channel === 'aso.insights'
             ? starter
-            : [],
+            : (fresh(channel) ?? []),
   }));
   Object.defineProperty(window, 'daybreak', {
     configurable: true,
@@ -213,4 +221,53 @@ it('offers starter terms to a new user and tracks the ticked ones', async () => 
   expect(
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([]);
+});
+
+it('shows Apple Ads popularity next to each term, or offers the optional setup', async () => {
+  const mount = (popularity: unknown) => {
+    const invoke = vi.fn(async (channel: string) => ({
+      ok: true,
+      data:
+        channel === 'aso.funnel'
+          ? funnel('waiting')
+          : channel === 'aso.keywords'
+            ? keywords
+            : channel === 'aso.insights'
+              ? insights
+              : channel === 'aso.popularity'
+                ? popularity
+                : channel === 'aso.impact'
+                  ? { setup: 'waiting', changes: [] }
+                  : [],
+    }));
+    Object.defineProperty(window, 'daybreak', {
+      configurable: true,
+      value: { invoke, onEvent: () => () => undefined },
+    });
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AsoTab app={app} />
+      </QueryClientProvider>,
+    );
+  };
+  mount({
+    connected: true,
+    country: 'us',
+    week: '2026-11-29',
+    terms: [
+      { term: 'meal planner', popularity: 4, score: 70, rankInGenre: 9, genre: 'FOOD_DRINK' },
+    ],
+    error: null,
+  });
+  expect(
+    await screen.findByRole('img', { name: 'Search popularity 4 of 5, #9 in Food & Drink' }),
+  ).toBeTruthy();
+  expect(screen.getByText(/Bars show Apple’s search popularity/)).toBeTruthy();
+  cleanup();
+
+  mount({ connected: false, country: 'us', week: null, terms: [], error: null });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Connect Apple Ads' }));
+  expect(useUi.getState().view).toBe('settings');
+  expect(useUi.getState().settingsSection).toBe('keys');
 });

@@ -62,6 +62,7 @@ export const workerChannels = [
   'aso.setKeywords',
   'aso.sync',
   'aso.overview',
+  'aso.impact',
   'memory.list',
   'memory.save',
   'memory.update',

@@ -3,7 +3,9 @@ import { defineTool } from '@daybreak/agent';
 import {
   CompetitorChangeSchema,
   AsoFunnelSchema,
+  AsoImpactSchema,
   AsoKeywordsSchema,
+  AsoPopularitySchema,
   StorefrontSchema,
   type App,
 } from '@daybreak/contracts';
@@ -22,11 +24,13 @@ const clip = (s: string | null, n: number) => (s && s.length > n ? `${s.slice(0,
 export function buildAsoTools(deps: {
   listApps(): Promise<App[]>;
   worker(
-    channel: 'aso.funnel' | 'aso.keywords' | 'aso.ideas' | 'competitors.changes',
+    channel: 'aso.funnel' | 'aso.keywords' | 'aso.ideas' | 'aso.impact' | 'competitors.changes',
     input: unknown,
   ): Promise<unknown>;
   /** Listing audit, keyword ideas and A/B tests (reads App Store Connect in main). */
   insights?(appId: string): Promise<unknown>;
+  /** Apple Ads search popularity (main; needs the optional Apple Ads key). */
+  popularity?(input: { country: string; terms: string[] }): Promise<unknown>;
   fetch?: typeof fetch;
 }) {
   return [
@@ -50,6 +54,31 @@ export function buildAsoTools(deps: {
       readOnly: true,
       input: z.object({ appId: AppId }),
       run: async (input) => AsoKeywordsSchema.parse(await deps.worker('aso.keywords', input)),
+    }),
+    defineTool({
+      name: 'get_change_impact',
+      title: 'Checking whether changes worked',
+      description:
+        'Each listing or release change the user applied in the last 90 days (listing text, translations, screenshots, app info, releases), with the App Store funnel in the 14 days before vs up to 14 days after: impressions a day, page view rate, conversion (Gets per page view), Gets a day, and tracked keyword ranks the week before vs the latest check. verdict: better / worse / flat (under 10% either way) / too_early (under 7 days of reports since) / no_data. overlaps = another change landed in the same window. It is a before/after reading, not proof of cause: say "since", not "because". Read-only.',
+      readOnly: true,
+      input: z.object({ appId: AppId }),
+      run: async (input) => AsoImpactSchema.parse(await deps.worker('aso.impact', input)),
+    }),
+    defineTool({
+      name: 'get_search_popularity',
+      title: 'Checking search popularity',
+      description:
+        'Apple’s own search popularity for up to 100 terms in one storefront, from the user’s Apple Ads account (Apple Ads Platform API, weekly): popularity 1–5 (as Apple Ads shows it), score 1–100 across the storefront, and the best rank by volume inside a genre’s top 500. null means Apple doesn’t list the term in any genre’s top 500 (not zero searches). connected false means the user hasn’t connected Apple Ads: say it’s optional, in Settings → Store keys, and don’t guess numbers. Read-only.',
+      readOnly: true,
+      input: z.object({
+        country: StorefrontSchema.default('us'),
+        terms: z.array(z.string().trim().toLowerCase().min(1).max(60)).min(1).max(100),
+      }),
+      run: async (input) => {
+        if (!deps.popularity)
+          throw appError('UNAVAILABLE', 'Search popularity isn’t available here.');
+        return AsoPopularitySchema.parse(await deps.popularity(input));
+      },
     }),
     defineTool({
       name: 'get_competitor_changes',

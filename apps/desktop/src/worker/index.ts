@@ -67,6 +67,7 @@ import { effectivePath } from '@daybreak/llm';
 import { PLAN_JOB, planKey, runPlan } from './plan-apply';
 import { briefDue, briefRules, latestBrief, refreshBrief, setBriefRules } from './daily-brief';
 import { currentRejections, markDrafted, recordStoreStatus } from './store-status';
+import { readImpact } from './aso-impact';
 import { appliedChanges, latestRecap, recapDue, refreshRecap } from './weekly-recap';
 import { buildListingRevertPlan } from '@daybreak/agent';
 import {
@@ -599,6 +600,10 @@ async function main() {
     },
     'brief.rules': () => briefRules(settings),
     'aso.overview': () => asoOverview(asoDeps),
+    'aso.impact': (raw) => {
+      const { appId } = contract['aso.impact'].input.parse(raw);
+      return readImpact(appId, { ...asoDeps, ...recapDeps });
+    },
     // Main-only: keyword ideas, given the listing text main just read.
     'aso.ideas': (raw) => ideasFor(raw, { ...asoDeps, reviews }),
     'aso.funnel': (raw) => {
@@ -719,7 +724,10 @@ async function main() {
         })),
     'credentials.get': (raw) => credentials.get((raw as { id: string }).id),
     'credentials.findByFingerprint': (raw) => {
-      const q = raw as { kind: 'asc' | 'play' | 'revenuecat' | 'sentry'; fingerprint: string };
+      const q = raw as {
+        kind: 'asc' | 'play' | 'revenuecat' | 'sentry' | 'apple_ads';
+        fingerprint: string;
+      };
       return credentials.findByFingerprint(q.kind, q.fingerprint);
     },
     'credentials.all': () => credentials.list(),

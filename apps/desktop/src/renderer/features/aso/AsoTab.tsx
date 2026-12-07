@@ -7,6 +7,7 @@ import { useAsoFunnel, useSyncAso } from '../../lib/ipc';
 import { ago } from '../../lib/time';
 import { Segmented } from '../app/Segmented';
 import { AsoInsights } from './AsoInsights';
+import { ChangeImpact } from './ChangeImpact';
 import { FunnelHero } from './FunnelHero';
 import { RankBoard } from './RankBoard';
 
@@ -16,7 +17,7 @@ type Period = 7 | 30 | 90;
 
 /**
  * Search & ASO for one app, top to bottom: the funnel (how many see, visit
- * and download), search ranks, then what to change (listing check, terms
+ * and download), whether recent changes worked, search ranks, then what to change (listing check, terms
  * to try) and any product page tests.
  */
 export function AsoTab({ app }: { app: App }) {
@@ -89,6 +90,7 @@ export function AsoTab({ app }: { app: App }) {
           className="h-[220px] animate-pulse rounded-[26px] bg-fg/[0.05] motion-reduce:animate-none"
         />
       )}
+      <ChangeImpact app={app} />
       <RankBoard app={app} />
       <AsoInsights app={app} />
     </div>

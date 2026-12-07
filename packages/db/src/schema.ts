@@ -26,7 +26,9 @@ export const apps = sqliteTable('apps', {
 
 export const credentials = sqliteTable('credentials', {
   id: text('id').primaryKey(),
-  kind: text('kind', { enum: ['asc', 'play', 'sentry', 'revenuecat', 'github', 'llm'] }).notNull(),
+  kind: text('kind', {
+    enum: ['asc', 'play', 'sentry', 'revenuecat', 'github', 'llm', 'apple_ads'],
+  }).notNull(),
   label: text('label').notNull(),
   secretRef: text('secret_ref').notNull(),
   last4: text('last4').notNull(),

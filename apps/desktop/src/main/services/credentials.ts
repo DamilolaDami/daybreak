@@ -9,6 +9,7 @@ import {
   IssuerIdSchema,
   keyIdFromFileName,
   KeyIdSchema,
+  parseAdsKey,
   parseP8,
 } from '@daybreak/connector-app-store-connect';
 import {
@@ -24,7 +25,7 @@ import { secrets } from './secrets';
  * into the secret store, and only a summary goes back to the renderer.
  */
 
-type FileKind = 'asc_p8' | 'play_json';
+type FileKind = 'asc_p8' | 'play_json' | 'apple_ads_pem';
 interface Staged {
   kind: FileKind;
   content: string;
@@ -40,7 +41,7 @@ const staged = new Map<string, Staged>();
 export interface CredentialDb {
   get(id: string): Promise<StoredCredential | null>;
   findByFingerprint(
-    kind: 'asc' | 'play' | 'revenuecat' | 'sentry',
+    kind: 'asc' | 'play' | 'revenuecat' | 'sentry' | 'apple_ads',
     fingerprint: string,
   ): Promise<StoredCredential | null>;
   save(
@@ -81,7 +82,8 @@ export const toSummary = (c: StoredCredential): CredentialSummary => ({
   reportsBucket: c.reportsBucket,
 });
 
-function takeStaged(id: string, kind: FileKind): Staged {
+/** A picked key file, once; throws if it expired or is the wrong kind. */
+export function takeStaged(id: string, kind: FileKind): Staged {
   const s = staged.get(id);
   if (!s || s.kind !== kind || s.expires < Date.now()) {
     staged.delete(id);
@@ -90,18 +92,31 @@ function takeStaged(id: string, kind: FileKind): Staged {
   return s;
 }
 
+const PICK: Record<FileKind, { title: string; name: string; ext: string }> = {
+  asc_p8: {
+    title: 'Choose your App Store Connect key (.p8)',
+    name: 'App Store Connect key',
+    ext: 'p8',
+  },
+  play_json: {
+    title: 'Choose your service-account key (.json)',
+    name: 'Service-account key',
+    ext: 'json',
+  },
+  apple_ads_pem: {
+    title: 'Choose your Apple Ads private key (.pem)',
+    name: 'Apple Ads private key',
+    ext: 'pem',
+  },
+};
+
 export async function pickKeyFile(kind: FileKind) {
   const win = BrowserWindow.getFocusedWindow();
+  const pick = PICK[kind];
   const options: Electron.OpenDialogOptions = {
-    title:
-      kind === 'asc_p8'
-        ? 'Choose your App Store Connect key (.p8)'
-        : 'Choose your service-account key (.json)',
+    title: pick.title,
     properties: ['openFile'],
-    filters:
-      kind === 'asc_p8'
-        ? [{ name: 'App Store Connect key', extensions: ['p8'] }]
-        : [{ name: 'Service-account key', extensions: ['json'] }],
+    filters: [{ name: pick.name, extensions: [pick.ext] }],
   };
   const res = win
     ? await dialog.showOpenDialog(win, options)
@@ -120,6 +135,8 @@ export async function pickKeyFile(kind: FileKind) {
   if (kind === 'asc_p8') {
     parseP8(content);
     keyId = keyIdFromFileName(fileName);
+  } else if (kind === 'apple_ads_pem') {
+    parseAdsKey(content);
   } else {
     clientEmail = parseServiceAccount(content).clientEmail;
   }
@@ -271,7 +288,7 @@ async function requireCredential(db: CredentialDb, id: string, kind: 'asc' | 'pl
   return c;
 }
 
-function parseOr<T>(
+export function parseOr<T>(
   schema: {
     safeParse(
       v: unknown,
