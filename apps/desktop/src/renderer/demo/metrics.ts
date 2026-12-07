@@ -211,7 +211,40 @@ const ranks: Record<string, [string, number, number][]> = {
   ],
 };
 
+// Other apps in each term's top 10. Scales vary by term so the demo shows low,
+// medium and high competition.
+const RIVALS: [string, number][] = [
+  ['Planta', 96_000],
+  ['Daylio Journal', 412_000],
+  ['Greg', 41_000],
+  ['Blossom', 38_000],
+  ['Bloomly', 6_400],
+  ['Rooted', 15_000],
+  ['Verdant', 2_300],
+  ['Leafy', 800],
+  ['Sprout', 450],
+  ['Moss', 120],
+  ['Fern & Co', 300],
+];
+const SCALE = [1, 0.02, 0.3, 4, 0.005];
+
+function topTen(me: string | null, name: string, rank: number, k: number) {
+  const scale = SCALE[k % SCALE.length] ?? 1;
+  const others = Array.from({ length: 10 }, (_, i) => {
+    const [rival, ratings] = RIVALS[(i + k * 3) % RIVALS.length] ?? ['Rival', 1000];
+    return {
+      id: `demo-${(i + k * 3) % RIVALS.length}`,
+      name: rival,
+      rating: 4.2 + ((i * 7 + k) % 8) / 10,
+      ratings: Math.round(ratings * scale),
+    };
+  });
+  if (me && rank <= 10) others.splice(rank - 1, 0, { id: me, name, rating: 4.7, ratings: 3_200 });
+  return others.slice(0, 10);
+}
+
 export function asoKeywords(appId: string): Output<'aso.keywords'> {
+  const app = apps.find((a) => a.id === appId);
   return {
     country: 'us',
     keywords: (ranks[appId] ?? []).map(([keyword, rank, change], k) => ({
@@ -221,9 +254,12 @@ export function asoKeywords(appId: string): Output<'aso.keywords'> {
       checkedOn: isoDay(0),
       history: Array.from({ length: 30 }, (_, i) => ({
         date: isoDay(30 - i),
-        rank: Math.max(1, Math.round(rank + change * (1 - i / 29) + 1.5 * wobble(k, i))),
+        rank: Math.max(
+          1,
+          Math.round(rank + change * 2.5 * (1 - i / 29) + rank * 0.15 * wobble(k, i)),
+        ),
       })),
-      top: [],
+      top: topTen(app?.ascAppId ?? null, app?.name ?? '', rank, k),
     })),
     competitors: asoOverview.sharedCompetitors.map(({ appIds: _a, ...c }) => c),
     checking: false,

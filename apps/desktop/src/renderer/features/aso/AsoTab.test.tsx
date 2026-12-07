@@ -288,3 +288,23 @@ it('starts with what to do, and each step moves focus to its section by keyboard
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([]);
 });
+
+it('sorts the keyword table and filters it by keyboard, with advice for each term', async () => {
+  const { container } = setup(funnel('ready'));
+  const table = await screen.findByRole('table', { name: 'Tracked search terms' });
+  expect(table.textContent).toContain('Keep');
+  const user = userEvent.setup();
+  const rankSort = screen.getByRole('button', { name: /^Your rank/ });
+  expect(rankSort.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+  rankSort.focus();
+  await user.keyboard('{Enter}');
+  expect(rankSort.closest('th')?.getAttribute('aria-sort')).toBe('descending');
+  const close = screen.getByRole('button', { name: /^Close/ });
+  close.focus();
+  await user.keyboard('{Enter}');
+  expect(close.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByText('No terms in “Close”.')).toBeTruthy();
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
+});
