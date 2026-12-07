@@ -4,13 +4,14 @@ import { REPLY_PLAN } from './brief';
 import { reviews } from './reviews';
 import { DAY, HOUR, ago, uid } from './time';
 import { fernlyReadiness, releasePlan } from './ship';
+import { pullRequestPlan, shipPlan } from './ship-pr';
 
 type Plan = Output<'plans.get'>;
 
 const replyPlan: Plan = {
   id: REPLY_PLAN,
   appId: TIDEPOOL,
-  kind: 'review_replies',
+  kind: 'replies',
   title: 'Reply to 3 Tidepool reviews',
   goal: 'Answer the people hit by the 4.2 sync bug before 4.2.1 ships',
   status: 'draft',
@@ -46,7 +47,7 @@ const listingPlan: Plan = {
   approvedAt: ago(8 * DAY),
 };
 
-export const plans: Plan[] = [replyPlan, releasePlan, listingPlan];
+export const plans: Plan[] = [replyPlan, shipPlan, pullRequestPlan, releasePlan, listingPlan];
 
 export const planSummaries: Output<'plans.list'> = [
   ...plans.map((p) => ({

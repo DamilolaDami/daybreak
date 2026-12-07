@@ -30,11 +30,13 @@ import { buildMetricsTools } from './agent-tools-metrics';
 import { buildRepoTools } from './agent-tools-repo';
 import { buildCommandTools } from './agent-tools-commands';
 import { buildGithubTools } from './agent-tools-github';
+import { buildPullRequestTools } from './agent-tools-pr';
 import { buildRolloutTools } from './agent-tools-rollouts';
 import { buildLocalizationTools } from './agent-tools-localization';
 import { buildOfferTools } from './agent-tools-offers';
 import { buildCommandSetupTools } from './agent-tools-command-setup';
 import { buildBuildTools } from './agent-tools-build';
+import { buildShipTools } from './agent-tools-ship';
 import { buildRejectionTools } from './agent-tools-rejection';
 import { buildMemoryTools } from './agent-tools-memory';
 import { buildInsightTools } from './agent-tools-insights';
@@ -209,10 +211,12 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildCommandTools(deps),
     ...buildCommandSetupTools(deps),
     ...buildGithubTools(deps),
+    ...buildPullRequestTools(deps),
     ...buildRolloutTools(deps),
     ...buildLocalizationTools(deps),
     ...buildOfferTools(deps),
     ...buildBuildTools(deps),
+    ...buildShipTools(deps),
     ...buildRejectionTools(deps),
     ...buildMemoryTools(deps),
     ...buildInsightTools(deps),

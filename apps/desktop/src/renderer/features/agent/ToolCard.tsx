@@ -58,6 +58,8 @@ const TITLES: Record<string, [string, string]> = {
   get_competitor_changes: ['Checking on competitors', 'Checked on competitors'],
   draft_rejection_reply: ['Drafting an App Review reply', 'Drafted an App Review reply'],
   propose_build_upload: ['Drafting a build upload', 'Drafted a build upload to review'],
+  propose_ship_release: ['Drafting a release', 'Drafted a release to review'],
+  propose_pull_request: ['Drafting a pull request', 'Drafted a pull request to review'],
   get_localizations: ['Reading your App Store languages', 'Read your App Store languages'],
   propose_localizations: ['Drafting translations', 'Drafted translations to review'],
   get_offers: ['Reading your subscription offers', 'Read your subscription offers'],

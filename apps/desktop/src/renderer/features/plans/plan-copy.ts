@@ -1,13 +1,16 @@
-import type { Plan } from '@daybreak/contracts';
+import type { Plan, PlanStep } from '@daybreak/contracts';
+import { rolloutPercent } from './plan-shape';
 
 /** Wording that depends on what a plan does, so a reply plan never talks about subscriptions. */
 export interface PlanCopy {
   /** Where the changes go. */
   target: string;
-  /** Button and dialog verb for n included steps. */
-  action: (n: number) => string;
+  /** The approve button: what pressing it does, for these included steps. */
+  action: (n: number, steps: PlanStep[]) => string;
   /** What happens next, shown in the approve dialog. */
   note: string;
+  /** Replaces the dialog's opening line, for plans that don't use a store key. */
+  lead?: string;
   done: { title: string; body: string };
 }
 
@@ -16,7 +19,10 @@ const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : 
 const COPY: Record<string, PlanCopy> = {
   release: {
     target: 'App Store Connect',
-    action: (n) => `Apply ${s(n, 'step')}`,
+    action: (n, steps) =>
+      steps.some((st) => st.kind === 'asc.release.submit')
+        ? `Apply and submit for review`
+        : `Apply ${s(n, 'step')}`,
     note: 'Text, build and App Review details can be changed again while the version is being prepared. A submission can be withdrawn in App Store Connect until review starts.',
     done: {
       title: 'Applied in App Store Connect',
@@ -70,11 +76,21 @@ const COPY: Record<string, PlanCopy> = {
   },
   'crash-fix': {
     target: 'a new branch in your repo',
-    action: (n) => `Apply ${s(n, 'step')}`,
+    action: () => 'Create the fix branch',
     note: 'Daybreak creates the branch in its own worktree folder, so your checkout, current branch and uncommitted work stay as they are. Nothing is pushed.',
     done: {
       title: 'Fix branch ready',
       body: 'Open the worktree from the step results, run your tests, then push it yourself if it looks right.',
+    },
+  },
+  github_pr: {
+    target: 'GitHub',
+    action: () => 'Push and open pull request',
+    lead: 'Daybreak pushes the branch with your own git and opens the pull request with your GitHub CLI login. Only the commit shown here is pushed.',
+    note: 'The push is never forced: if GitHub already has other commits on this branch, nothing is changed. A pull request that’s already open is reused.',
+    done: {
+      title: 'Pull request open',
+      body: 'Open it from the step below, then review and merge it on GitHub.',
     },
   },
   'store-setup': {
@@ -91,7 +107,7 @@ const COPY: Record<string, PlanCopy> = {
 const FALLBACK: PlanCopy = {
   target: 'the store',
   action: (n) => `Apply ${s(n, 'change')}`,
-  note: 'Steps already in place are skipped, and nothing existing is overwritten.',
+  note: 'Every applied step is recorded in the audit log.',
   done: { title: 'Applied', body: 'Every change is in the audit log.' },
 };
 
@@ -114,6 +130,33 @@ const BOTH_SETUP: PlanCopy = {
   },
 };
 
+const SHIP_APP_STORE: PlanCopy = {
+  target: 'App Store Connect',
+  action: (_n, steps) =>
+    steps.some((st) => st.kind === 'asc.release.submit')
+      ? 'Build, upload and submit'
+      : 'Build, upload and attach',
+  note: 'Daybreak builds a clean copy of this commit, uploads it and waits for Apple to process it (up to an hour). If Apple is slower, apply the plan again and it carries on. A submission can be withdrawn until review starts.',
+  done: {
+    title: 'Shipped to App Review',
+    body: 'Apple usually reviews within a day. You choose when it goes live.',
+  },
+};
+const SHIP_PLAY: PlanCopy = {
+  target: 'Google Play',
+  action: (_n, steps) => {
+    const pct = rolloutPercent(steps);
+    return pct === null || pct === 100
+      ? 'Build and release to everyone'
+      : `Build and release to ${pct}%`;
+  },
+  note: 'Daybreak builds a clean copy of this commit, uploads it to internal testing, then releases it to production. You can halt or widen the rollout afterwards.',
+  done: {
+    title: 'Rolling out on Google Play',
+    body: 'Widen, halt or complete it from the app’s rollout controls.',
+  },
+};
+
 /** Store setup copy depends on which stores the plan touches. */
 function storeSetupCopy(steps: Plan['steps']): PlanCopy | undefined {
   const play = steps.some((st) => st.kind.startsWith('play.'));
@@ -121,5 +164,9 @@ function storeSetupCopy(steps: Plan['steps']): PlanCopy | undefined {
   return steps.some((st) => st.kind.startsWith('asc.')) ? BOTH_SETUP : PLAY_SETUP;
 }
 
-export const planCopy = (p: Pick<Plan, 'kind'> & { steps?: Plan['steps'] }): PlanCopy =>
-  (p.kind === 'store-setup' && p.steps ? storeSetupCopy(p.steps) : COPY[p.kind]) ?? FALLBACK;
+export const planCopy = (p: Pick<Plan, 'kind'> & { steps?: Plan['steps'] }): PlanCopy => {
+  if (p.kind === 'store-setup' && p.steps) return storeSetupCopy(p.steps) ?? FALLBACK;
+  if (p.kind === 'ship')
+    return p.steps?.some((st) => st.kind.startsWith('play.')) ? SHIP_PLAY : SHIP_APP_STORE;
+  return COPY[p.kind] ?? FALLBACK;
+};

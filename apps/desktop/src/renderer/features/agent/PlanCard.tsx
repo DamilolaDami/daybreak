@@ -37,7 +37,7 @@ export function PlanCard({
   const title = live?.title ?? plan.title;
   const summary =
     current && current.status !== 'draft' && steps.length > 0
-      ? `${done} of ${steps.length} changes applied${failed > 0 ? ` · ${failed} failed` : ''}`
+      ? `${done} of ${steps.length} done${failed > 0 ? ` · ${failed} failed` : ''}`
       : plan.summary;
 
   return (

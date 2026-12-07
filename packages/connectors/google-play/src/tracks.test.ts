@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayHttp } from './subscriptions';
+import { releaseToProduction } from './promote';
 import { ensurePlayRollout, readPlayTrack } from './tracks';
 
 const PKG = 'com.example.app';
@@ -114,6 +115,53 @@ describe('Play staged rollouts', () => {
         target: { status: 'halted' },
       }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(play.open.size).toBe(0);
+    expect(play.live()).toEqual(releases);
+  });
+});
+
+describe('releaseToProduction', () => {
+  const live = [{ name: '2.8.1', versionCodes: ['281'], status: 'completed' }];
+
+  it('adds a staged release next to the live one, then is a no-op', async () => {
+    const play = fakeEdits(live);
+    const first = await releaseToProduction(play.http, PKG, {
+      versionCodes: ['290'],
+      userFraction: 0.1,
+      notes: 'Widgets',
+    });
+    expect(first).toMatchObject({
+      changed: true,
+      release: { status: 'inProgress', userFraction: 0.1 },
+    });
+    expect(play.live()).toEqual([
+      ...live,
+      {
+        versionCodes: ['290'],
+        status: 'inProgress',
+        userFraction: 0.1,
+        releaseNotes: [{ language: 'en-US', text: 'Widgets' }],
+      },
+    ]);
+    const again = await releaseToProduction(play.http, PKG, {
+      versionCodes: ['290'],
+      userFraction: 0.1,
+    });
+    expect(again.changed).toBe(false);
+    expect(play.open.size).toBe(0);
+  });
+
+  it('replaces the live release when going to everyone', async () => {
+    const play = fakeEdits(live);
+    await releaseToProduction(play.http, PKG, { versionCodes: ['290'], userFraction: 1 });
+    expect(play.live()).toEqual([{ versionCodes: ['290'], status: 'completed' }]);
+  });
+
+  it('refuses while another rollout is in progress, and discards its edit', async () => {
+    const play = fakeEdits(releases);
+    await expect(
+      releaseToProduction(play.http, PKG, { versionCodes: ['300'], userFraction: 0.1 }),
+    ).rejects.toThrow(/rolling out to 20%/);
     expect(play.open.size).toBe(0);
     expect(play.live()).toEqual(releases);
   });

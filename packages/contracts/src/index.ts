@@ -32,4 +32,5 @@ export * from './localization';
 export * from './competitors';
 export * from './scheduled-prompts';
 export * from './release-build';
+export * from './ship';
 export * from './offers';
