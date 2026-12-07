@@ -7,6 +7,7 @@ import { Select } from '../settings/parts';
 import { Panel } from './parts';
 import { PopularityNote } from './Popularity';
 import { KeywordTable } from './KeywordTable';
+import { PushDialog } from './PushDialog';
 import { Starter } from './StarterTerms';
 import { Competitors } from './Competitors';
 
@@ -34,6 +35,7 @@ export function RankBoard({ app }: { app: App }) {
   const q = useAsoKeywords(app.id);
   const save = useSetKeywords();
   const [draft, setDraft] = useState('');
+  const [pushing, setPushing] = useState<string | null>(null);
   const inputId = useId();
   const k = q.data;
   const keywords = k?.keywords.map((x) => x.keyword) ?? [];
@@ -128,11 +130,13 @@ export function RankBoard({ app }: { app: App }) {
             me={app.ascAppId}
             popularity={pop?.connected && !pop.error ? byTerm : null}
             onRemove={(w) => set(keywords.filter((x) => x !== w))}
+            onPush={setPushing}
           />
         )
       )}
       {k && k.keywords.length > 0 && <PopularityNote pop={pop} />}
       {k && k.competitors.length > 0 && <Competitors list={k.competitors} />}
+      {pushing && <PushDialog app={app} term={pushing} onClose={() => setPushing(null)} />}
     </Panel>
   );
 }

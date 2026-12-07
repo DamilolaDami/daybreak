@@ -1,6 +1,6 @@
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import type { KeywordRank, TermPopularity } from '@daybreak/contracts';
-import { IconButton, cn } from '@daybreak/ui';
+import { Button, IconButton, cn } from '@daybreak/ui';
 import { ChevronIcon, CloseIcon } from '../../icons';
 import { compact, ZONES, zoneOf } from './parts';
 import { PopularityMeter } from './Popularity';
@@ -16,12 +16,14 @@ export function KeywordRow({
   popularity,
   columns,
   onRemove,
+  onPush,
 }: {
   row: KeywordRank;
   me: string | null;
   popularity: TermPopularity | 'unlisted' | null;
   columns: number;
   onRemove: () => void;
+  onPush: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -53,7 +55,20 @@ export function KeywordRow({
           {row.keyword}
         </th>
         <td className={cn(cell, 'text-[12.5px] font-medium')}>
-          <Dotted dot={ADVICE[advice.verdict].dot}>{ADVICE[advice.verdict].label}</Dotted>
+          {advice.verdict === 'push' ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              tooltip="Draft a listing change that adds this term"
+              onClick={onPush}
+              className="-my-1 h-7 gap-1.5 px-2.5"
+            >
+              <span aria-hidden="true" className={cn('size-1.5 rounded-full', ADVICE.push.dot)} />
+              Push<span className="sr-only"> “{row.keyword}”</span>
+            </Button>
+          ) : (
+            <Dotted dot={ADVICE[advice.verdict].dot}>{ADVICE[advice.verdict].label}</Dotted>
+          )}
         </td>
         {popularity && (
           <td className={cell}>

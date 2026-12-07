@@ -30,12 +30,14 @@ export function KeywordTable({
   me,
   popularity,
   onRemove,
+  onPush,
 }: {
   k: AsoKeywords;
   me: string | null;
   /** Apple Ads popularity by term; null hides the column (not connected). */
   popularity: Map<string, TermPopularity> | null;
   onRemove: (term: string) => void;
+  onPush: (term: string) => void;
 }) {
   const [sort, setSort] = useState<Sort>({ key: 'rank', dir: 'asc' });
   const [filter, setFilter] = useState<Filter>('all');
@@ -153,6 +155,7 @@ export function KeywordTable({
                 popularity={popularity ? (popularity.get(r.keyword) ?? 'unlisted') : null}
                 columns={popularity ? 10 : 9}
                 onRemove={() => onRemove(r.keyword)}
+                onPush={() => onPush(r.keyword)}
               />
             ))}
           </tbody>

@@ -153,6 +153,7 @@ const handlers: Handlers = {
   'activity.snapshot': () => activity,
   'store.appInfo': () => appInfo,
   'appInfo.propose': () => plans[0],
+  'listing.propose': () => plans[0],
   'release.candidates': () => [],
   'store.catalog': () => ({ groups: [] }),
   'screenshots.list': () => ({

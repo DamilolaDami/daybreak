@@ -105,7 +105,7 @@ const copy: Record<string, [subtitle: string, category: string, description: str
 
 const keywords: Record<string, string> = {
   [TIDEPOOL]: 'journal,mood,calm,gratitude,reflect',
-  [FERNLY]: 'plant,care,water,houseplant,light,meter',
+  [FERNLY]: 'plant,care,water,light,meter,repot,succulent,monstera',
 };
 
 export function listing(appId: string): Output<'store.listing'> {
@@ -156,7 +156,16 @@ export function listing(appId: string): Output<'store.listing'> {
               whatsNew: 'Fixes iCloud sync between iPhone and iPad, and the mood widget.',
             }
           : null,
-    nextInfo: null,
+    nextInfo:
+      appId === FERNLY
+        ? {
+            localizationId: `info-${appId}`,
+            state: 'PREPARE_FOR_SUBMISSION',
+            editable: true,
+            name,
+            subtitle,
+          }
+        : null,
     screenshots: [],
   };
 }
