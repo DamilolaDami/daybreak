@@ -1,3 +1,4 @@
+import { lintLocalizations, subscriptionReadiness } from './release-lint';
 import { bool, EDITABLE, parse, q, rel, str } from './release-shared';
 import type { AscHttp } from './subscriptions';
 
@@ -164,7 +165,8 @@ export async function readReadiness(
             id: 'screenshots',
             label: 'Screenshots',
             status: 'missing',
-            detail: 'No iPhone screenshots. Add them in Daybreak or ask the agent to upload linked-folder assets.',
+            detail:
+              'No iPhone screenshots. Add them in Daybreak or ask the agent to upload linked-folder assets.',
             fix: 'agent',
           },
     );
@@ -298,6 +300,23 @@ export async function readReadiness(
           fix: 'agent',
         },
   );
+
+  checks.push(
+    ...lintLocalizations({
+      versionLocs: locs,
+      infoLocs,
+      isUpdate: !!live,
+      primaryLocale: str(loc, 'locale'),
+    }),
+  );
+  const subs = await subscriptionReadiness(http, ascAppId).catch(() => ({
+    id: 'subscriptions',
+    label: 'Subscriptions',
+    status: 'warning' as const,
+    detail: 'Couldn’t check them just now.',
+    fix: null,
+  }));
+  if (subs) add(subs);
 
   return {
     version: { id: next.id, versionString: vs, state, editable },

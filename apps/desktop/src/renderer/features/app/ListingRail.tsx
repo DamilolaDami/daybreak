@@ -255,6 +255,9 @@ export function ReadinessCard({ app }: { app: App }) {
   );
 }
 
+/** Checks answered by the linked code folder, not App Store Connect. */
+const IN_CODE = new Set(['privacyManifest', 'usageStrings']);
+
 function CheckRow({ check: c }: { check: ReadinessCheck }) {
   const ok = c.status === 'ok';
   return (
@@ -274,13 +277,18 @@ function CheckRow({ check: c }: { check: ReadinessCheck }) {
       )}
       <span className="min-w-0 flex-1">
         <span className={cn('block', ok ? 'text-fg-muted' : 'font-medium')}>
-          <span className="sr-only">{ok ? 'Done: ' : 'Missing: '}</span>
+          <span className="sr-only">
+            {ok ? 'Done: ' : c.status === 'missing' ? 'Missing: ' : 'Check: '}
+          </span>
           {c.label}
         </span>
         {!ok && (
           <span className="block text-fg-muted">
             {c.detail}
-            {c.fix === 'user' && ' Only you can do this, in App Store Connect.'}
+            {c.fix === 'user' &&
+              (IN_CODE.has(c.id)
+                ? ' Only you can do this, in your project.'
+                : ' Only you can do this, in App Store Connect.')}
           </span>
         )}
       </span>

@@ -33,6 +33,7 @@ import {
 } from '@daybreak/connector-app-store-connect';
 import { readPlayCatalog } from '@daybreak/connector-google-play';
 import { ascClientFor, playClientFor, type CredentialDb } from './credentials';
+import { iosRepoChecks } from './repo-checks';
 
 export interface StoreSetupDeps {
   listApps(): Promise<App[]>;
@@ -157,11 +158,24 @@ export async function draftSubscriptionPlan(
   return { plan: await deps.createPlan(plan), app };
 }
 
+/** Apple's readiness of the version being prepared, plus what the code folder shows. */
+export async function fullReadiness(
+  http: Awaited<ReturnType<typeof ascClientFor>>,
+  app: App & { ascAppId: string },
+  locale?: string,
+): Promise<Readiness> {
+  const [store, repo] = await Promise.all([
+    readReadiness(http, app.ascAppId, locale),
+    app.repoPath ? iosRepoChecks(app.repoPath) : Promise.resolve([]),
+  ]);
+  const checks = [...store.checks, ...repo];
+  return { ...store, checks, ready: store.ready && checks.every((c) => c.status !== 'missing') };
+}
+
 /** What Apple still needs before the version being prepared can go to review. */
 export async function readinessFor(deps: StoreSetupDeps, appId: string): Promise<Readiness> {
   const app = await appFor(deps, appId);
-  const http = await ascClientFor(deps.credentialDb, app.ascCredentialId);
-  return readReadiness(http, app.ascAppId);
+  return fullReadiness(await ascClientFor(deps.credentialDb, app.ascCredentialId), app);
 }
 
 /** Read the version now and save everything up to (optionally) submission as one draft plan. */
@@ -175,7 +189,7 @@ export async function draftReleasePlan(
   const http = await ascClientFor(deps.credentialDb, app.ascCredentialId);
   const [state, readiness, builds] = await Promise.all([
     readReleaseState(http, app.ascAppId, release.versionString, release.locale),
-    readReadiness(http, app.ascAppId, release.locale),
+    fullReadiness(http, app, release.locale),
     release.buildId ? readBuilds(http, app.ascAppId, 50) : Promise.resolve([]),
   ]);
   const plan = buildReleasePlan({

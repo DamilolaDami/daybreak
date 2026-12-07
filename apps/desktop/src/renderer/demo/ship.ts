@@ -126,6 +126,42 @@ export const fernlyReadiness: Output<'release.readiness'> = {
       detail: 'Build 214 hasn’t answered the encryption question',
       fix: 'agent',
     },
+    {
+      id: 'textLimits',
+      label: 'Text length',
+      status: 'missing',
+      detail: 'Over Apple’s limit: de-DE subtitle 34/30.',
+      fix: 'agent',
+    },
+    {
+      id: 'languages',
+      label: 'Other languages',
+      status: 'ok',
+      detail: '3 more filled in.',
+      fix: null,
+    },
+    {
+      id: 'subscriptions',
+      label: 'Subscriptions',
+      status: 'ok',
+      detail: '2 ready.',
+      fix: null,
+    },
+    {
+      id: 'usageStrings',
+      label: 'Permission prompts',
+      status: 'missing',
+      detail:
+        'Empty in Info.plist: NSCameraUsageDescription. Apple rejects a permission prompt with no reason; write one for each.',
+      fix: 'user',
+    },
+    {
+      id: 'privacyManifest',
+      label: 'Privacy manifest',
+      status: 'ok',
+      detail: 'PrivacyInfo.xcprivacy is in the project.',
+      fix: null,
+    },
   ],
   ready: false,
 };

@@ -8,6 +8,7 @@ import {
   uploadBundleToInternal,
 } from '@daybreak/connector-google-play';
 import type { WorkerRequests } from '../shared/worker-protocol';
+import { readIpaVersion, type IpaVersion } from './ipa-version';
 import { runTests } from './test-runner';
 
 type Secret = WorkerRequests['secret.forCredential']['result'];
@@ -26,8 +27,13 @@ export async function uploadIpa(
     run?: typeof runTests;
     signal?: AbortSignal;
     onOutput?(chunk: string): void;
+    /** Reads the .ipa's version; replaced in tests. */
+    readVersion?: (ipa: string, path: string) => Promise<IpaVersion | null>;
   },
 ) {
+  // Read before uploading, so a ship plan can find this exact build afterwards.
+  const v = await (opts.readVersion ?? readIpaVersion)(ipa, opts.path);
+  const found = { version: v?.version ?? null, buildNumber: v?.buildNumber ?? null };
   const { issuerId, keyId } = secret.meta;
   if (secret.kind !== 'asc' || !issuerId || !keyId || !/^[A-Z0-9]{6,20}$/.test(keyId))
     throw appError('NOT_FOUND', 'The App Store key is incomplete. Add it again.');
@@ -60,7 +66,7 @@ export async function uploadIpa(
       r.exitCode !== 0 &&
       /already been uploaded|bundle version must be higher|redundant binary/i.test(r.tail)
     )
-      return { uploaded: false, note: 'App Store Connect already has this build.' };
+      return { uploaded: false, note: 'App Store Connect already has this build.', ...found };
     if (r.exitCode !== 0 || r.timedOut || r.stopped)
       throw appError(
         'STORE_REJECTED',
@@ -69,6 +75,7 @@ export async function uploadIpa(
     return {
       uploaded: true,
       note: 'Uploaded. App Store Connect processes it in 5–30 minutes; TestFlight follows.',
+      ...found,
     };
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -87,6 +94,7 @@ export async function uploadAab(aab: string, secret: Secret, pkg: string, notes?
   );
   return {
     uploaded: !r.reused,
+    versionCode: r.versionCode,
     note: `Version code ${r.versionCode} is on the internal testing track.`,
   };
 }

@@ -7,6 +7,7 @@ const secret = {
   secret: '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----',
   meta: { keyId: 'ABC123XYZ9', issuerId: '00000000-0000-4000-8000-000000000009' },
 };
+const readVersion = async () => ({ version: '1.2.0', buildNumber: '42' });
 
 describe('uploadIpa', () => {
   it('runs altool with the key in a private folder, then removes it', async () => {
@@ -23,11 +24,9 @@ describe('uploadIpa', () => {
         tail: 'UPLOAD SUCCEEDED',
       };
     });
-    await expect(uploadIpa('/b/app.ipa', secret, { path: '/usr/bin', run })).resolves.toMatchObject(
-      {
-        uploaded: true,
-      },
-    );
+    await expect(
+      uploadIpa('/b/app.ipa', secret, { path: '/usr/bin', run, readVersion }),
+    ).resolves.toMatchObject({ uploaded: true, version: '1.2.0', buildNumber: '42' });
     expect(run.mock.calls[0]?.[0].argv).toEqual([
       'xcrun',
       'altool',
@@ -54,7 +53,7 @@ describe('uploadIpa', () => {
       tail: 'ERROR: The bundle version must be higher than the previously uploaded version.',
     }));
     await expect(
-      uploadIpa('/b/app.ipa', secret, { path: '', run: already }),
+      uploadIpa('/b/app.ipa', secret, { path: '', run: already, readVersion }),
     ).resolves.toMatchObject({
       uploaded: false,
     });
@@ -65,7 +64,7 @@ describe('uploadIpa', () => {
       durationMs: 1,
       tail: `bad key ${secret.secret}`,
     }));
-    const err = await uploadIpa('/b/app.ipa', secret, { path: '', run: leaky }).catch(
+    const err = await uploadIpa('/b/app.ipa', secret, { path: '', run: leaky, readVersion }).catch(
       (e: Error) => e,
     );
     expect(String((err as Error).message)).not.toContain('PRIVATE KEY');

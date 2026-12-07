@@ -27,7 +27,7 @@ const Release = z.object({
   countryTargeting: z.unknown().optional(),
   inAppUpdatePriority: z.number().optional(),
 });
-type RawRelease = z.infer<typeof Release>;
+export type RawRelease = z.infer<typeof Release>;
 const Track = z.object({ track: z.string(), releases: z.array(Release).optional() });
 const Edit = z.object({ id: z.string() });
 
@@ -38,11 +38,11 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
 }
 
 export const edits = (pkg: string) => `${PLAY_BASE}/applications/${encodeURIComponent(pkg)}/edits`;
-const codes = (r: RawRelease) => (r.versionCodes ?? []).map(String);
-const sameCodes = (a: string[], b: string[]) =>
+export const codes = (r: RawRelease) => (r.versionCodes ?? []).map(String);
+export const sameCodes = (a: string[], b: string[]) =>
   a.length === b.length && [...a].sort().join(',') === [...b].sort().join(',');
 
-function summarize(r: RawRelease): PlayTrackRelease {
+export function summarize(r: RawRelease): PlayTrackRelease {
   return {
     name: r.name ?? null,
     versionCodes: codes(r),
@@ -63,7 +63,7 @@ export async function discardEdit(http: PlayHttp, pkg: string, editId: string) {
   await http.writeJson('DELETE', `${edits(pkg)}/${editId}`, pkg, null).catch(() => undefined);
 }
 
-async function readTrack(http: PlayHttp, pkg: string, editId: string, track: string) {
+export async function readTrack(http: PlayHttp, pkg: string, editId: string, track: string) {
   return parse(
     Track,
     await http.get(`${edits(pkg)}/${editId}/tracks/${encodeURIComponent(track)}`, pkg),

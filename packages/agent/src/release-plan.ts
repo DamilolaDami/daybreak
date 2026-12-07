@@ -266,7 +266,7 @@ export function buildReleasePlan(input: {
 }
 
 /** Readiness items still missing once this plan's steps have run. */
-function stillMissing(
+export function stillMissing(
   readiness: Readiness | null,
   r: Release,
   exists: boolean,

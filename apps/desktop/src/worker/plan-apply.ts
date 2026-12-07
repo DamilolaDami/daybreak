@@ -78,6 +78,8 @@ import type { WorkerRequests } from '../shared/worker-protocol';
 import { repoFixExecutors } from './repo-fix';
 import type { CommandRuns } from './command-runs';
 import { githubExecutors } from './github-issues';
+import { pullRequestExecutors } from './github-pr';
+import { shipExecutors } from './ship-executors';
 import { localizationExecutors } from './localization-executors';
 import { offerExecutors } from './offer-executors';
 import { repoChangesExecutors } from './repo-changes';
@@ -227,6 +229,17 @@ export async function runPlan(
   const as = <T>(i: unknown) => i as T;
   const executors: Record<string, StepExecutor> = {
     ...githubExecutors(),
+    ...pullRequestExecutors(app.repoPath),
+    ...shipExecutors({
+      ascAppId,
+      asc: ascHttp,
+      play: async () => {
+        if (!app.packageName)
+          throw appError('NOT_FOUND', 'This app has no Google Play package name.');
+        return { http: await playClient(), pkg: app.packageName };
+      },
+      stepResult: (id) => deps.plans.get(planId)?.steps.find((x) => x.id === id)?.result,
+    }),
     ...localizationExecutors(withAsc),
     ...offerExecutors(withAsc, ascAppId),
     [COMMAND_STEP]: (i, ctx) => {

@@ -9,7 +9,7 @@ import { appError } from '@daybreak/core';
 export function git(
   cwd: string,
   args: string[],
-  opts: { maxBuffer?: number; timeout?: number } = {},
+  opts: { maxBuffer?: number; timeout?: number; network?: boolean } = {},
 ): Promise<string> {
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? '/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin',
@@ -18,6 +18,8 @@ export function git(
     GIT_TERMINAL_PROMPT: '0',
     GIT_PAGER: 'cat',
   };
+  // A push uses the user's own SSH agent or credential helper; nothing of ours.
+  if (opts.network && process.env.SSH_AUTH_SOCK) env.SSH_AUTH_SOCK = process.env.SSH_AUTH_SOCK;
   const safe = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false'];
   return new Promise((resolve, reject) => {
     execFile(
