@@ -54,7 +54,11 @@ export function repoFixExecutors(opts: {
   run?: typeof runTests;
 }): Record<string, StepExecutor> {
   const repo = () => {
-    if (!opts.repoPath) throw appError('NOT_FOUND', 'This app has no linked code folder.');
+    if (!opts.repoPath)
+      throw appError(
+        'NOT_FOUND',
+        'This app has no linked code folder. Link one from the app’s ⋯ menu → Link code folder.',
+      );
     return opts.repoPath;
   };
   const worktreeOf = (branch: string) => {

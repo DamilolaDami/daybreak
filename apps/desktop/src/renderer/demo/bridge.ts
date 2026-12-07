@@ -39,6 +39,8 @@ const [replyPlan] = plans as [Plan, ...Plan[]];
 const [firstReview] = reviews as [Review, ...Review[]];
 const queued = { queued: 0 };
 const applied = new Map<string, Plan>();
+/** Code folders linked or unlinked in this session. */
+const repos = new Map<string, string | null>();
 const plan = (id?: string) =>
   (id && applied.get(id)) || (plans.find((p) => p.id === id) ?? replyPlan);
 
@@ -59,7 +61,14 @@ const handlers: Handlers = {
   }),
   'app.setTheme': () => ok,
   'app.copyText': () => ok,
-  'apps.list': () => apps,
+  'apps.list': () =>
+    apps.map((a) => (repos.has(a.id) ? { ...a, repoPath: repos.get(a.id) ?? null } : a)),
+  'apps.setRepo': (i) => {
+    repos.set(i.appId, i.repoPath);
+    const app = apps.find((a) => a.id === i.appId) ?? apps[0];
+    return { ...app, repoPath: i.repoPath };
+  },
+  'dialog.pickFolder': () => ({ path: '/Users/you/code/kiln' }),
   'credentials.list': () => credentials,
   'brief.daily': () => dailyBrief,
   'brief.refresh': () => dailyBrief,

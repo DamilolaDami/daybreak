@@ -173,6 +173,7 @@ export function buildHandlers(deps: {
     ...buildAppRemovalHandlers(deps.worker, deps.interactions),
     'apps.list': forward('apps.list'),
     'apps.create': forward('apps.create'),
+    'apps.setRepo': forward('apps.setRepo'),
     'reviews.list': forward('reviews.list'),
     ...buildReviewHandlers(deps.worker),
     'agent.status': forward('agent.status'),

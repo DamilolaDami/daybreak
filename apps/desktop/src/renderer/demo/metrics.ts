@@ -164,16 +164,21 @@ export function asoFunnel(appId: string, days: 7 | 30 | 90): Output<'aso.funnel'
     pageViews: Math.round(c.pageViews * f),
     gets: Math.round(c.gets * f),
   });
+  const source = (name: string, share: number, conversion: number) => {
+    const c = scale(row.totals, share);
+    return { source: name, ...c, gets: Math.round(c.gets * conversion) };
+  };
   return {
     setup: row.setup,
     days: list,
     totals: scale(row.totals, days / 30),
     previous: scale(row.previous, days / 30),
     sources: [
-      { source: 'App Store search', ...scale(row.totals, 0.64) },
-      { source: 'App Store browse', ...scale(row.totals, 0.24) },
-      { source: 'Web referrer', ...scale(row.totals, 0.08) },
-      { source: 'App referrer', ...scale(row.totals, 0.04) },
+      // Search visitors convert best, browse least: the share that downloads differs by source.
+      source('App Store search', 0.64, 1.15),
+      source('App Store browse', 0.24, 0.7),
+      source('Web referrer', 0.08, 0.9),
+      source('App referrer', 0.04, 1.05),
     ],
     daysAvailable: days,
     lastSyncedAt: ago(3 * HOUR),

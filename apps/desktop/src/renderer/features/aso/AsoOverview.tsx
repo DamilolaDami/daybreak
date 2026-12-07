@@ -47,7 +47,9 @@ export function AsoOverview() {
             Search &amp; ASO
           </h1>
           <p className="mt-1 text-[12.5px] text-fg-muted">
-            Every app’s App Store funnel and search ranks, last 30 days against the 30 before.
+            How people find each app on the App Store, and where it ranks in search. Numbers cover
+            the last 30 days; the green or red % is the change from the 30 days before. Open an app
+            to see what to do next.
           </p>
         </div>
         <Button
@@ -222,10 +224,15 @@ function AppCard({
             {SETUP[a.setup]}
           </span>
         )}
-        <span className="mt-3 border-t border-border pt-2.5 text-[12px] text-fg-muted">
-          {a.trackedKeywords
-            ? `${a.trackedKeywords} search term${a.trackedKeywords === 1 ? '' : 's'} tracked`
-            : 'No search terms tracked yet'}
+        <span className="mt-3 flex items-center gap-2 border-t border-border pt-2.5 text-[12px] text-fg-muted">
+          <span className="min-w-0 flex-1 truncate">
+            {a.trackedKeywords
+              ? `${a.trackedKeywords} search term${a.trackedKeywords === 1 ? '' : 's'} tracked`
+              : 'No search terms tracked yet'}
+          </span>
+          <span aria-hidden="true" className="shrink-0 font-medium text-fg">
+            Open details →
+          </span>
         </span>
       </Button>
     </li>
@@ -245,6 +252,9 @@ function Movers({
   return (
     <section aria-label={title} className="rounded-[22px] border border-border bg-card px-6 py-5">
       <h2 className="text-[15px] font-semibold">{title}</h2>
+      <p className="mt-0.5 text-[12px] text-fg-muted">
+        Search terms that moved in App Store results since last week. #6 means 6th place.
+      </p>
       {list.length === 0 ? (
         <p className="mt-2 text-[13px] text-fg-muted">{empty}</p>
       ) : (

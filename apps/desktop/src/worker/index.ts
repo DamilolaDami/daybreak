@@ -68,6 +68,7 @@ import { PLAN_JOB, planKey, runPlan } from './plan-apply';
 import { briefDue, briefRules, latestBrief, refreshBrief, setBriefRules } from './daily-brief';
 import { currentRejections, markDrafted, recordStoreStatus } from './store-status';
 import { readImpact } from './aso-impact';
+import { setAppRepo } from './app-repo';
 import { appliedChanges, latestRecap, recapDue, refreshRecap } from './weekly-recap';
 import { buildListingRevertPlan } from '@daybreak/agent';
 import {
@@ -453,6 +454,11 @@ async function main() {
       removeAppData(db, appId);
       send({ kind: 'event', event: { type: 'apps.changed' } });
       return { removed: true };
+    },
+    'apps.setRepo': async (raw) => {
+      const saved = await setAppRepo(apps, contract['apps.setRepo'].input.parse(raw));
+      send({ kind: 'event', event: { type: 'apps.changed' } });
+      return saved;
     },
     'apps.create': (raw) => {
       const created = apps.create(contract['apps.create'].input.parse(raw));

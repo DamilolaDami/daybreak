@@ -6,6 +6,7 @@ export const workerChannels = [
   'activity.check',
   'apps.list',
   'apps.create',
+  'apps.setRepo',
   'apps.remove',
   'reviews.list',
   'reviews.detail',

@@ -74,6 +74,8 @@ export interface AppRepo {
   list(): App[];
   get(id: string): App | null;
   create(input: NewApp): App;
+  /** Link (or, with null, unlink) the app's code folder. Null when the app is gone. */
+  setRepoPath(id: string, repoPath: string | null): App | null;
 }
 
 export type CredentialKind = CredentialSummary['kind'];

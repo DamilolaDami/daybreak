@@ -8,10 +8,25 @@ import { SalesChart } from '../sales/SalesChart';
 import { change, compact, Delta, rate } from './parts';
 
 type Series = 'impressions' | 'pageViews' | 'gets';
-const STAGES: { id: Series; label: string; plain: string }[] = [
-  { id: 'impressions', label: 'Seen', plain: 'Impressions in search, browse and elsewhere' },
-  { id: 'pageViews', label: 'Visited', plain: 'Product page views' },
-  { id: 'gets', label: 'Downloaded', plain: 'Taps on Get' },
+const STAGES: { id: Series; label: string; plain: string; chart: string }[] = [
+  {
+    id: 'impressions',
+    label: 'Seen',
+    plain: 'Times your app showed up in search, browsing or a link',
+    chart: 'Times seen',
+  },
+  {
+    id: 'pageViews',
+    label: 'Visited',
+    plain: 'Times someone opened your App Store page',
+    chart: 'Page visits',
+  },
+  {
+    id: 'gets',
+    label: 'Downloaded',
+    plain: 'Taps on Get (new and repeat downloads)',
+    chart: 'Downloads',
+  },
 ];
 
 /**
@@ -58,7 +73,7 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
                 i < STAGES.length - 1 ? (
                   <Step
                     share={rate(t[STAGES[i + 1]?.id ?? 'gets'], t[s.id])}
-                    label={i === 0 ? 'opened your page' : 'tapped Get'}
+                    label={i === 0 ? 'of them visited' : 'of visitors downloaded'}
                   />
                 ) : null
               }
@@ -79,7 +94,7 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
         >
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h3 className="min-w-0 flex-1 basis-48 text-[15px] font-semibold">
-              {current?.plain} per day
+              {current?.chart} per day
             </h3>
             <Segmented
               label="Chart"
@@ -90,7 +105,7 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
           </div>
           <SalesChart
             key={series}
-            label={`${current?.plain ?? ''} per day`}
+            label={`${current?.chart ?? ''} per day`}
             points={f.days.map((d) => ({
               date: d.date,
               value: d.counts ? d.counts[series] : null,
@@ -106,10 +121,11 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
           className="rounded-[22px] border border-border bg-card px-6 py-5"
         >
           <h3 id="aso-sources" className="text-[15px] font-semibold">
-            Where they come from
+            How people find you
           </h3>
           <p className="mt-0.5 text-[12.5px] text-fg-muted">
-            Bar: share of impressions. Right: Get taps per page view.
+            The bar is each source’s share of everyone who saw you. The % is how many of its
+            visitors downloaded.
           </p>
           <ul className="mt-4 flex flex-col gap-3.5">
             {f.sources.map((s) => (
@@ -119,8 +135,9 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
                   <span className="text-[12px] text-fg-muted tabular-nums">
                     {compact(s.impressions)} seen
                   </span>
-                  <span className="w-12 text-right font-semibold tabular-nums">
+                  <span className="text-right font-semibold tabular-nums">
                     {rate(s.gets, s.pageViews)}
+                    <span className="ml-1 text-[11.5px] font-normal text-fg-muted">download</span>
                   </span>
                 </div>
                 <div
@@ -147,6 +164,8 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
 function Hero({ children }: { children: ReactNode }) {
   return (
     <section
+      id="aso-funnel"
+      tabIndex={-1}
       aria-label="App Store funnel"
       className="rounded-[26px] border border-border bg-card px-8 py-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-32px_rgb(0_0_0/0.25)]"
     >
@@ -207,7 +226,7 @@ function FunnelSetup({ app, f }: { app: App; f: AsoFunnel }) {
     f.setup === 'needs_asc'
       ? {
           title: 'Connect App Store Connect to see your funnel',
-          body: 'Impressions, page views and downloads by source come from Apple’s analytics. Keyword ranks below work without it.',
+          body: 'How many people see your app, open its page and download it comes from Apple’s analytics. Search ranks below work without it.',
         }
       : f.setup === 'off'
         ? {

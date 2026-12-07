@@ -60,7 +60,11 @@ export function makeCommandRuns(deps: CommandRunDeps) {
   const repoOf = (appId: string) => {
     const app = deps.app(appId);
     if (!app) throw appError('NOT_FOUND', 'This app is no longer in Daybreak.');
-    if (!app.repoPath) throw appError('INVALID_INPUT', `${app.name} has no linked code folder.`);
+    if (!app.repoPath)
+      throw appError(
+        'INVALID_INPUT',
+        `${app.name} has no linked code folder. Link one from the app’s ⋯ menu → Link code folder.`,
+      );
     return app.repoPath;
   };
 

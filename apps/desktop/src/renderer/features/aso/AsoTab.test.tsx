@@ -271,3 +271,20 @@ it('shows Apple Ads popularity next to each term, or offers the optional setup',
   expect(useUi.getState().view).toBe('settings');
   expect(useUi.getState().settingsSection).toBe('keys');
 });
+
+it('starts with what to do, and each step moves focus to its section by keyboard', async () => {
+  const { container } = setup(funnel('ready'));
+  expect(
+    await screen.findByText(
+      'Your listing has one thing costing you search traffic: spaces after commas.',
+    ),
+  ).toBeTruthy();
+  Element.prototype.scrollIntoView = vi.fn();
+  const user = userEvent.setup();
+  screen.getByRole('button', { name: 'Fix the listing' }).focus();
+  await user.keyboard('{Enter}');
+  expect(document.activeElement?.id).toBe('aso-audit');
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
+});

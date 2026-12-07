@@ -179,6 +179,15 @@ export const useConnectRevenueCat = () => {
 };
 
 /** Verify and save an Apple Ads key (ADR 0027); the .pem was picked in main. */
+/** Link, change or unlink an existing app's code folder (checked for git in the worker). */
+export const useSetAppRepo = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Input<'apps.setRepo'>) => call('apps.setRepo', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['apps.list'] }),
+  });
+};
+
 export const useConnectAppleAds = () => {
   const qc = useQueryClient();
   return useMutation({

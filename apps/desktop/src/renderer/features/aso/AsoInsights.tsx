@@ -73,8 +73,8 @@ function ListingCheck({ app, audit }: { app: App; audit: ListingAudit }) {
   return (
     <Panel
       labelledBy="aso-audit"
-      title="Listing check"
-      hint={`${audit.version === 'next' ? 'Version being prepared' : 'Live version'}. Search reads the name, subtitle and keywords together.`}
+      title="Check your listing"
+      hint={`App Store search only reads your name, subtitle and keyword field (${audit.version === 'next' ? 'the version you’re preparing' : 'the live version'}). Fix what’s marked first.`}
     >
       <dl className="mt-4 grid grid-cols-3 gap-4">
         {FIELDS.map((f) => {
@@ -228,8 +228,8 @@ function Ideas({ app, ideas }: { app: App; ideas: KeywordIdea[] }) {
   return (
     <Panel
       labelledBy="aso-ideas"
-      title="Terms to try"
-      hint="Track one to see where you’d rank before changing the listing. Apple doesn’t publish search volume, so these come from ranks, competitors and reviews."
+      title="Search terms to try"
+      hint="Track a term to see where you’d rank before you change the listing. Ideas come from your ranks, competitors’ names and your reviews."
     >
       <div className="mt-4 flex flex-col gap-5">
         {GROUPS.map((g) => {
@@ -308,7 +308,7 @@ function Tests({ list }: { list: Experiment[] }) {
     <Panel
       labelledBy="aso-tests"
       title="Product page tests"
-      hint="Your A/B tests in App Store Connect. Apple shows their results only there; their start and end are marked on the funnel chart."
+      hint="A/B tests of your App Store page, run in App Store Connect. Apple shows results only there; each test’s start and end is marked on the chart above."
     >
       <ul className="mt-4 grid gap-3 @xl:grid-cols-2">
         {list.map((e) => {

@@ -338,6 +338,14 @@ export const contract = {
     input: z.object({ appId: Id, confirmed: z.literal(true) }),
     output: z.object({ removed: z.literal(true) }),
   },
+  /** Link, change or (with null) unlink an existing app's code folder. Must be in a git repo. */
+  'apps.setRepo': {
+    input: z.object({
+      appId: Id,
+      repoPath: z.string().trim().min(1).max(1024).nullable(),
+    }),
+    output: AppSchema,
+  },
   'apps.create': {
     input: z.object({
       name: z.string().trim().min(1).max(100),

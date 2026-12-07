@@ -9,6 +9,7 @@ import { Segmented } from '../app/Segmented';
 import { AsoInsights } from './AsoInsights';
 import { ChangeImpact } from './ChangeImpact';
 import { FunnelHero } from './FunnelHero';
+import { NextSteps } from './NextSteps';
 import { RankBoard } from './RankBoard';
 
 export { rate } from './parts';
@@ -33,7 +34,7 @@ export function AsoTab({ app }: { app: App }) {
             Search &amp; ASO
           </h2>
           <p className="mt-1 text-[12.5px] text-fg-muted">
-            From App Store analytics and App Store search
+            From Apple’s App Store analytics and App Store search
             {f?.lastSyncedAt ? ` · updated ${ago(f.lastSyncedAt)}` : ''}
           </p>
         </div>
@@ -75,6 +76,7 @@ export function AsoTab({ app }: { app: App }) {
           Ask the agent
         </Button>
       </header>
+      <NextSteps app={app} funnel={f} />
       {f ? (
         <FunnelHero app={app} f={f} days={days} />
       ) : q.isError ? (

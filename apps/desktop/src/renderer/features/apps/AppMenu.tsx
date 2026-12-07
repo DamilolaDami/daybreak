@@ -3,6 +3,7 @@ import { ActionMenu, type MenuAction } from '../app/ActionMenu';
 import { useCommandsDialog } from '../settings/commands-dialog-state';
 import { useAppMute } from './app-mute';
 import { useAppRemoval } from './remove-app-store';
+import { useRepoLink } from './repo-link-store';
 
 const day = (t: number) =>
   new Date(t).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
@@ -13,9 +14,16 @@ export function AppMenu({ app, size }: { app: App; size?: 'sm' | 'md' }) {
   const openCommands = useCommandsDialog((s) => s.open);
   const actions: MenuAction[] = [
     {
+      label: app.repoPath ? 'Code folder…' : 'Link code folder…',
+      detail: app.repoPath
+        ? 'Change or unlink the project folder'
+        : 'For fix branches, checks and commands',
+      onSelect: () => useRepoLink.getState().open(app.id),
+    },
+    {
       label: 'Commands, tests and builds',
       detail: 'What the agent may run in this app’s code',
-      ...(app.repoPath ? {} : { disabledReason: 'Link a code folder first' }),
+      ...(app.repoPath ? {} : { disabledReason: 'Link a code folder first (above)' }),
       onSelect: () => openCommands(app),
     },
     mute.mutedUntil

@@ -18,7 +18,11 @@ export function repoChangesExecutors(opts: {
   return {
     [CHANGES_STEP]: async (raw) => {
       const step = ChangesStepSchema.parse(raw);
-      if (!opts.repoPath) throw appError('NOT_FOUND', 'This app has no linked code folder.');
+      if (!opts.repoPath)
+        throw appError(
+          'NOT_FOUND',
+          'This app has no linked code folder. Link one from the app’s ⋯ menu → Link code folder.',
+        );
       if (!opts.worktreeRoot) throw appError('UNAVAILABLE', 'Daybreak has no worktree folder.');
       const repo = opts.repoPath;
       const wt = join(opts.worktreeRoot, opts.appId, step.branch.replace('/', '__'));

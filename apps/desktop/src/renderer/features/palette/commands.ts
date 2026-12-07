@@ -1,3 +1,4 @@
+import { useRepoLink } from '../apps/repo-link-store';
 import { useAppStoreSettingsDialog } from '../app/app-store-settings-state';
 import { useCommandsDialog } from '../settings/commands-dialog-state';
 import { useReleases } from '../releases/release-store';
@@ -148,6 +149,13 @@ export function buildCommands(d: CommandDeps): Command[] {
         keywords: 'shell terminal cli run allow lint test analyze build fastlane',
         run: () => useCommandsDialog.getState().open(app),
       })),
+    ...d.apps.map<Command>((app) => ({
+      id: `repo:${app.id}`,
+      group: 'Apps',
+      label: app.repoPath ? `Change ${app.name} code folder` : `Link ${app.name} code folder`,
+      keywords: 'repository repo git project source code link folder',
+      run: () => useRepoLink.getState().open(app.id),
+    })),
     ...d.apps.map<Command>((app) => ({
       id: `remove-app:${app.id}`,
       group: 'Apps',
