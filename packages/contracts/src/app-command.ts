@@ -13,9 +13,48 @@ export type CommandMode = z.infer<typeof CommandModeSchema>;
 export const CommandSpecSchema = TestCommandSchema;
 export type CommandSpec = z.infer<typeof CommandSpecSchema>;
 
+/**
+ * Variables a listed command runs with (ADR 0025), e.g. FLUTTER_ENV=ci. Only
+ * commands on the user's list carry them; names that would change how the
+ * program is found or loaded are refused. Stored as plain text: no secrets.
+ */
+const BLOCKED_ENV =
+  /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|NODE_OPTIONS|BASH_ENV|ENV|IFS|LD_.*|DYLD_.*|GIT_.*|DAYBREAK_.*|ELECTRON_.*)$/;
+export const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+export const CommandEnvSchema = z
+  .record(z.string(), z.string().max(500, 'Keep each value under 500 characters'))
+  .superRefine((env, ctx) => {
+    const names = Object.keys(env);
+    if (names.length > 20) ctx.addIssue({ code: 'custom', message: 'Up to 20 variables' });
+    for (const n of names) {
+      if (!ENV_NAME.test(n))
+        ctx.addIssue({ code: 'custom', message: `“${n}” isn’t a valid variable name` });
+      else if (BLOCKED_ENV.test(n.toUpperCase()))
+        ctx.addIssue({ code: 'custom', message: `${n} can’t be set here` });
+    }
+  });
+export type CommandEnv = z.infer<typeof CommandEnvSchema>;
+
+/** "KEY=value" lines to variables, and back. Blank lines are skipped. */
+export function parseEnvLines(text: string): CommandEnv {
+  const env: CommandEnv = {};
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const eq = line.indexOf('=');
+    env[eq < 0 ? line : line.slice(0, eq).trim()] = eq < 0 ? '' : line.slice(eq + 1);
+  }
+  return env;
+}
+export const envLines = (env: CommandEnv) =>
+  Object.entries(env)
+    .map(([k, v]) => `${k}=${v}`)
+    .join('\n');
+
 export const AppCommandDraftSchema = CommandSpecSchema.extend({
   label: z.string().trim().min(1, 'Name the command').max(60),
   mode: CommandModeSchema,
+  env: CommandEnvSchema.default({}),
 });
 export type AppCommandDraft = z.infer<typeof AppCommandDraftSchema>;
 
@@ -40,7 +79,33 @@ export const CommandResultSchema = z.object({
   stopped: z.boolean(),
   durationMs: z.number().int().nonnegative(),
   tail: z.string().max(70_000),
+  /** Files the command changed, for a run that keeps its changes (ADR 0025). */
+  changedFiles: z.array(z.string().max(500)).max(1000).optional(),
 });
+
+/**
+ * How a run treats files (ADR 0025). withUncommitted copies the user's
+ * uncommitted changes and new files into the copy first; keepChanges collects
+ * what the command changed so it can be proposed as a branch. Not both: a
+ * branch is cut from a commit, which the uncommitted work isn't part of.
+ */
+export const RunOptionsSchema = z
+  .object({
+    withUncommitted: z.boolean().default(false),
+    keepChanges: z.boolean().default(false),
+  })
+  .refine((o) => !(o.withUncommitted && o.keepChanges), {
+    message:
+      'A run can include uncommitted changes or keep its own changes, not both. Commit first, or run it on the latest commit.',
+  });
+export type RunOptions = z.infer<typeof RunOptionsSchema>;
+
+/** Input of a one-step command plan: the command and how it treats files. */
+export const CommandStepSchema = CommandSpecSchema.extend({
+  withUncommitted: z.boolean().default(false),
+  keepChanges: z.boolean().default(false),
+});
+export type CommandStep = z.infer<typeof CommandStepSchema>;
 export type CommandResult = z.infer<typeof CommandResultSchema>;
 
 export const CommandRunStatusSchema = z.enum([
@@ -69,6 +134,8 @@ export const CommandRunViewSchema = z.object({
   reason: z.string().max(300),
   /** The one-step plan for an `ask` run; null when it ran from the list. */
   planId: z.string().uuid().nullable(),
+  withUncommitted: z.boolean().default(false),
+  keepChanges: z.boolean().default(false),
   status: CommandRunStatusSchema,
   result: CommandResultSchema.nullable(),
 });

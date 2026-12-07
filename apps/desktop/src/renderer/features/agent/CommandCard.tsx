@@ -55,7 +55,9 @@ export function CommandCard({ run }: { run: CommandRunView }) {
           </pre>
           <p className="mt-1 text-[12px] leading-5 text-fg-muted">
             In {run.cwd ? <span className="font-mono">{run.cwd}</span> : 'the repo root'}, in a copy
-            of the latest commit. Your checkout isn’t touched.
+            of the latest commit{run.withUncommitted ? ' with your uncommitted changes' : ''}. Your
+            checkout isn’t touched.
+            {run.keepChanges ? ' Files it changes are kept for you to review as a branch.' : ''}
           </p>
           {run.reason && (
             <p className="mt-1 text-[12px] leading-5 text-fg-muted">Why: {run.reason}</p>
@@ -68,6 +70,7 @@ export function CommandCard({ run }: { run: CommandRunView }) {
         </div>
       </div>
       {output && <Output text={output} live={status === 'running'} />}
+      {run.keepChanges && run.result?.changedFiles && <Changed files={run.result.changedFiles} />}
       <Actions run={run} status={status} line={line} />
     </section>
   );
@@ -82,6 +85,29 @@ function liveStatus(run: CommandRunView, planStatus: string | undefined): Comman
   if (planStatus === 'succeeded') return 'passed';
   if (planStatus === 'failed' || planStatus === 'partial') return 'failed';
   return run.status;
+}
+
+/** What a keepChanges run changed. Proposing them is the agent's next step. */
+function Changed({ files }: { files: string[] }) {
+  return (
+    <div className="border-t border-border px-3.5 py-2.5 text-[12px] leading-5">
+      <p className="font-medium">
+        {files.length
+          ? `Changed ${files.length} file${files.length === 1 ? '' : 's'}`
+          : 'Changed no tracked files'}
+      </p>
+      {files.length > 0 && (
+        <ul className="mt-0.5 font-mono text-[11.5px] text-fg-muted">
+          {files.slice(0, 6).map((f) => (
+            <li key={f} className="truncate">
+              {f}
+            </li>
+          ))}
+          {files.length > 6 && <li>and {files.length - 6} more</li>}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 function Output({ text, live }: { text: string; live: boolean }) {

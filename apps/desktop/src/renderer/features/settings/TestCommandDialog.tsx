@@ -14,12 +14,7 @@ export function TestCommandDialog({ app, onClose }: { app: App; onClose(): void 
   const id = useId();
   const q = useTestCommand(app.id);
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      labelledBy={id}
-      className="w-[min(600px,calc(100vw-48px))]"
-    >
+    <Dialog open onClose={onClose} labelledBy={id} className="w-[min(600px,calc(100vw-48px))]">
       <div data-autofocus className="flex flex-col gap-4 p-6">
         <div>
           <h2 id={id} className="text-lg font-semibold">

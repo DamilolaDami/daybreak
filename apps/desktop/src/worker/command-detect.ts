@@ -27,8 +27,9 @@ export async function suggestCommands(
   const has = (path: string) => tracked.includes(path);
   const join = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
   const out: CommandSuggestion[] = [];
-  const add = (s: Omit<CommandSuggestion, 'timeoutMinutes'> & { timeoutMinutes?: number }) =>
-    out.push({ timeoutMinutes: 10, ...s, label: s.label.slice(0, 60) });
+  const add = (
+    s: Omit<CommandSuggestion, 'timeoutMinutes' | 'env'> & { timeoutMinutes?: number },
+  ) => out.push({ timeoutMinutes: 10, env: {}, ...s, label: s.label.slice(0, 60) });
 
   for (const dir of foldersWith(tracked, 'pubspec.yaml')) {
     const pubspec = (await read(join(dir, 'pubspec.yaml'))) ?? '';

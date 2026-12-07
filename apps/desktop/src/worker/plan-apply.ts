@@ -80,6 +80,8 @@ import type { CommandRuns } from './command-runs';
 import { githubExecutors } from './github-issues';
 import { localizationExecutors } from './localization-executors';
 import { offerExecutors } from './offer-executors';
+import { repoChangesExecutors } from './repo-changes';
+import { commandSetupExecutors, type CommandSetupDeps } from './command-setup-executors';
 import { uploadAab, uploadIpa } from './release-upload';
 import { testEnv } from './test-runner';
 import { effectivePath } from '@daybreak/llm';
@@ -163,6 +165,8 @@ export async function runPlan(
     testCommand: (appId: string) => TestCommand | null;
     /** Runs approved one-step command plans (ADR 0022). */
     commands?: Pick<CommandRuns, 'runStep' | 'buildAndUpload'>;
+    /** Saves approved command setup (ADR 0025). */
+    setup?: CommandSetupDeps;
     audit: AuditLog;
     secret(credentialId: string): Promise<WorkerRequests['secret.forCredential']['result']>;
     emit(e: AppEvent): void;
@@ -264,6 +268,12 @@ export async function runPlan(
       testCommand: () => deps.testCommand(app.id),
       testEnv: async () => testEnv(await effectivePath()),
     }),
+    ...repoChangesExecutors({
+      appId: app.id,
+      repoPath: app.repoPath,
+      worktreeRoot: process.env.DAYBREAK_WORKTREE_DIR,
+    }),
+    ...commandSetupExecutors(app.id, deps.setup),
     [ASC_STEP.group]: withAsc((http, i) =>
       ensureGroup(
         http,

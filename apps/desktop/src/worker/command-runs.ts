@@ -2,29 +2,33 @@ import { z } from 'zod';
 import {
   BuildUploadStepSchema,
   CommandSpecSchema,
+  CommandStepSchema,
   contract,
+  RunOptionsSchema,
   sameCommand,
   type App,
   type AppEvent,
+  type CommandEnv,
   type CommandResult,
   type CommandSpec,
   type CommandSuggestion,
+  type RunOptions,
 } from '@daybreak/contracts';
 import { appError, type AuditLog } from '@daybreak/core';
 import type { AppCommandRepo } from '@daybreak/db';
-import { folderIn, prepareChecksWorktree } from './checks-worktree';
-import { suggestForRepo } from './command-detect';
-import { runTests } from './test-runner';
+import { prepareChecksWorktree } from './checks-worktree';
+import { makeExec } from './command-exec';
+import { commandListHandlers } from './command-list';
+import type { runTests } from './test-runner';
 import { applyFixToWorktree, FixChangesSchema } from './fix-check';
 import { copyIgnoredFiles, findArtifact, removeFiles, requireCommit } from './build-artifact';
+import { collectChanges, overlayUncommitted } from './worktree-changes';
 
 /**
  * Runs the commands the agent asks for (ADR 0022), one at a time per app, in
  * the app's checks worktree. Output streams to the chat card in small
  * batches; results are kept briefly so main can hand the agent the full tail.
  */
-const FLUSH_MS = 120;
-const MAX_CHUNK = 16_000;
 const KEEP_RESULTS = 20;
 
 export interface CommandRunDeps {
@@ -37,6 +41,8 @@ export interface CommandRunDeps {
   run?: typeof runTests;
   prepare?: typeof prepareChecksWorktree;
   suggest?: (repo: string) => Promise<CommandSuggestion[]>;
+  overlay?: typeof overlayUncommitted;
+  collect?: typeof collectChanges;
   /** The app's fix-branch test command (ADR 0020), which a fix check may also run. */
   testCommand?: (appId: string) => CommandSpec | null;
 }
@@ -44,6 +50,11 @@ export interface CommandRunDeps {
 export function makeCommandRuns(deps: CommandRunDeps) {
   const active = new Map<string, AbortController>();
   const results = new Map<string, CommandResult>();
+  /** What a keepChanges run changed, until the agent proposes it (ADR 0025). */
+  const changes = new Map<
+    string,
+    { appId: string; argv: string[]; baseSha: string; files: string[]; patch: string }
+  >();
   const queues = new Map<string, Promise<unknown>>();
 
   const repoOf = (appId: string) => {
@@ -63,62 +74,57 @@ export function makeCommandRuns(deps: CommandRunDeps) {
     return next;
   }
 
-  /** Run one command in a prepared worktree, streaming output under `runId`. */
-  async function exec(root: string, runId: string, spec: CommandSpec): Promise<CommandResult> {
-    if (active.has(runId)) throw appError('INVALID_INPUT', 'This command is already running.');
-    const ctrl = new AbortController();
-    active.set(runId, ctrl);
-    let pending = '';
-    let timer: NodeJS.Timeout | undefined;
-    const flush = () => {
-      timer = undefined;
-      while (pending) {
-        deps.emit({ type: 'commands.output', runId, chunk: pending.slice(0, MAX_CHUNK) });
-        pending = pending.slice(MAX_CHUNK);
-      }
-    };
-    try {
-      const r = await (deps.run ?? runTests)({
-        argv: spec.argv,
-        cwd: await folderIn(root, spec.cwd),
-        env: await deps.env(),
-        timeoutMs: spec.timeoutMinutes * 60_000,
-        signal: ctrl.signal,
-        onOutput: (chunk) => {
-          pending += chunk;
-          timer ??= setTimeout(flush, FLUSH_MS);
-        },
-      });
-      clearTimeout(timer);
-      flush();
-      const result: CommandResult = {
-        exitCode: r.exitCode,
-        timedOut: r.timedOut,
-        stopped: r.stopped,
-        durationMs: Math.round(r.durationMs),
-        tail: r.tail,
-      };
-      results.set(runId, result);
-      if (results.size > KEEP_RESULTS) results.delete(results.keys().next().value ?? '');
-      return result;
-    } finally {
-      clearTimeout(timer);
-      active.delete(runId);
-    }
-  }
+  const exec = makeExec({
+    emit: deps.emit,
+    env: deps.env,
+    active,
+    results,
+    ...(deps.run ? { run: deps.run } : {}),
+  });
 
   /** A fresh checks worktree at HEAD for `job`, one job per app at a time. */
-  const inWorktree = <T>(appId: string, job: (root: string) => Promise<T>) => {
+  const inWorktree = <T>(
+    appId: string,
+    job: (root: string) => Promise<T>,
+    withUncommitted = false,
+  ) => {
     const repo = repoOf(appId);
-    return serial(appId, async () =>
-      job(await (deps.prepare ?? prepareChecksWorktree)(repo, deps.worktreeRoot, appId)),
-    );
+    return serial(appId, async () => {
+      const root = await (deps.prepare ?? prepareChecksWorktree)(repo, deps.worktreeRoot, appId);
+      if (withUncommitted) await (deps.overlay ?? overlayUncommitted)(repo, root);
+      return job(root);
+    });
   };
 
-  const run = (appId: string, runId: string, raw: CommandSpec) => {
+  const run = (
+    appId: string,
+    runId: string,
+    raw: CommandSpec,
+    rawOpts: Partial<RunOptions> = {},
+    env: CommandEnv = {},
+  ) => {
     const spec = CommandSpecSchema.parse(raw);
-    return inWorktree(appId, (root) => exec(root, runId, spec));
+    const opts = RunOptionsSchema.parse(rawOpts);
+    return inWorktree(
+      appId,
+      async (root) => {
+        const result = await exec(root, runId, spec, env);
+        if (!opts.keepChanges || result.stopped) return result;
+        const found = await (deps.collect ?? collectChanges)(root);
+        if (found.files.length) {
+          changes.set(runId, { appId, argv: spec.argv, ...found });
+          if (changes.size > KEEP_RESULTS) changes.delete(changes.keys().next().value ?? '');
+        }
+        const withFiles = { ...result, changedFiles: found.files.slice(0, 1000) };
+        results.set(runId, withFiles);
+        return withFiles;
+      },
+      opts.withUncommitted,
+    );
   };
+  /** The user's variables for a command on the list (never from the agent's input). */
+  const envOf = (appId: string, spec: CommandSpec) =>
+    deps.commands.list(appId).find((c) => sameCommand(c, spec))?.env ?? {};
 
   const failed = (r: CommandResult) => r.stopped || r.timedOut || r.exitCode !== 0;
   const last = (r: CommandResult, n: number) => r.tail.split('\n').slice(-n).join('\n');
@@ -134,6 +140,11 @@ export function makeCommandRuns(deps: CommandRunDeps) {
       for (const ctrl of active.values()) ctrl.abort();
     },
     result: (runId: string) => results.get(runId) ?? null,
+    /** A keepChanges run's patch, for the app it ran in. */
+    changes: (appId: string, runId: string) => {
+      const c = changes.get(runId);
+      return c && c.appId === appId ? c : null;
+    },
 
     /** A listed "Runs without asking" command. The worker checks the list itself. */
     async runListed(raw: unknown) {
@@ -142,6 +153,7 @@ export function makeCommandRuns(deps: CommandRunDeps) {
           appId: z.string().uuid(),
           runId: z.string().min(1).max(64),
           command: CommandSpecSchema,
+          options: RunOptionsSchema.default({ withUncommitted: false, keepChanges: false }),
         })
         .parse(raw);
       const listed = deps.commands
@@ -150,12 +162,12 @@ export function makeCommandRuns(deps: CommandRunDeps) {
       if (!listed)
         throw appError('FORBIDDEN', 'That command isn’t on this app’s “Runs without asking” list.');
       const spec = { argv: listed.argv, cwd: listed.cwd, timeoutMinutes: listed.timeoutMinutes };
-      const result = await run(q.appId, q.runId, spec);
+      const result = await run(q.appId, q.runId, spec, q.options, listed.env);
       deps.audit.append({
         actor: 'agent',
         action: 'command.run',
         target: `${q.appId}/${listed.id}`,
-        payload: spec,
+        payload: { ...spec, ...q.options },
         result: {
           exitCode: result.exitCode,
           timedOut: result.timedOut,
@@ -198,7 +210,7 @@ export function makeCommandRuns(deps: CommandRunDeps) {
         const changed = await applyFixToWorktree(root, q.fix);
         const out: { command: string[]; result: CommandResult }[] = [];
         for (const [i, spec] of specs.entries()) {
-          const result = await exec(root, q.runIds[i] ?? '', spec);
+          const result = await exec(root, q.runIds[i] ?? '', spec, envOf(q.appId, spec));
           out.push({ command: spec.argv, result });
           if (result.stopped) break;
         }
@@ -230,7 +242,7 @@ export function makeCommandRuns(deps: CommandRunDeps) {
         await requireCommit(root, step.commit);
         const copied = await copyIgnoredFiles(repo, root, step.build.copyFiles);
         try {
-          const r = await exec(root, runId, step.build);
+          const r = await exec(root, runId, step.build, envOf(appId, step.build));
           if (failed(r))
             throw appError(
               'COMMAND_FAILED',
@@ -254,8 +266,8 @@ export function makeCommandRuns(deps: CommandRunDeps) {
 
     /** The plan step of an approved one-step command plan. */
     async runStep(appId: string, runId: string, raw: unknown) {
-      const spec = CommandSpecSchema.parse(raw);
-      const r = await run(appId, runId, spec);
+      const { withUncommitted, keepChanges, ...spec } = CommandStepSchema.parse(raw);
+      const r = await run(appId, runId, spec, { withUncommitted, keepChanges }, envOf(appId, spec));
       if (failed(r))
         throw appError(
           'COMMAND_FAILED',
@@ -267,41 +279,20 @@ export function makeCommandRuns(deps: CommandRunDeps) {
                 : `Exited with code ${r.exitCode ?? 'none'}.`
           }\n${last(r, 15)}`,
         );
-      return { exitCode: r.exitCode, durationMs: r.durationMs, output: last(r, 40) };
+      return {
+        exitCode: r.exitCode,
+        durationMs: r.durationMs,
+        output: last(r, 40),
+        ...(r.changedFiles ? { changedFiles: r.changedFiles.slice(0, 50) } : {}),
+      };
     },
 
     handlers: {
-      'apps.commands': async (raw: unknown) => {
-        const { appId } = contract['apps.commands'].input.parse(raw);
-        const app = deps.app(appId);
-        if (!app) throw appError('NOT_FOUND', 'This app is no longer in Daybreak.');
-        const commands = deps.commands.list(appId);
-        const found = app.repoPath
-          ? await (deps.suggest ?? suggestForRepo)(app.repoPath).catch(() => [])
-          : [];
-        return {
-          commands,
-          suggestions: found.filter((s) => !commands.some((c) => sameCommand(c, s))),
-        };
-      },
-      'apps.saveCommand': (raw: unknown) => {
-        const q = contract['apps.saveCommand'].input.parse(raw);
-        if (!deps.app(q.appId)) throw appError('NOT_FOUND', 'This app is no longer in Daybreak.');
-        const duplicate = deps.commands
-          .list(q.appId)
-          .find((c) => c.id !== q.id && sameCommand(c, q.command));
-        if (duplicate)
-          throw appError(
-            'INVALID_INPUT',
-            `That command is already on the list as “${duplicate.label}”.`,
-          );
-        return deps.commands.save(q.appId, q.id, q.command);
-      },
-      'apps.removeCommand': (raw: unknown) => {
-        const q = contract['apps.removeCommand'].input.parse(raw);
-        deps.commands.remove(q.appId, q.id);
-        return { ok: true as const };
-      },
+      ...commandListHandlers({
+        app: deps.app,
+        commands: deps.commands,
+        ...(deps.suggest ? { suggest: deps.suggest } : {}),
+      }),
       'commands.stop': (raw: unknown) => {
         const { runId } = contract['commands.stop'].input.parse(raw);
         const ctrl = active.get(runId);

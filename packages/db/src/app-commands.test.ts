@@ -23,6 +23,7 @@ it('adds, edits, lists and removes an app’s commands, and drops them with the 
       cwd: 'android',
       timeoutMinutes: 10,
       mode: 'auto',
+      env: { GRADLE_OPTS: '-Xmx2g' },
     });
     const analyze = repo.save(app.id, null, {
       label: 'Analyze',
@@ -30,6 +31,7 @@ it('adds, edits, lists and removes an app’s commands, and drops them with the 
       cwd: '',
       timeoutMinutes: 5,
       mode: 'auto',
+      env: {},
     });
     expect(repo.list(app.id).map((c) => c.label)).toEqual(['Analyze', 'Lint']);
 
