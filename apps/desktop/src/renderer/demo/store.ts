@@ -11,7 +11,7 @@ type Plan = Output<'plans.get'>;
 const replyPlan: Plan = {
   id: REPLY_PLAN,
   appId: TIDEPOOL,
-  kind: 'review_replies',
+  kind: 'replies',
   title: 'Reply to 3 Tidepool reviews',
   goal: 'Answer the people hit by the 4.2 sync bug before 4.2.1 ships',
   status: 'draft',

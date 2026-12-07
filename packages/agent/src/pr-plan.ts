@@ -37,15 +37,15 @@ export function buildPullRequestPlan(input: {
   const plan = PlanBuilder.start({
     appId: input.appId,
     kind: 'github_pr',
-    title: `Open a pull request for ${s.branch}`,
+    title: `Open a pull request: “${s.title}”`,
     goal: input.goal ?? `Get ${s.branch} reviewed in ${s.repo}`,
   });
   const n = input.commits;
   plan.add({
     kind: PR_STEP,
     input: s,
-    title: `Push ${s.branch} and open “${s.title}”`,
-    detail: `Into ${s.base} in ${s.repo}${n !== null ? ` · ${n} commit${n === 1 ? '' : 's'}` : ''} · at ${s.headSha.slice(0, 7)} · with your own git and GitHub CLI login, never forced`,
+    title: `Push the branch and open the pull request`,
+    detail: `${s.branch} → ${s.base} in ${s.repo}${n !== null ? ` · ${n} commit${n === 1 ? '' : 's'}` : ''} · at ${s.headSha.slice(0, 7)} · pushed with your own git, never forced`,
     change: 'create',
     group: s.repo,
   });

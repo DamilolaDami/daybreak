@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { PlanStep } from '@daybreak/contracts';
 import { Button, cn } from '@daybreak/ui';
 import { CheckIcon, CloseIcon } from '../../icons';
+import { RUNNING_HINT } from './plan-shape';
 
 /** Planners write text changes as `before → after`, each quoted or `empty`. */
 const DIFF = /^(empty|“[\s\S]*”) → (empty|“[\s\S]*”)$/;
@@ -56,47 +57,98 @@ function CodeDiff({ text }: { text: string }) {
   );
 }
 
-/** One change. A draft's steps are tickable; after approval they show progress. */
+/** A link or a short fact from what a finished step returned. */
+function Result({ result }: { result: unknown }) {
+  if (!result || typeof result !== 'object') return null;
+  const r = result as Record<string, unknown>; // read-only display of a stored step result
+  const url = typeof r.url === 'string' && /^https:\/\//.test(r.url) ? r.url : null;
+  const build = typeof r.buildNumber === 'string' ? r.buildNumber : null;
+  if (!url && !build) return null;
+  let host = '';
+  try {
+    host = url ? new URL(url).host : '';
+  } catch {
+    // Not shown as a link then.
+  }
+  return (
+    <p className="mt-1 text-[12.5px] leading-5 text-fg-muted">
+      {build && <span>Build {build}</span>}
+      {build && url && <span aria-hidden="true"> · </span>}
+      {url && host && (
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-accent underline-offset-2 hover:underline"
+        >
+          {host === 'github.com' ? 'Open on GitHub' : host} ↗
+        </a>
+      )}
+    </p>
+  );
+}
+
+const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+/**
+ * One change. In a sequence it carries its number; in a batch a draft's
+ * steps can be ticked off. A step that needs confirming is confirmed right
+ * here, before the plan is approved.
+ */
 export function StepRow({
   step: s,
   editable,
+  number,
+  label,
   first = true,
   last = true,
+  confirmed = false,
+  onConfirm,
   onToggle,
   onSkipFailed,
 }: {
   step: PlanStep;
   editable: boolean;
-  /** Position in its group, so the timeline line starts and ends at the markers. */
+  /** Set in a sequence: the step's place in the order. */
+  number?: number;
+  /** A small heading above the title, where a sequence moves to a new phase. */
+  label?: string;
+  /** Position in its list, so the timeline line starts and ends at the markers. */
   first?: boolean;
   last?: boolean;
-  onToggle: () => void;
+  confirmed?: boolean;
+  onConfirm?: (v: boolean) => void;
+  /** Batches only: leave this change out, or put it back. */
+  onToggle?: () => void;
   /** Offered on a failed step so a retry can finish the rest of the plan. */
   onSkipFailed?: () => void;
 }) {
   const id = useId();
+  const confirmId = useId();
   const err = (s.error as { message?: string } | undefined)?.message;
+  const tickable = editable && onToggle !== undefined;
+  const hint = s.status === 'running' ? RUNNING_HINT[s.kind] : undefined;
   return (
     <li
       className={cn(
         'relative flex items-start gap-4 px-5 py-4 not-last:border-b not-last:border-border',
-        s.status === 'skipped' && editable && 'opacity-55',
+        s.status === 'skipped' && 'opacity-55',
         s.status === 'failed' && 'bg-danger/[0.03]',
+        s.status === 'running' && 'bg-info/[0.04]',
       )}
     >
-      {/* The timeline: one line through every marker in the group. */}
       {!(first && last) && (
         <span
           aria-hidden="true"
           className={cn(
-            'absolute left-[28px] w-px bg-border',
-            first ? 'top-[26px]' : 'top-0',
-            last ? 'h-[22px]' : 'bottom-0',
+            'absolute left-[30px] w-px bg-border',
+            first ? 'top-[28px]' : 'top-0',
+            last ? 'h-[24px]' : 'bottom-0',
           )}
         />
       )}
-      <span className="relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full bg-card ring-4 ring-card mt-0.5">
-        {editable ? (
+      <span className="relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-card ring-4 ring-card">
+        {tickable ? (
           <input
             id={id}
             type="checkbox"
@@ -104,31 +156,61 @@ export function StepRow({
             onChange={onToggle}
             className="size-4 accent-[var(--accent)]"
           />
+        ) : editable && number !== undefined ? (
+          <span className="flex size-5 items-center justify-center rounded-full border border-fg/25 text-[11px] font-semibold text-fg-muted tabular-nums">
+            <span className="sr-only">Step </span>
+            {number}
+          </span>
         ) : (
           <StepIcon status={s.status} />
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-3">
-          <label
-            htmlFor={editable ? id : undefined}
-            className="min-w-0 flex-1 text-[13.5px] leading-5 font-medium"
-          >
-            {s.title}
-          </label>
-          {s.destructive && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium whitespace-nowrap text-danger">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-danger" />
-              Needs your confirmation
-            </span>
-          )}
-        </div>
+        {label && (
+          <p className="mb-0.5 text-[11px] font-semibold tracking-[0.05em] text-fg-muted uppercase">
+            {label}
+          </p>
+        )}
+        <label
+          htmlFor={tickable ? id : undefined}
+          className="block text-[13.5px] leading-5 font-medium"
+        >
+          {s.title}
+        </label>
         {s.detail &&
           (s.kind === 'repo.file.edit' || s.kind === 'repo.file.create' ? (
             <CodeDiff text={s.detail} />
           ) : (
             <Detail text={s.detail} />
           ))}
+        {hint && (
+          <p aria-live="polite" className="mt-1 text-[12.5px] leading-5 text-info">
+            {hint}
+          </p>
+        )}
+        {s.status === 'done' && <Result result={s.result} />}
+        {s.destructive && editable && s.status !== 'skipped' && onConfirm && (
+          <div
+            className={cn(
+              'mt-2.5 flex items-start gap-2.5 rounded-lg border px-3 py-2.5',
+              confirmed ? 'border-border bg-surface-1' : 'border-danger/30 bg-danger/[0.05]',
+            )}
+          >
+            <input
+              id={confirmId}
+              type="checkbox"
+              checked={confirmed}
+              onChange={(e) => onConfirm(e.target.checked)}
+              className="mt-0.5 size-4 accent-[var(--danger)]"
+            />
+            <label htmlFor={confirmId} className="text-[12.5px] leading-5">
+              <span className="font-medium">Yes, {lowerFirst(s.title)}</span>
+              <span className="block text-fg-muted">
+                Hard to undo, so Daybreak asks you to tick it.
+              </span>
+            </label>
+          </div>
+        )}
         {err && (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             <p role="alert" className="min-w-0 flex-1 text-[12.5px] leading-5 text-danger">

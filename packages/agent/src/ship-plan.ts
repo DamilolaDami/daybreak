@@ -188,7 +188,7 @@ function appStorePlan(
       expectedCurrentBuildId: v?.buildId ?? null,
     }),
     title: `Wait for Apple to process the build, then attach it to ${vs}`,
-    detail: `Usually 5–30 minutes; waits up to an hour. Export compliance: ${a.usesNonExemptEncryption ? 'uses non-exempt encryption' : 'no non-exempt encryption'}.`,
+    detail: `Usually 5–30 minutes; waits up to an hour. Encryption: ${a.usesNonExemptEncryption ? 'its own, so Apple needs export documents' : 'standard only, nothing to declare'}.`,
     group: 'Build',
   });
   if (a.whatsNew !== undefined) {

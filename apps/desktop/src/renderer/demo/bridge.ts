@@ -26,6 +26,7 @@ import { asoFunnel, asoKeywords, asoOverview, salesSummary } from './metrics';
 import { reviewWork, reviews } from './reviews';
 import { builds, changes, listing, planSummaries, plans, readiness } from './store';
 import { NOW, ago, HOUR } from './time';
+import { demoApplied } from './ship-pr';
 
 type Plan = Output<'plans.get'>;
 type Review = Output<'reviews.detail'>['review'];
@@ -36,7 +37,9 @@ const ok = { ok: true as const };
 const [replyPlan] = plans as [Plan, ...Plan[]];
 const [firstReview] = reviews as [Review, ...Review[]];
 const queued = { queued: 0 };
-const plan = (id?: string) => plans.find((p) => p.id === id) ?? replyPlan;
+const applied = new Map<string, Plan>();
+const plan = (id?: string) =>
+  (id && applied.get(id)) || (plans.find((p) => p.id === id) ?? replyPlan);
 
 const handlers: Handlers = {
   'app.info': () => ({ version: '0.2.0', platform: 'darwin', dbPath: '(demo)', workerReady: true }),
@@ -120,7 +123,11 @@ const handlers: Handlers = {
     })),
   'plans.list': (i) => planSummaries.filter((p) => !i.appId || p.appId === i.appId),
   'plans.get': (i) => plan(i.planId),
-  'plans.approve': (i) => ({ ...plan(i.planId), status: 'approved', approvedAt: NOW }),
+  'plans.approve': (i) => {
+    const p = demoApplied(plan(i.planId), NOW);
+    applied.set(p.id, p);
+    return p;
+  },
   'plans.discard': (i) => ({ ...plan(i.planId), status: 'discarded' }),
   'plans.setSkipped': (i) => plan(i.planId),
   'changes.list': (i) => changes(i.appId),

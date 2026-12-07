@@ -103,7 +103,7 @@ export function buildPullRequestTools(deps: PullRequestToolDeps) {
             ...(goal ? { goal } : {}),
           }),
         );
-        return deps.interactions.reviewPlan(plan, app.name, `Open a pull request for ${branch}`);
+        return deps.interactions.reviewPlan(plan, app.name, `Open a pull request: “${title}”`);
       },
     }),
   ];

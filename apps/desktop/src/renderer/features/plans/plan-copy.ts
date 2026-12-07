@@ -1,11 +1,12 @@
-import type { Plan } from '@daybreak/contracts';
+import type { Plan, PlanStep } from '@daybreak/contracts';
+import { rolloutPercent } from './plan-shape';
 
 /** Wording that depends on what a plan does, so a reply plan never talks about subscriptions. */
 export interface PlanCopy {
   /** Where the changes go. */
   target: string;
-  /** Button and dialog verb for n included steps. */
-  action: (n: number) => string;
+  /** The approve button: what pressing it does, for these included steps. */
+  action: (n: number, steps: PlanStep[]) => string;
   /** What happens next, shown in the approve dialog. */
   note: string;
   /** Replaces the dialog's opening line, for plans that don't use a store key. */
@@ -18,7 +19,10 @@ const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : 
 const COPY: Record<string, PlanCopy> = {
   release: {
     target: 'App Store Connect',
-    action: (n) => `Apply ${s(n, 'step')}`,
+    action: (n, steps) =>
+      steps.some((st) => st.kind === 'asc.release.submit')
+        ? `Apply and submit for review`
+        : `Apply ${s(n, 'step')}`,
     note: 'Text, build and App Review details can be changed again while the version is being prepared. A submission can be withdrawn in App Store Connect until review starts.',
     done: {
       title: 'Applied in App Store Connect',
@@ -72,7 +76,7 @@ const COPY: Record<string, PlanCopy> = {
   },
   'crash-fix': {
     target: 'a new branch in your repo',
-    action: (n) => `Apply ${s(n, 'step')}`,
+    action: () => 'Create the fix branch',
     note: 'Daybreak creates the branch in its own worktree folder, so your checkout, current branch and uncommitted work stay as they are. Nothing is pushed.',
     done: {
       title: 'Fix branch ready',
@@ -86,7 +90,7 @@ const COPY: Record<string, PlanCopy> = {
     note: 'The push is never forced: if GitHub already has other commits on this branch, nothing is changed. A pull request that’s already open is reused.',
     done: {
       title: 'Pull request open',
-      body: 'The link is in the step result. Review and merge it on GitHub.',
+      body: 'Open it from the step below, then review and merge it on GitHub.',
     },
   },
   'store-setup': {
@@ -128,7 +132,10 @@ const BOTH_SETUP: PlanCopy = {
 
 const SHIP_APP_STORE: PlanCopy = {
   target: 'App Store Connect',
-  action: (n) => `Ship in ${s(n, 'step')}`,
+  action: (_n, steps) =>
+    steps.some((st) => st.kind === 'asc.release.submit')
+      ? 'Build, upload and submit'
+      : 'Build, upload and attach',
   note: 'Daybreak builds a clean copy of this commit, uploads it and waits for Apple to process it (up to an hour). If Apple is slower, apply the plan again and it carries on. A submission can be withdrawn until review starts.',
   done: {
     title: 'Shipped to App Review',
@@ -137,7 +144,12 @@ const SHIP_APP_STORE: PlanCopy = {
 };
 const SHIP_PLAY: PlanCopy = {
   target: 'Google Play',
-  action: (n) => `Ship in ${s(n, 'step')}`,
+  action: (_n, steps) => {
+    const pct = rolloutPercent(steps);
+    return pct === null || pct === 100
+      ? 'Build and release to everyone'
+      : `Build and release to ${pct}%`;
+  },
   note: 'Daybreak builds a clean copy of this commit, uploads it to internal testing, then releases it to production. You can halt or widen the rollout afterwards.',
   done: {
     title: 'Rolling out on Google Play',

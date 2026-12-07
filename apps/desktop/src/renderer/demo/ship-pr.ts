@@ -45,7 +45,7 @@ export const shipPlan: Plan = {
       kind: 'asc.ship.attach',
       title: 'Wait for Apple to process the build, then attach it to 1.8.0',
       detail:
-        'Usually 5–30 minutes; waits up to an hour. Export compliance: no non-exempt encryption.',
+        'Usually 5–30 minutes; waits up to an hour. Encryption: standard only, nothing to declare.',
       group: 'Build',
     }),
     step(8, 3, {
@@ -73,16 +73,15 @@ export const pullRequestPlan: Plan = {
   id: uid(3, 6),
   appId: TIDEPOOL,
   kind: 'github_pr',
-  title: 'Open a pull request for daybreak/fix-ckrecord-zone-not-found-7b3e0d1',
+  title: 'Open a pull request: “Recreate the CloudKit zone when it’s missing”',
   goal: 'Get the 4.2 sync crash fix reviewed in northlight/tidepool',
   status: 'draft',
   steps: [
     step(9, 0, {
       kind: 'github.pr.open',
-      title:
-        'Push daybreak/fix-ckrecord-zone-not-found-7b3e0d1 and open “Recreate the CloudKit zone when it’s missing”',
+      title: 'Push the branch and open the pull request',
       detail:
-        'Into main in northlight/tidepool · 1 commit · at 9c41f2e · with your own git and GitHub CLI login, never forced',
+        'daybreak/fix-ckrecord-zone-not-found-7b3e0d1 → main in northlight/tidepool · 1 commit · at 9c41f2e · pushed with your own git, never forced',
       change: 'create',
       group: 'northlight/tidepool',
     }),
@@ -91,3 +90,27 @@ export const pullRequestPlan: Plan = {
   createdAt: ago(0.2 * HOUR),
   approvedAt: null,
 };
+
+/**
+ * What approving looks like in mock mode: the ship plan stops mid-way,
+ * waiting for Apple; anything else finishes, with the pull request link.
+ */
+export function demoApplied(p: Plan, now: number): Plan {
+  const shipping = p.id === shipPlan.id;
+  const steps = p.steps.map((st, i): Step => {
+    if (st.status === 'skipped' || st.change === 'unchanged') return st;
+    if (!shipping) {
+      return {
+        ...st,
+        status: 'done',
+        ...(st.kind === 'github.pr.open'
+          ? { result: { created: true, url: 'https://github.com/northlight/tidepool/pull/214' } }
+          : {}),
+      };
+    }
+    if (i < 2)
+      return { ...st, status: 'done', ...(i === 1 ? { result: { buildNumber: '87' } } : {}) };
+    return { ...st, status: i === 2 ? 'running' : 'pending' };
+  });
+  return { ...p, steps, status: shipping ? 'running' : 'succeeded', approvedAt: now };
+}

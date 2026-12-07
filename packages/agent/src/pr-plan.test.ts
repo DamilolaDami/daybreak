@@ -15,11 +15,13 @@ describe('buildPullRequestPlan', () => {
     const plan = buildPullRequestPlan({ appId: 'app', appName: 'Fernly', step, commits: 2 });
     expect(plan).toMatchObject({
       kind: 'github_pr',
-      title: `Open a pull request for ${step.branch}`,
+      title: 'Open a pull request: “Fix the cart crash on empty carts”',
     });
     expect(plan.steps).toHaveLength(1);
     expect(plan.steps[0]).toMatchObject({ kind: PR_STEP, input: step, change: 'create' });
-    expect(plan.steps[0]?.detail).toContain('Into main in fernly/app · 2 commits · at ddddddd');
+    expect(plan.steps[0]?.detail).toContain(
+      `${step.branch} → main in fernly/app · 2 commits · at ddddddd`,
+    );
   });
 
   it('only takes daybreak/ branches', () => {
