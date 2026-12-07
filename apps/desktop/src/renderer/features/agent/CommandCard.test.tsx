@@ -120,3 +120,25 @@ it('shows a finished run’s exit code and duration', () => {
   expect(screen.getByRole('log').textContent).toBe('2 issues found');
   expect(screen.queryByRole('button')).toBeNull();
 });
+
+it('lists the files a kept run changed', () => {
+  setup({
+    ...base,
+    id: 'kept-1',
+    planId: null,
+    status: 'passed',
+    keepChanges: true,
+    result: {
+      exitCode: 0,
+      timedOut: false,
+      stopped: false,
+      durationMs: 900,
+      tail: 'Formatted 7 files',
+      changedFiles: ['a.dart', 'b.dart', 'c.dart', 'd.dart', 'e.dart', 'f.dart', 'g.dart'],
+    },
+  });
+  expect(screen.getByText('Changed 7 files')).toBeTruthy();
+  expect(screen.getByText('a.dart')).toBeTruthy();
+  expect(screen.getByText('and 1 more')).toBeTruthy();
+  expect(screen.queryByText('g.dart')).toBeNull();
+});

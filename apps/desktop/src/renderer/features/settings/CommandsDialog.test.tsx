@@ -136,3 +136,34 @@ it('validates a new command and closes on Escape', async () => {
   dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
   expect(onClose).toHaveBeenCalled();
 });
+
+it('edits a command’s variables from the keyboard and refuses a blocked one', async () => {
+  const { invoke } = setup();
+  const user = userEvent.setup();
+  const dialog = await screen.findByRole('dialog', { name: 'Commands for Fernly' });
+  const edit = await within(dialog).findByRole('button', { name: 'Edit' });
+  edit.focus();
+  await user.keyboard('{Enter}');
+  expect(edit.getAttribute('aria-expanded')).toBe('true');
+  const form = within(dialog).getByRole('form', { name: 'Edit Analyze' });
+  const vars = within(form).getByRole('textbox', { name: 'Variables' });
+
+  await user.type(vars, 'DYLD_INSERT_LIBRARIES=x');
+  await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+  expect(vars.getAttribute('aria-invalid')).toBe('true');
+  expect(invoke).not.toHaveBeenCalledWith('apps.saveCommand', expect.anything());
+
+  await user.clear(vars);
+  await user.type(vars, 'FLUTTER_ENV=ci');
+  await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith('apps.saveCommand', {
+      appId: app.id,
+      id: analyze.id,
+      command: expect.objectContaining({
+        argv: ['flutter', 'analyze'],
+        env: { FLUTTER_ENV: 'ci' },
+      }),
+    }),
+  );
+});
