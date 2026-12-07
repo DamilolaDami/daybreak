@@ -4,6 +4,7 @@ import { REPLY_PLAN } from './brief';
 import { reviews } from './reviews';
 import { DAY, HOUR, ago, uid } from './time';
 import { fernlyReadiness, releasePlan } from './ship';
+import { pullRequestPlan, shipPlan } from './ship-pr';
 
 type Plan = Output<'plans.get'>;
 
@@ -46,7 +47,7 @@ const listingPlan: Plan = {
   approvedAt: ago(8 * DAY),
 };
 
-export const plans: Plan[] = [replyPlan, releasePlan, listingPlan];
+export const plans: Plan[] = [replyPlan, shipPlan, pullRequestPlan, releasePlan, listingPlan];
 
 export const planSummaries: Output<'plans.list'> = [
   ...plans.map((p) => ({

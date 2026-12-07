@@ -38,8 +38,8 @@ export function ApproveDialog({
         </h2>
         <div id={bodyId} className="flex flex-col gap-2 text-[13px] leading-5 text-fg-muted">
           <p>
-            Daybreak makes these changes in {copy.target} with your saved key. Steps already in
-            place are skipped, and nothing changed since the plan was drafted is overwritten.
+            {copy.lead ??
+              `Daybreak makes these changes in ${copy.target} with your saved key. Steps already in place are skipped, and nothing changed since the plan was drafted is overwritten.`}
           </p>
           <p>{copy.note}</p>
         </div>
