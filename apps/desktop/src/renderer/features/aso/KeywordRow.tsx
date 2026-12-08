@@ -56,20 +56,24 @@ export function KeywordRow({
         <th scope="row" className={cn(cell, 'max-w-[220px] truncate text-left font-medium')}>
           {row.keyword}
         </th>
-        <td className={cn(cell, 'text-[12.5px] font-medium')}>
-          {advice.verdict === 'push' ? (
-            <Button
-              size="sm"
-              variant="primary"
-              tooltip="Draft a listing change that adds this term"
-              onClick={onPush}
-              className="-my-1 h-7 px-2.5"
+        <td className={cn(cell, 'text-right whitespace-nowrap')}>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className={cn(
+                'text-[14px] tabular-nums',
+                zone === 'top' ? 'font-bold text-fg' : 'font-semibold text-fg-muted',
+              )}
             >
-              Push<span className="sr-only"> “{row.keyword}”</span>
-            </Button>
-          ) : (
-            <Dotted dot={ADVICE[advice.verdict].dot}>{ADVICE[advice.verdict].label}</Dotted>
-          )}
+              {row.rank === null ? '–' : `#${row.rank}`}
+            </span>
+            {row.rank === null && <span className="sr-only">not in the top 200</span>}
+            <span className="w-8 text-left text-[11.5px] font-medium tabular-nums">
+              <ChangeText change={row.change} />
+            </span>
+          </span>
+        </td>
+        <td className={cn(cell, 'hidden @3xl:table-cell')}>
+          <Trend history={row.history} />
         </td>
         {popularity && (
           <td className={cell}>
@@ -83,25 +87,6 @@ export function KeywordRow({
           ) : (
             <span className="text-fg-muted">–</span>
           )}
-        </td>
-        <td className={cn(cell, 'text-right')}>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className={cn(
-                'text-[14px] tabular-nums',
-                zone === 'top' ? 'font-bold text-fg' : 'font-semibold text-fg-muted',
-              )}
-            >
-              {row.rank === null ? '–' : `#${row.rank}`}
-            </span>
-            {row.rank === null && <span className="sr-only">not in the top 200</span>}
-          </span>
-        </td>
-        <td className={cn(cell, 'text-[12px] font-medium tabular-nums')}>
-          <ChangeText change={row.change} />
-        </td>
-        <td className={cn(cell, 'hidden @3xl:table-cell')}>
-          <Trend history={row.history} />
         </td>
         <td className={cn(cell, 'hidden max-w-[180px] truncate text-[12.5px] @4xl:table-cell')}>
           {first ? (
@@ -117,23 +102,36 @@ export function KeywordRow({
             <span className="text-fg-muted">–</span>
           )}
         </td>
-        <td className="pr-1.5 text-right">
-          <IconButton
-            label={`Stop tracking “${row.keyword}”`}
-            size="sm"
-            tipAlign="end"
-            onClick={onRemove}
-          >
-            <CloseIcon />
-          </IconButton>
+        <td className={cn(cell, 'pr-3 text-right text-[12.5px] font-medium whitespace-nowrap')}>
+          {advice.verdict === 'push' ? (
+            <Button
+              size="sm"
+              variant="primary"
+              tooltip="Draft a listing change that adds this term"
+              onClick={onPush}
+              className="-my-1 h-7 px-2.5"
+            >
+              Push <span className="sr-only">“{row.keyword}”</span>
+            </Button>
+          ) : (
+            <Dotted dot={ADVICE[advice.verdict].dot}>{ADVICE[advice.verdict].label}</Dotted>
+          )}
         </td>
       </tr>
       {open && (
         <tr id={panelId}>
           <td colSpan={columns} className="bg-surface-1/60 px-4 py-3">
-            <p className="text-[12.5px]">
-              <span className="font-semibold">{ADVICE[advice.verdict].label}:</span> {advice.why}
-            </p>
+            <div className="flex flex-wrap items-start gap-3">
+              <p className="min-w-0 flex-1 text-[12.5px]">
+                <span className="font-semibold">{ADVICE[advice.verdict].label}:</span> {advice.why}
+              </p>
+              <Button size="sm" variant="ghost" onClick={onRemove} className="-my-1">
+                <span aria-hidden="true" className="[&>svg]:size-3.5">
+                  <CloseIcon />
+                </span>
+                Stop tracking <span className="sr-only">“{row.keyword}”</span>
+              </Button>
+            </div>
             <TopResults row={row} me={me} />
           </td>
         </tr>

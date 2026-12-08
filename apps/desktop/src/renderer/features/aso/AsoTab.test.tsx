@@ -160,6 +160,9 @@ it('shows ranks and tracks new terms by keyboard', async () => {
     country: 'us',
     keywords: ['meal planner', 'calorie counter', 'recipes'],
   });
+  // Removing a term lives in the row's details, not on every row.
+  expect(screen.queryByRole('button', { name: 'Stop tracking “meal planner”' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Show who ranks for “meal planner”' }));
   await user.click(screen.getByRole('button', { name: 'Stop tracking “meal planner”' }));
   expect(invoke).toHaveBeenLastCalledWith('aso.setKeywords', {
     appId: APP,

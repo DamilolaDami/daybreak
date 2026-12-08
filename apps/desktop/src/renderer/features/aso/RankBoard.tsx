@@ -57,12 +57,52 @@ export function RankBoard({ app }: { app: App }) {
     setDraft('');
   };
 
+  const addForm = (
+    <form
+      onSubmit={add}
+      className="flex w-full items-center gap-2 rounded-xl @2xl:w-[340px] border border-border bg-surface-1 py-1 pr-1 pl-3 focus-within:ring-2 focus-within:ring-ring"
+    >
+      <label htmlFor={inputId} className="sr-only">
+        Track a search term
+      </label>
+      <span aria-hidden="true" className="text-fg-muted [&>svg]:size-3.5">
+        <PlusIcon />
+      </span>
+      <input
+        id={inputId}
+        value={draft}
+        maxLength={200}
+        disabled={full}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder={
+          full ? 'You’re tracking 25, the most at once' : 'Track a term, or several with commas'
+        }
+        className="min-w-0 flex-1 bg-transparent py-1.5 text-[13.5px] outline-none placeholder:text-fg-muted"
+      />
+      <Button
+        type="submit"
+        variant="secondary"
+        size="sm"
+        loading={save.isPending}
+        disabledReason={
+          full
+            ? 'Remove one first: 25 is the most at once'
+            : draft.trim()
+              ? undefined
+              : 'Type a search term first'
+        }
+      >
+        Track
+      </Button>
+    </form>
+  );
+
   return (
     <Panel
       labelledBy="aso-ranks"
       level={4}
       title="Your search terms"
-      hint={`Where ${app.name} ranks in App Store results for each one. #1 is the top result; results differ by country${k?.checking ? '. Checking now…' : ' and are checked once a day.'}`}
+      hint={`Where ${app.name} shows up in App Store search for each term. ${k?.checking ? 'Checking now…' : 'Checked once a day.'}`}
       action={
         <Select
           label="Country"
@@ -73,45 +113,6 @@ export function RankBoard({ app }: { app: App }) {
         />
       }
     >
-      <form
-        onSubmit={add}
-        className="mt-4 flex items-center gap-2 rounded-xl border border-border bg-surface-1 py-1 pr-1 pl-3 focus-within:ring-2 focus-within:ring-ring"
-      >
-        <label htmlFor={inputId} className="sr-only">
-          Track a search term
-        </label>
-        <span aria-hidden="true" className="text-fg-muted [&>svg]:size-3.5">
-          <PlusIcon />
-        </span>
-        <input
-          id={inputId}
-          value={draft}
-          maxLength={200}
-          disabled={full}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={
-            full
-              ? 'You’re tracking 25, the most at once'
-              : 'Add a search term, or several separated by commas'
-          }
-          className="min-w-0 flex-1 bg-transparent py-1.5 text-[13.5px] outline-none placeholder:text-fg-muted"
-        />
-        <Button
-          type="submit"
-          variant="secondary"
-          size="sm"
-          loading={save.isPending}
-          disabledReason={
-            full
-              ? 'Remove one first: 25 is the most at once'
-              : draft.trim()
-                ? undefined
-                : 'Type a search term first'
-          }
-        >
-          Track
-        </Button>
-      </form>
       {(save.isError || k?.lastError) && (
         <p role="alert" className="mt-2 text-[12.5px] text-danger">
           {save.isError ? save.error.message : k?.lastError}
@@ -119,11 +120,14 @@ export function RankBoard({ app }: { app: App }) {
       )}
 
       {k && k.keywords.length === 0 ? (
-        <Starter
-          app={app}
-          pending={save.isPending}
-          onTrack={(terms) => set([...keywords, ...terms])}
-        />
+        <>
+          <div className="mt-4">{addForm}</div>
+          <Starter
+            app={app}
+            pending={save.isPending}
+            onTrack={(terms) => set([...keywords, ...terms])}
+          />
+        </>
       ) : (
         k && (
           <KeywordTable
@@ -132,6 +136,7 @@ export function RankBoard({ app }: { app: App }) {
             popularity={pop?.connected && !pop.error ? byTerm : null}
             onRemove={(w) => set(keywords.filter((x) => x !== w))}
             onPush={setPushing}
+            toolbar={addForm}
           />
         )
       )}

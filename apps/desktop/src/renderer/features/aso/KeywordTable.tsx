@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AsoKeywords, TermPopularity } from '@daybreak/contracts';
 import { Button, cn } from '@daybreak/ui';
 import { ZONES, zoneOf } from './parts';
@@ -33,6 +33,7 @@ export function KeywordTable({
   popularity,
   onRemove,
   onPush,
+  toolbar,
 }: {
   k: AsoKeywords;
   me: string | null;
@@ -40,6 +41,8 @@ export function KeywordTable({
   popularity: Map<string, TermPopularity> | null;
   onRemove: (term: string) => void;
   onPush: (term: string) => void;
+  /** Shown at the end of the filter row (the add-a-term box). */
+  toolbar?: ReactNode;
 }) {
   const [sort, setSort] = useState<Sort>({ key: 'rank', dir: 'asc' });
   const [filter, setFilter] = useState<Filter>('all');
@@ -84,27 +87,30 @@ export function KeywordTable({
   };
 
   return (
-    <div className="mt-5">
-      <div role="group" aria-label="Show terms" className="flex flex-wrap gap-1">
-        {(['all', 'top', 'close', 'back', 'none'] as const).map((f) => {
-          const zone = ZONES.find((z) => z.zone === f);
-          return (
-            <Button
-              key={f}
-              size="sm"
-              variant={filter === f ? 'secondary' : 'ghost'}
-              aria-pressed={filter === f}
-              {...(zone ? { tooltip: zone.hint } : {})}
-              onClick={() => setFilter(f)}
-            >
-              {zone && (
-                <span aria-hidden="true" className={cn('size-1.5 rounded-full', zone.dot)} />
-              )}
-              {FILTER_NAMES[f]}
-              <span className="text-fg-muted tabular-nums">{count(f)}</span>
-            </Button>
-          );
-        })}
+    <div className="mt-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div role="group" aria-label="Show terms" className="flex flex-1 flex-wrap gap-1">
+          {(['all', 'top', 'close', 'back', 'none'] as const).map((f) => {
+            const zone = ZONES.find((z) => z.zone === f);
+            return (
+              <Button
+                key={f}
+                size="sm"
+                variant={filter === f ? 'secondary' : 'ghost'}
+                aria-pressed={filter === f}
+                {...(zone ? { tooltip: zone.hint } : {})}
+                onClick={() => setFilter(f)}
+              >
+                {zone && (
+                  <span aria-hidden="true" className={cn('size-1.5 rounded-full', zone.dot)} />
+                )}
+                {FILTER_NAMES[f]}
+                <span className="text-fg-muted tabular-nums">{count(f)}</span>
+              </Button>
+            );
+          })}
+        </div>
+        {toolbar}
       </div>
 
       <div className="mt-3 overflow-x-auto rounded-xl border border-border">
@@ -115,10 +121,17 @@ export function KeywordTable({
               <td className="w-9" />
               {header('keyword', 'Search term', 'Sort by name')}
               {header(
-                'advice',
-                'What to do',
-                'From popularity, competition and your rank. Open a row for why',
+                'rank',
+                'Your rank',
+                'Your place today, and the move over 7 days',
+                'text-right',
               )}
+              <th
+                scope="col"
+                className="hidden px-2 py-1.5 text-left text-[11.5px] font-medium text-fg-muted @3xl:table-cell"
+              >
+                30 days
+              </th>
               {popularity &&
                 header(
                   'popularity',
@@ -130,21 +143,18 @@ export function KeywordTable({
                 'Competition',
                 'Estimate from how many ratings the top 10 apps have',
               )}
-              {header('rank', 'Your rank', 'Your place in App Store results today', 'text-right')}
-              {header('change', '7 days', 'Places gained or lost this week')}
-              <th
-                scope="col"
-                className="hidden px-2 py-1.5 text-left text-[11.5px] font-medium text-fg-muted @3xl:table-cell"
-              >
-                30 days
-              </th>
               <th
                 scope="col"
                 className="hidden px-2 py-1.5 text-left text-[11.5px] font-medium text-fg-muted @4xl:table-cell"
               >
                 #1 today
               </th>
-              <td className="w-9" />
+              {header(
+                'advice',
+                'What to do',
+                'From popularity, competition and your rank. Open a row for why',
+                'pr-3 text-right',
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -154,7 +164,7 @@ export function KeywordTable({
                 row={r}
                 me={me}
                 popularity={popularity ? (popularity.get(r.keyword) ?? 'unlisted') : null}
-                columns={popularity ? 10 : 9}
+                columns={popularity ? 8 : 7}
                 onRemove={() => onRemove(r.keyword)}
                 onPush={() => onPush(r.keyword)}
               />
