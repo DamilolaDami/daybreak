@@ -50,7 +50,7 @@ function setup(data: AsoImpact) {
   );
 }
 
-it('reads each change as before → after, with a plain verdict and keyword moves', async () => {
+it('reads each change as one line, with the full before/after behind Details by keyboard', async () => {
   const { container } = setup({
     setup: 'ready',
     changes: [
@@ -58,10 +58,25 @@ it('reads each change as before → after, with a plain verdict and keyword move
       change(2, { verdict: 'too_early', daysAfter: 3, overlaps: true, ranks: null }),
     ],
   });
-  expect(await screen.findByText('Downloads up 32% since')).toBeTruthy();
-  expect(screen.getByText('Too early to tell: 3 of 7 days of reports so far')).toBeTruthy();
+  expect(await screen.findByText('Downloads up 32%')).toBeTruthy();
+  expect(screen.getByText('Too early to tell')).toBeTruthy();
+  expect(screen.getByText('3 of 7 days of reports')).toBeTruthy();
+  // Detail stays out of the way until asked for.
+  expect(screen.queryByText(/2 up, 0 down/)).toBeNull();
+  expect(screen.queryByText(/their effects overlap/)).toBeNull();
+
+  const user = userEvent.setup();
+  const details = screen.getByRole('button', { name: 'Show details for “Change 1”' });
+  expect(details.getAttribute('aria-expanded')).toBe('false');
+  details.focus();
+  await user.keyboard('{Enter}');
+  expect(details.getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getByRole('table', { name: 'Before and since “Change 1”' })).toBeTruthy();
   expect(screen.getByText(/2 up, 0 down/)).toBeTruthy();
   expect(screen.getByText(/“meal planner” #30 → #12/)).toBeTruthy();
+
+  screen.getByRole('button', { name: 'Show details for “Change 2”' }).focus();
+  await user.keyboard('{Enter}');
   expect(screen.getByText(/their effects overlap/)).toBeTruthy();
   expect(
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
