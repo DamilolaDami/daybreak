@@ -1,5 +1,38 @@
 [
   {
+    "version": "0.8.0",
+    "publishedAt": 1796688000000,
+    "title": "Search, made clear",
+    "summary": "Search & ASO now answers four plain questions, shows which countries see a page they can’t read, and the morning brief says why a search term fell.",
+    "highlights": [
+      {
+        "title": "Countries you’re missing",
+        "description": "See where the people who find your app are, with each country’s flag, and how much of that traffic gets a page in its own language. Countries with real traffic and no translation get a card comparing their downloads with your translated markets, and one button asks the agent to draft the translation as a plan.",
+        "icon": "search"
+      },
+      {
+        "title": "Rank drops that say why",
+        "description": "When a search term falls, the brief names the apps that moved above you and what they changed, like a new version or a rewritten listing. It catches sharp overnight falls too, and mentions other terms that slipped.",
+        "icon": "sunrise"
+      },
+      {
+        "title": "Search & ASO, explained",
+        "description": "The page is four questions in order: are people finding you, where do you show up in search, what’s holding your listing back, and did your changes work. Traffic sources and search terms read as plain tables, competitors show their App Store icons, and a short primer helps if you’re new to it.",
+        "icon": "apps"
+      },
+      {
+        "title": "Buttons that respond",
+        "description": "Buttons dip and spring back when you click them or press Enter or Space.",
+        "icon": "agent"
+      }
+    ],
+    "fixes": [
+      "Pages no longer scroll twice, which left blank space under the content and stopped scrolling mid-screen.",
+      "Competitor app icons show instead of initials.",
+      "You can link a code folder to an app you already added."
+    ]
+  },
+  {
     "version": "0.7.0",
     "publishedAt": 1796601600000,
     "title": "Ship it in one go",
