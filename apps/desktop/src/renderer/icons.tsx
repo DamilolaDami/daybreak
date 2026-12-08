@@ -128,6 +128,12 @@ export const ChevronIcon = () => (
     <path d="m4 6 4 4 4-4" />
   </Svg>
 );
+export const GlobeIcon = () => (
+  <Svg>
+    <circle cx="8" cy="8" r="5.75" />
+    <path d="M2.25 8h11.5M8 2.25c1.6 1.6 2.4 3.5 2.4 5.75S9.6 12.15 8 13.75C6.4 12.15 5.6 10.25 5.6 8S6.4 3.85 8 2.25Z" />
+  </Svg>
+);
 export const CheckIcon = () => (
   <Svg>
     <path d="m3.5 8.5 3 3 6-7" />

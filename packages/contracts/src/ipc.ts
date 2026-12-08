@@ -51,6 +51,7 @@ import {
   KeywordSchema,
   StorefrontSchema,
 } from './aso';
+import { AsoMarketsSchema } from './markets';
 import {
   AppSchema,
   BetaGroupSchema,
@@ -233,6 +234,8 @@ export const contract = {
   'aso.impact': { input: z.object({ appId: z.string().uuid() }), output: AsoImpactSchema },
   /** Listing audit, keyword ideas and Product Page Optimization tests for one app. */
   'aso.insights': { input: z.object({ appId: z.string().uuid() }), output: AsoInsightsSchema },
+  /** Traffic by App Store country, and which ones see a page that isn't in their language. */
+  'aso.markets': { input: z.object({ appId: z.string().uuid() }), output: AsoMarketsSchema },
   /** Draft a plan that turns on App Store analytics reports (needs an Admin key). */
   'aso.enable': { input: z.object({ appId: z.string().uuid() }), output: PlanSchema },
   /** Editable app information, category choices and age-rating questionnaire answers. */

@@ -98,6 +98,7 @@ export const internalWorkerChannels = [
   'store.recordStatus',
   'store.markDrafted',
   'aso.ideas',
+  'aso.territories',
   'commands.runListed',
   'commands.checkFix',
   'rollouts.claimAlarm',

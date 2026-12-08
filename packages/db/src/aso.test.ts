@@ -56,4 +56,33 @@ describe('aso repo', () => {
       { keyword: 'meal planner', country: 'us', date: '2026-11-20', rank: 9, raw: [] },
     ]);
   });
+
+  it('sums territory days over a range, biggest first, replacing a day whole', async () => {
+    const { db } = await openDatabase(join(await mkdtemp(join(tmpdir(), 'aso-')), 'd.sqlite'));
+    const app = createAppRepo(db).create({
+      name: 'EatWise',
+      bundleId: null,
+      packageName: null,
+      ascAppId: null,
+      ascCredentialId: null,
+      playCredentialId: null,
+      repoPath: null,
+    });
+    const aso = createAsoRepo(db);
+    const t = (territory: string, impressions: number, gets = 1) => ({
+      territory,
+      impressions,
+      pageViews: 10,
+      gets,
+      raw: null,
+    });
+    aso.putTerritoryDay(app.id, '2026-11-20', [t('US', 50), t('DE', 40)]);
+    aso.putTerritoryDay(app.id, '2026-11-21', [t('US', 5), t('DE', 40, 3)]);
+    aso.putTerritoryDay(app.id, '2026-11-21', [t('US', 5), t('DE', 30, 3)]);
+    aso.putTerritoryDay(app.id, '2026-12-01', [t('FR', 999)]);
+    expect(aso.territories(app.id, '2026-11-20', '2026-11-30')).toEqual([
+      { territory: 'DE', impressions: 70, pageViews: 20, gets: 4 },
+      { territory: 'US', impressions: 55, pageViews: 20, gets: 2 },
+    ]);
+  });
 });

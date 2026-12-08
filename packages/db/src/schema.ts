@@ -307,6 +307,28 @@ export const storeFunnelDays = sqliteTable(
   (t) => [uniqueIndex('store_funnel_days_app_date_source').on(t.appId, t.date, t.source)],
 );
 
+/**
+ * The same funnel per app, day and App Store territory (Apple's Territory
+ * column), for "which countries see you, and in what language".
+ */
+export const storeTerritoryDays = sqliteTable(
+  'store_territory_days',
+  {
+    appId: text('app_id')
+      .notNull()
+      .references(() => apps.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(),
+    /** Apple's Territory value, usually a two-letter code such as "DE". */
+    territory: text('territory').notNull(),
+    impressions: integer('impressions').notNull(),
+    pageViews: integer('page_views').notNull(),
+    gets: integer('gets').notNull(),
+    rawJson: text('raw_json', { mode: 'json' }),
+    fetchedAt: integer('fetched_at').notNull().default(now),
+  },
+  (t) => [uniqueIndex('store_territory_days_app_date_territory').on(t.appId, t.date, t.territory)],
+);
+
 /** Where an app ranks in App Store search for a tracked keyword, once a day. */
 export const keywordRanks = sqliteTable(
   'keyword_ranks',

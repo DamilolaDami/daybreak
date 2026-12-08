@@ -28,6 +28,7 @@ import {
 } from '../services/store-setup';
 import type { AgentInteractions } from '../services/agent-interactions';
 import { asoInsights } from '../services/aso-insights';
+import { asoMarkets } from '../services/aso-markets';
 import {
   draftScreenshotPlan,
   screenshotsFor,
@@ -140,6 +141,11 @@ export function buildHandlers(deps: {
     'aso.impact': forward('aso.impact'),
     'aso.insights': ({ appId }) =>
       asoInsights(
+        { ...deps.storeSetup, worker: (channel, input) => deps.worker.call(channel, input) },
+        appId,
+      ),
+    'aso.markets': ({ appId }) =>
+      asoMarkets(
         { ...deps.storeSetup, worker: (channel, input) => deps.worker.call(channel, input) },
         appId,
       ),

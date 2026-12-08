@@ -452,6 +452,13 @@ export const useAsoInsights = (appId: string) =>
     staleTime: 5 * 60_000,
   });
 
+export const useAsoMarkets = (appId: string) =>
+  useQuery({
+    queryKey: ['aso.markets', appId],
+    queryFn: () => call('aso.markets', { appId }),
+    staleTime: 10 * 60_000,
+  });
+
 export const useAsoKeywords = (appId: string) =>
   useQuery({ queryKey: ['aso.keywords', appId], queryFn: () => call('aso.keywords', { appId }) });
 

@@ -17,6 +17,7 @@ import { ChangeImpact } from './ChangeImpact';
 import { Chapter } from './Chapter';
 import { answers, CHAPTERS, type ChapterId } from './chapters';
 import { FunnelHero } from './FunnelHero';
+import { Markets } from './Markets';
 import { NextSteps } from './NextSteps';
 import { RankBoard } from './RankBoard';
 import { SectionNav } from './SectionNav';
@@ -110,7 +111,10 @@ export function AsoTab({ app }: { app: App }) {
       {chapter(
         'aso-funnel',
         f ? (
-          <FunnelHero app={app} f={f} days={days} />
+          <>
+            <FunnelHero app={app} f={f} days={days} />
+            {f.setup === 'ready' && <Markets app={app} />}
+          </>
         ) : q.isError ? (
           <Banner
             tone="danger"

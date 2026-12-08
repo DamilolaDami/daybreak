@@ -81,6 +81,7 @@ import {
   syncAso,
 } from './aso-sync';
 import { asoOverview, briefAsoAlerts, ideasFor } from './aso-insights';
+import { territoryTotals } from './aso-territories';
 import { makeSchedules } from './scheduled-prompts';
 import { makeReleaseBuilds } from './release-builds';
 import { competitorChanges, competitorWatchDue, watchCompetitors } from './competitor-watch';
@@ -612,6 +613,7 @@ async function main() {
     },
     // Main-only: keyword ideas, given the listing text main just read.
     'aso.ideas': (raw) => ideasFor(raw, { ...asoDeps, reviews }),
+    'aso.territories': (raw) => territoryTotals(raw, asoDeps),
     'aso.funnel': (raw) => {
       const q = contract['aso.funnel'].input.parse(raw);
       return readFunnel(q.appId, q.days, asoDeps);

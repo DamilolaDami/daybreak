@@ -110,7 +110,16 @@ const fresh = (channel: string) =>
     ? { connected: false, country: 'us', week: null, terms: [], error: null }
     : channel === 'aso.impact'
       ? { setup: 'waiting', changes: [] }
-      : null;
+      : channel === 'aso.markets'
+        ? {
+            days: 30,
+            locales: ['en-US'],
+            markets: [],
+            gaps: [],
+            localizedConversion: null,
+            notes: [],
+          }
+        : null;
 
 function setup(f: AsoFunnel) {
   const invoke = vi.fn(async (channel: string) => ({

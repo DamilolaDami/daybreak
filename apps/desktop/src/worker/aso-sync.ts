@@ -26,10 +26,13 @@ import {
   rankOf,
   searchStore,
   summarizeEngagement,
+  summarizeTerritories,
   type FunnelRow,
+  type TerritoryRow,
 } from '@daybreak/connector-app-store-connect';
 import type { AsoRepo, SettingsRepo } from '@daybreak/db';
 import type { WorkerRequests } from '../shared/worker-protocol';
+import { saveTerritories } from './aso-territories';
 
 export const ASO_JOB = 'aso.sync';
 export const asoKey = (appId: string) => `aso.sync:${appId}`;
@@ -58,6 +61,10 @@ const ProcessedSchema = z.array(z.string()).max(400);
 const statusKey = (appId: string) => `aso.status:${appId}`;
 const kwStatusKey = (appId: string) => `aso.kwstatus:${appId}`;
 const processedKey = (appId: string) => `aso.processed:${appId}`;
+// What each processed report was read for. v2 also keeps territories, so
+// reports processed before that are read once more.
+const READ_VERSION = 2;
+const readVersionKey = (appId: string) => `aso.readv:${appId}`;
 const trackedKey = (appId: string) => `aso.keywords:${appId}`;
 
 export interface AsoDeps {
@@ -113,18 +120,24 @@ async function syncFunnel(app: App, deps: AsoDeps) {
   };
   if (!request || !requested) return save(null);
 
-  const done = new Set(deps.settings.get(processedKey(app.id), ProcessedSchema) ?? []);
+  const current = deps.settings.get(readVersionKey(app.id), z.number()) === READ_VERSION;
+  const done = new Set(
+    current ? (deps.settings.get(processedKey(app.id), ProcessedSchema) ?? []) : [],
+  );
   const todo = (await engagementInstances(http, request.id))
     .filter((i) => !done.has(i.processingDate))
     .slice(0, BACKFILL)
     .reverse();
   for (const inst of todo) {
     const rows: FunnelRow[] = [];
+    const places: TerritoryRow[] = [];
     // Segment URLs expire after 5 minutes: list them right before downloading.
     for (const seg of await instanceSegments(http, inst.id)) {
       const text = await downloadSegment(seg.url, seg.checksum, deps.fetch);
       rows.push(...summarizeEngagement(text, ascAppId));
+      places.push(...summarizeTerritories(text, ascAppId));
     }
+    saveTerritories(app.id, inst.processingDate, places, deps);
     const byDate = new Map<string, FunnelRow[]>();
     for (const r of rows) byDate.set(r.date, [...(byDate.get(r.date) ?? []), r]);
     for (const [date, list] of byDate) {
@@ -156,6 +169,7 @@ async function syncFunnel(app: App, deps: AsoDeps) {
     done.add(inst.processingDate);
     deps.settings.set(processedKey(app.id), [...done].sort().slice(-400));
   }
+  deps.settings.set(readVersionKey(app.id), READ_VERSION);
   save(null);
 }
 

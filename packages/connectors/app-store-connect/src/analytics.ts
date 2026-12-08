@@ -191,29 +191,39 @@ function splitLine(line: string, sep: string): string[] {
   return out;
 }
 
+/** Funnel counts for one day and one value of a report column. */
+interface Sums {
+  date: string;
+  key: string;
+  impressions: number;
+  pageViews: number;
+  gets: number;
+}
+
 /**
- * Sum the Discovery and Engagement rows into one funnel row per day and
- * source. Columns are found by header name, and the delimiter is read from
- * the header line, so a reordered or comma-separated file still parses.
+ * Sum the Discovery and Engagement rows per day and one column's value
+ * (source type or territory). Columns are found by header name, and the
+ * delimiter is read from the header line, so a reordered or comma-separated
+ * file still parses.
  */
-export function summarizeEngagement(text: string, ascAppId?: string): FunnelRow[] {
+function summarizeBy(text: string, column: string, fallback: string, ascAppId?: string): Sums[] {
   const lines = text.split(/\r?\n/).filter((l) => l.trim());
   const header = lines[0];
   if (!header) return [];
   const sep = header.includes('\t') ? '\t' : ',';
   const cols = splitLine(header, sep).map((h) => h.trim().toLowerCase());
   const at = (name: string) => cols.indexOf(name);
-  const [iDate, iEvent, iSource, iCounts] = ['date', 'event', 'source type', 'counts'].map(at);
+  const [iDate, iEvent, iKey, iCounts] = ['date', 'event', column, 'counts'].map(at);
   const iPage = at('page type');
   const iEngage = at('engagement type');
   const iApp = at('app apple identifier');
-  if ([iDate, iEvent, iSource, iCounts].some((i) => i === undefined || i < 0))
+  if ([iDate, iEvent, iKey, iCounts].some((i) => i === undefined || i < 0))
     throw appError(
       'STORE_REJECTED',
       'This analytics report has columns Daybreak doesn’t recognize.',
     );
 
-  const sums = new Map<string, FunnelRow>();
+  const sums = new Map<string, Sums>();
   for (const line of lines.slice(1)) {
     const f = splitLine(line, sep);
     const get = (i: number | undefined) => (i !== undefined && i >= 0 ? (f[i] ?? '').trim() : '');
@@ -222,9 +232,9 @@ export function summarizeEngagement(text: string, ascAppId?: string): FunnelRow[
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
     const n = Number(get(iCounts));
     if (!Number.isFinite(n) || n <= 0) continue;
-    const source = get(iSource) || 'Unavailable';
-    const k = `${date}\u0000${source}`;
-    const row = sums.get(k) ?? { date, source, impressions: 0, pageViews: 0, gets: 0 };
+    const key = get(iKey) || fallback;
+    const k = `${date}\u0000${key}`;
+    const row = sums.get(k) ?? { date, key, impressions: 0, pageViews: 0, gets: 0 };
     const event = get(iEvent).toLowerCase();
     if (event === 'impression') row.impressions += n;
     else if (event === 'page view') {
@@ -234,6 +244,36 @@ export function summarizeEngagement(text: string, ascAppId?: string): FunnelRow[
     sums.set(k, row);
   }
   return [...sums.values()].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.source.localeCompare(b.source),
+    (a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key),
   );
+}
+
+/** One funnel row per day and traffic source. */
+export function summarizeEngagement(text: string, ascAppId?: string): FunnelRow[] {
+  return summarizeBy(text, 'source type', 'Unavailable', ascAppId).map(({ key, ...r }) => ({
+    ...r,
+    source: key,
+  }));
+}
+
+export interface TerritoryRow {
+  date: string;
+  /** Apple's Territory value, usually a two-letter code such as "DE". */
+  territory: string;
+  impressions: number;
+  pageViews: number;
+  gets: number;
+}
+
+/**
+ * One funnel row per day and App Store territory. Older files without a
+ * Territory column give nothing rather than failing the whole sync.
+ */
+export function summarizeTerritories(text: string, ascAppId?: string): TerritoryRow[] {
+  const header = text.slice(0, text.search(/\r?\n/) >>> 0).toLowerCase();
+  if (!header.includes('territory')) return [];
+  return summarizeBy(text, 'territory', 'Unknown', ascAppId).map(({ key, ...r }) => ({
+    ...r,
+    territory: key,
+  }));
 }

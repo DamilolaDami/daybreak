@@ -16,6 +16,7 @@ import {
 import { FERNLY, apps } from './apps';
 import { fernlyInsights, releaseChat } from './ship';
 import { asoImpact, asoPopularity } from './aso-impact';
+import { asoMarkets } from './markets';
 import { appInfo } from './app-info';
 import { activity } from './activity';
 import { frameFromUrl, openFromUrl, updateStatus } from './frame';
@@ -87,6 +88,7 @@ const handlers: Handlers = {
   'aso.insights': (i) =>
     i.appId === FERNLY ? fernlyInsights : { audit: null, ideas: [], experiments: [], notes: [] },
   'aso.sync': () => ({ queued: false }),
+  'aso.markets': (i) => asoMarkets(i.appId),
   'aso.impact': (i) => asoImpact(i.appId, changes(FERNLY)[0]),
   // ?popularity=off shows the optional Apple Ads setup instead.
   'aso.popularity': (i) =>
