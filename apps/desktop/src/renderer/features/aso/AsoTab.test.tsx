@@ -298,11 +298,11 @@ it('sorts the keyword table and filters it by keyboard, with advice for each ter
   rankSort.focus();
   await user.keyboard('{Enter}');
   expect(rankSort.closest('th')?.getAttribute('aria-sort')).toBe('descending');
-  const close = screen.getByRole('button', { name: /^Close/ });
+  const close = screen.getByRole('button', { name: /^11–30/ });
   close.focus();
   await user.keyboard('{Enter}');
   expect(close.getAttribute('aria-pressed')).toBe('true');
-  expect(screen.getByText('No terms in “Close”.')).toBeTruthy();
+  expect(screen.getByText('No terms in “11–30”.')).toBeTruthy();
   expect(
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([]);
@@ -328,6 +328,23 @@ it('names the page’s four parts in a bar that jumps to each by keyboard', asyn
   expect(screen.getByRole('button', { name: /Your listing/ }).getAttribute('aria-current')).toBe(
     'true',
   );
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
+});
+
+it('explains App Store search to a newcomer behind one keyboard toggle', async () => {
+  const { container } = setup(funnel('ready'));
+  const toggle = await screen.findByRole('button', { name: /New to App Store search/ });
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  const primer = screen.getByText(/Search reads only three fields/).closest('ul');
+  expect(primer?.hidden).toBe(true);
+  const user = userEvent.setup();
+  toggle.focus();
+  await user.keyboard('{Enter}');
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  expect(primer?.hidden).toBe(false);
+  expect(screen.getByText('Traffic, last 30 days')).toBeTruthy();
   expect(
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([]);

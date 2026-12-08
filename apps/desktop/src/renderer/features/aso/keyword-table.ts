@@ -109,13 +109,58 @@ export type Advice = {
   verdict: 'keep' | 'push' | 'long_shot' | 'low_value' | 'watch';
   why: string;
 };
-export const ADVICE: Record<Advice['verdict'], { label: string; dot: string; order: number }> = {
-  push: { label: 'Push', dot: 'bg-accent', order: 0 },
-  keep: { label: 'Keep', dot: 'bg-success', order: 1 },
-  watch: { label: 'Watch', dot: 'bg-fg/40', order: 2 },
-  low_value: { label: 'Low value', dot: 'bg-fg/20', order: 3 },
-  long_shot: { label: 'Long shot', dot: 'bg-fg/20', order: 4 },
+export const ADVICE: Record<
+  Advice['verdict'],
+  { label: string; dot: string; order: number; meaning: string }
+> = {
+  push: {
+    label: 'Push',
+    dot: 'bg-accent',
+    order: 0,
+    meaning: 'within reach of the first screen; adding it to your listing can lift it',
+  },
+  keep: {
+    label: 'Keep',
+    dot: 'bg-success',
+    order: 1,
+    meaning: 'already on the first screen; leave it in your listing',
+  },
+  watch: {
+    label: 'Watch',
+    dot: 'bg-fg/40',
+    order: 2,
+    meaning: 'far back for now; give it a few weeks before changing anything',
+  },
+  low_value: {
+    label: 'Low value',
+    dot: 'bg-fg/20',
+    order: 3,
+    meaning: 'few people search it; spend your words elsewhere',
+  },
+  long_shot: {
+    label: 'Long shot',
+    dot: 'bg-fg/20',
+    order: 4,
+    meaning: 'big apps hold the top 10; a narrower phrase is easier to win',
+  },
 };
+
+/** The verdicts present in these rows, in ADVICE order, for the legend. */
+export function verdictsIn(
+  rows: KeywordRank[],
+  me: string | null,
+  popularity: Map<string, TermPopularity> | null,
+): Advice['verdict'][] {
+  const seen = new Set(
+    rows.map((r) => {
+      const p = popularity ? (popularity.get(r.keyword)?.popularity ?? 0) : null;
+      return adviceFor(r, competitionOf(r, me), p).verdict;
+    }),
+  );
+  return (Object.keys(ADVICE) as Advice['verdict'][])
+    .filter((v) => seen.has(v))
+    .sort((a, b) => ADVICE[a].order - ADVICE[b].order);
+}
 
 /**
  * Popularity says whether a term is worth it, competition whether it is

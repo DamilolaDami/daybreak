@@ -73,7 +73,7 @@ function ListingCheck({ app, audit }: { app: App; audit: ListingAudit }) {
     <Panel
       labelledBy="aso-audit"
       title="Check your listing"
-      hint={`App Store search only reads your name, subtitle and keyword field (${audit.version === 'next' ? 'the version you’re preparing' : 'the live version'}). Fix what’s marked first.`}
+      hint={`App Store search reads only these three fields; your description doesn’t count. ${audit.version === 'next' ? 'Showing the version you’re preparing, which goes live with your next release.' : 'Showing the live version.'} Fix what’s marked in red first.`}
     >
       <dl className="mt-4 grid grid-cols-3 gap-4">
         {FIELDS.map((f) => {
@@ -102,10 +102,16 @@ function ListingCheck({ app, audit }: { app: App; audit: ListingAudit }) {
           );
         })}
       </dl>
+      <p className="mt-2 text-[12px] text-fg-muted">
+        Characters used, out of Apple’s limit for each field.
+      </p>
 
       {audit.terms.length > 0 && (
         <div className="mt-5">
-          <p className="text-[12px] font-semibold text-fg-muted">Your keyword field</p>
+          <p className="text-[12px] font-semibold text-fg-muted">
+            Your keyword field{' '}
+            <span className="font-normal">(hidden from people; only search reads it)</span>
+          </p>
           <p className="mt-1.5 rounded-xl border border-border bg-surface-1/70 px-3.5 py-3 font-mono text-[12.5px] leading-6">
             {audit.terms.map((t, i) => (
               <span key={`${t.term}-${i}`}>
@@ -184,7 +190,7 @@ function ListingCheck({ app, audit }: { app: App; audit: ListingAudit }) {
         wasted === 0 && (
           <p className="mt-5 flex items-center gap-2 text-[13px]">
             <span aria-hidden="true" className="size-2 rounded-full bg-success" />
-            Nothing wasted: every indexed character is earning its place.
+            Nothing wasted: every character search reads is earning its place.
           </p>
         )
       )}
@@ -228,7 +234,7 @@ function Ideas({ app, ideas }: { app: App; ideas: KeywordIdea[] }) {
     <Panel
       labelledBy="aso-ideas"
       title="Search terms to try"
-      hint="Track a term to see where you’d rank before you change the listing. Ideas come from your ranks, competitors’ names and your reviews."
+      hint="Tracking a term only checks your rank for it every day; your listing doesn’t change. Track first, then put the ones that look promising in your listing."
     >
       <div className="mt-4 flex flex-col gap-5">
         {GROUPS.map((g) => {

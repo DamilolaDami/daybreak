@@ -179,7 +179,7 @@ export const fernlyInsights: Output<'aso.insights'> = {
         field: 'keywords',
         title: '4 keywords are already in the name or subtitle',
         detail:
-          '“plant”, “care”, “light”, “meter”: these are indexed already, so repeating them wastes characters.',
+          '“plant”, “care”, “light”, “meter”: search already reads these from your name or subtitle, so repeating them wastes characters.',
       },
       {
         id: 'keywords-room',
@@ -195,7 +195,7 @@ export const fernlyInsights: Output<'aso.insights'> = {
         field: 'promotionalText',
         title: 'No promotional text',
         detail:
-          'It isn’t indexed for search, but it’s the first line on your page and can change any time without a review.',
+          'Search doesn’t read it, but it’s the first line on your page and can change any time without a review.',
       },
     ],
     usage: { name: 6, subtitle: 24, keywords: 52 },

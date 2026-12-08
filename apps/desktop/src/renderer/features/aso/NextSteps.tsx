@@ -2,6 +2,7 @@ import type { App, AsoFunnel, AsoImpact, AsoInsights, AsoKeywords } from '@daybr
 import { Button, cn } from '@daybreak/ui';
 import { useAsoImpact, useAsoInsights, useAsoKeywords } from '../../lib/ipc';
 import { zoneOf } from './parts';
+import { Primer } from './Primer';
 import { jump } from './SectionNav';
 
 export interface NextStep {
@@ -142,6 +143,7 @@ export function NextSteps({ app, funnel }: { app: App; funnel: AsoFunnel | undef
           ))}
         </ol>
       )}
+      <Primer />
     </section>
   );
 }

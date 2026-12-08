@@ -66,7 +66,7 @@ export function auditListing(input: AuditInput): ListingAudit {
       field: 'subtitle',
       title: 'No subtitle',
       detail:
-        'The subtitle is indexed for search and shown under the name. Use it for your second most important phrase.',
+        'Search reads the subtitle, and it shows under your name. Use it for your second most important phrase.',
     });
   else if (subtitle.length < LIMITS.subtitle - 8)
     f.push({
@@ -125,7 +125,7 @@ export function auditListing(input: AuditInput): ListingAudit {
       severity: 'fix',
       field: 'keywords',
       title: `${repeatedFromTitle.length} keyword${repeatedFromTitle.length === 1 ? ' is' : 's are'} already in the name or subtitle`,
-      detail: `${repeatedFromTitle.map((t) => `“${t}”`).join(', ')}: these are indexed already, so repeating them wastes characters.`,
+      detail: `${repeatedFromTitle.map((t) => `“${t}”`).join(', ')}: search already reads these from your name or subtitle, so repeating them wastes characters.`,
     });
   if (duplicates.length)
     f.push({
@@ -160,7 +160,7 @@ export function auditListing(input: AuditInput): ListingAudit {
       field: 'promotionalText',
       title: 'No promotional text',
       detail:
-        'It isn’t indexed for search, but it’s the first line on your page and can change any time without a review.',
+        'Search doesn’t read it, but it’s the first line on your page and can change any time without a review.',
     });
 
   const shots = input.screenshots;

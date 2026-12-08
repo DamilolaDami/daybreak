@@ -10,13 +10,16 @@ import {
   type Filter,
   type Sort,
   type SortKey,
+  ADVICE,
+  verdictsIn,
 } from './keyword-table';
 
+// Rank ranges, not invented zone names: the numbers explain themselves.
 const FILTER_NAMES: Record<Filter, string> = {
   all: 'All',
-  top: 'First screen',
-  close: 'Close',
-  back: 'Further back',
+  top: 'Top 10',
+  close: '11–30',
+  back: '31–200',
   none: 'Not ranking',
 };
 
@@ -47,6 +50,7 @@ export function KeywordTable({
     f === 'all' ? checked.length : checked.filter((r) => zoneOf(r.rank) === f).length;
   const pending = k.keywords.filter((r) => r.checkedOn === null);
   const said = summarize(checked, me, popularity);
+  const verdicts = verdictsIn(checked, me, popularity);
 
   const header = (key: SortKey, label: string, tip: string, className?: string) => {
     const active = sort.key === key;
@@ -166,6 +170,19 @@ export function KeywordTable({
           </p>
         )}
       </div>
+      {verdicts.length > 0 && (
+        <dl className="mt-3 grid gap-x-4 gap-y-1 text-[12px] text-fg-muted @2xl:grid-cols-2">
+          {verdicts.map((v) => (
+            <div key={v} className="flex gap-1.5">
+              <dt className="inline-flex shrink-0 items-center gap-1.5 font-medium text-fg">
+                <span aria-hidden="true" className={cn('size-1.5 rounded-full', ADVICE[v].dot)} />
+                {ADVICE[v].label}:
+              </dt>
+              <dd>{ADVICE[v].meaning}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {pending.length > 0 && (
         <p className="mt-2 text-[12.5px] text-fg-muted">
           Checking {pending.map((r) => `“${r.keyword}”`).join(', ')}…

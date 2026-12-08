@@ -74,7 +74,7 @@ export function PopularityNote({ pop }: { pop: AsoPopularity | undefined }) {
     <p className="mt-4 text-[12px] text-fg-muted">
       Bars show Apple’s search popularity, 1 to 5
       {pop.week ? `, for the week to ${week(pop.week)}` : ''}. A dash means Apple doesn’t list the
-      term in any category’s top 500 in this storefront.
+      term in any category’s top 500 in this country.
     </p>
   );
 }

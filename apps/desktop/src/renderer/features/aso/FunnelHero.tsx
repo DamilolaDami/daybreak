@@ -29,6 +29,16 @@ const STAGES: { id: Series; label: string; plain: string; chart: string }[] = [
   },
 ];
 
+/** Apple's traffic source names, in plain words, with where that is. */
+const SOURCES: Record<string, [name: string, where: string]> = {
+  'App Store search': ['Searching', 'Typed a search on the App Store'],
+  'App Store browse': ['Browsing', 'Today tab, charts, categories, “You might also like”'],
+  'Web referrer': ['Links on websites', 'Tapped a link to your page on a website'],
+  'App referrer': ['Links in other apps', 'Tapped a link in another app, like Messages'],
+  'Event notification': ['In-app events', 'Saw one of your in-app events'],
+  'Institutional purchase': ['Bought by an organization', 'Schools and businesses'],
+};
+
 /**
  * The funnel as the first thing on the page: how many saw the app, how many
  * opened its page, how many tapped Get, and the share that made it from one
@@ -61,6 +71,14 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
   return (
     <>
       <Hero>
+        <div className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h3 id="aso-traffic" className="text-[15px] font-semibold tracking-[-0.01em]">
+            Traffic, last {days} days
+          </h3>
+          <p className="text-[12.5px] text-fg-muted">
+            The green or red % is the change from the {days} days before.
+          </p>
+        </div>
         <div className="grid grid-cols-1 gap-y-6 @3xl:grid-cols-[1fr_auto_1fr_auto_1fr]">
           {STAGES.map((s, i) => (
             <Stage
@@ -124,22 +142,27 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
             How people find you
           </h3>
           <p className="mt-0.5 text-[12.5px] text-fg-muted">
-            The bar is each source’s share of everyone who saw you. The % is how many of its
-            visitors downloaded.
+            Where the people who saw {app.name} were. The bar is each one’s share; the % is how many
+            of the visitors from there downloaded.
           </p>
           <ul className="mt-4 flex flex-col gap-3.5">
             {f.sources.map((s) => (
               <li key={s.source}>
                 <div className="flex items-baseline gap-2 text-[13px]">
-                  <span className="min-w-0 flex-1 truncate font-medium">{s.source}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {SOURCES[s.source]?.[0] ?? s.source}
+                  </span>
                   <span className="text-[12px] text-fg-muted tabular-nums">
                     {compact(s.impressions)} seen
                   </span>
                   <span className="text-right font-semibold tabular-nums">
                     {rate(s.gets, s.pageViews)}
-                    <span className="ml-1 text-[11.5px] font-normal text-fg-muted">download</span>
+                    <span className="ml-1 text-[11.5px] font-normal text-fg-muted">downloaded</span>
                   </span>
                 </div>
+                {SOURCES[s.source] && (
+                  <p className="text-[11.5px] text-fg-muted">{SOURCES[s.source]?.[1]}</p>
+                )}
                 <div
                   aria-hidden="true"
                   className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fg/[0.06]"
@@ -166,7 +189,7 @@ function Hero({ children }: { children: ReactNode }) {
     <section
       id="aso-funnel"
       tabIndex={-1}
-      aria-label="App Store funnel"
+      aria-label="App Store traffic"
       className="rounded-[26px] border border-border bg-card px-8 py-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-32px_rgb(0_0_0/0.25)]"
     >
       {children}
