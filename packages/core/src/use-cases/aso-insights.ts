@@ -1,10 +1,4 @@
-import type {
-  AsoAlert,
-  AuditFinding,
-  KeywordIdea,
-  ListingAudit,
-  RankedApp,
-} from '@daybreak/contracts';
+import type { AuditFinding, KeywordIdea, ListingAudit, RankedApp } from '@daybreak/contracts';
 
 /** Apple's character limits for the fields the App Store search index reads. */
 export const LIMITS = { name: 30, subtitle: 30, keywords: 100 } as const;
@@ -315,58 +309,4 @@ export function keywordIdeas(input: {
       tracked: false,
     });
   return ideas;
-}
-
-/**
- * What's worth a line in the morning brief: a tracked term that fell 5+
- * places in a week (or off the chart), or Get taps per page view down by a
- * third for a source with real traffic. At most one per app, the worst.
- */
-export function asoAlerts(input: {
-  apps: { id: string; name: string }[];
-  keywords: { appId: string; keyword: string; rank: number | null; change: number | null }[];
-  conversion: {
-    appId: string;
-    source: string;
-    pageViews: number;
-    gets: number;
-    prevPageViews: number;
-    prevGets: number;
-  }[];
-}): AsoAlert[] {
-  const out: AsoAlert[] = [];
-  const name = (id: string) => input.apps.find((a) => a.id === id)?.name ?? 'your app';
-  for (const k of input.keywords) {
-    if (k.change === null || k.change > -5) continue;
-    out.push({
-      appId: k.appId,
-      kind: 'rank_drop',
-      title:
-        k.rank === null
-          ? `“${k.keyword}” fell out of search for ${name(k.appId)}`
-          : `“${k.keyword}” dropped ${-k.change} places for ${name(k.appId)}`,
-      why:
-        k.rank === null
-          ? 'It’s no longer in the top 200 results. Check whether a competitor or a listing change pushed it out.'
-          : `Now #${k.rank}. Worth checking what changed in the results above you.`,
-      severity: Math.min(50, -k.change),
-    });
-  }
-  for (const c of input.conversion) {
-    if (c.pageViews < 50 || c.prevPageViews < 50 || c.prevGets === 0) continue;
-    const now = c.gets / c.pageViews;
-    const before = c.prevGets / c.prevPageViews;
-    const drop = (before - now) / before;
-    if (drop < 0.3) continue;
-    out.push({
-      appId: c.appId,
-      kind: 'conversion_drop',
-      title: `Fewer people download ${name(c.appId)} from ${c.source}`,
-      why: `${(now * 100).toFixed(1)}% of page views became Get taps this week, down from ${(before * 100).toFixed(1)}%. Look at what changed on the page.`,
-      severity: Math.round(drop * 100),
-    });
-  }
-  const worst = new Map<string, AsoAlert>();
-  for (const a of out) if ((worst.get(a.appId)?.severity ?? -1) < a.severity) worst.set(a.appId, a);
-  return [...worst.values()].sort((a, b) => b.severity - a.severity);
 }
