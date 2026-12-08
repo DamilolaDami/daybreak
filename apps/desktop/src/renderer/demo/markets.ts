@@ -34,6 +34,7 @@ export function asoMarkets(appId: string): Output<'aso.markets'> {
     const pageViews = Math.round(impressions * PAGE_RATE);
     return {
       territory,
+      code: territory,
       name,
       language,
       locale,

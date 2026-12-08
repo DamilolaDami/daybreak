@@ -1,8 +1,8 @@
 import type { App, AsoMarkets, Market } from '@daybreak/contracts';
 import { Button, cn } from '@daybreak/ui';
-import { GlobeIcon } from '../../icons';
 import { askAgent } from '../../lib/agent-store';
 import { useAsoMarkets } from '../../lib/ipc';
+import { Flag } from './Flag';
 import { compact, Panel } from './parts';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -75,9 +75,7 @@ export function Markets({ app }: { app: App }) {
               key={g.territory}
               className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-1/60 px-4 py-3"
             >
-              <span aria-hidden="true" className="text-accent [&>svg]:size-4">
-                <GlobeIcon />
-              </span>
+              <Flag code={g.code} className="h-4 w-6" />
               <p className="min-w-0 flex-1 basis-64 text-[13px]">
                 <span className="font-semibold">{g.name}</span>{' '}
                 <span className="text-fg-muted">
@@ -124,7 +122,10 @@ export function Markets({ app }: { app: App }) {
           {m.markets.map((x) => (
             <tr key={x.territory} className="border-t border-border">
               <th scope="row" className="py-2 pr-3 text-left font-medium">
-                {x.name}
+                <span className="inline-flex items-center gap-2.5">
+                  <Flag code={x.code} />
+                  {x.name}
+                </span>
               </th>
               <td className="py-2 text-right tabular-nums">
                 <span className="font-semibold">{pct(x.share)}</span>

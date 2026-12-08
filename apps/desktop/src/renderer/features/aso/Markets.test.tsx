@@ -25,6 +25,7 @@ const market = (
   localized: boolean,
 ): Market => ({
   territory,
+  code: territory,
   name,
   language,
   locale: territory === 'DE' ? 'de-DE' : 'en-US',

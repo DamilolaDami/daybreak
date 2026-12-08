@@ -40,6 +40,7 @@ describe('markets', () => {
       ['Atlantis', 'Atlantis', null, true],
     ]);
     expect(m.gaps).toEqual(['TW']);
+    expect(m.markets.map((x) => x.code)).toEqual(['AT', 'TW', null]);
   });
 
   it('flags nothing when the listing’s languages couldn’t be read', () => {

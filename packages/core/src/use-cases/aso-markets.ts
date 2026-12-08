@@ -104,6 +104,7 @@ export function marketsFrom(input: {
       const locale = code ? (LOCALE_OF[code] ?? null) : null;
       return {
         territory: t.territory,
+        code: code && regions.of(code) !== code ? code : null,
         name: (code && regions.of(code)) || t.territory,
         impressions: t.impressions,
         pageViews: t.pageViews,

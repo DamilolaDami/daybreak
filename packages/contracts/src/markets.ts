@@ -4,6 +4,8 @@ import { z } from 'zod';
 export const MarketSchema = z.object({
   /** Apple's Territory value as reported, usually a two-letter code. */
   territory: z.string(),
+  /** ISO 3166 two-letter code when known, e.g. "DE" (for the flag). */
+  code: z.string().length(2).nullable(),
   /** Country name in English, or the raw value when unknown. */
   name: z.string(),
   impressions: z.number().int().nonnegative(),
