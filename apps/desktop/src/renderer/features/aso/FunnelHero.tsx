@@ -6,6 +6,7 @@ import { useUi } from '../../lib/ui-store';
 import { Segmented } from '../app/Segmented';
 import { SalesChart } from '../sales/SalesChart';
 import { change, compact, Delta, rate } from './parts';
+import { TrafficSources } from './TrafficSources';
 
 type Series = 'impressions' | 'pageViews' | 'gets';
 const STAGES: { id: Series; label: string; plain: string; chart: string }[] = [
@@ -28,16 +29,6 @@ const STAGES: { id: Series; label: string; plain: string; chart: string }[] = [
     chart: 'Downloads',
   },
 ];
-
-/** Apple's traffic source names, in plain words, with where that is. */
-const SOURCES: Record<string, [name: string, where: string]> = {
-  'App Store search': ['Searching', 'Typed a search on the App Store'],
-  'App Store browse': ['Browsing', 'Today tab, charts, categories, “You might also like”'],
-  'Web referrer': ['Links on websites', 'Tapped a link to your page on a website'],
-  'App referrer': ['Links in other apps', 'Tapped a link in another app, like Messages'],
-  'Event notification': ['In-app events', 'Saw one of your in-app events'],
-  'Institutional purchase': ['Bought by an organization', 'Schools and businesses'],
-};
 
 /**
  * The funnel as the first thing on the page: how many saw the app, how many
@@ -66,7 +57,6 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
   const t = f.totals;
   const p = f.previous;
   const current = STAGES.find((s) => s.id === series) ?? STAGES[0];
-  const maxSource = Math.max(1, ...f.sources.map((s) => s.impressions));
 
   return (
     <>
@@ -100,7 +90,7 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
       <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section
           aria-label="Daily funnel"
-          className="rounded-[22px] border border-border bg-card px-6 pt-5 pb-4"
+          className="flex flex-col rounded-[22px] border border-border bg-card px-6 pt-5 pb-4"
         >
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h4 className="min-w-0 flex-1 basis-48 text-[15px] font-semibold">
@@ -123,54 +113,11 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
             format={(v) => v.toLocaleString()}
             formatAxis={compact}
             markers={markers}
+            fill
           />
         </section>
 
-        <section
-          aria-labelledby="aso-sources"
-          className="rounded-[22px] border border-border bg-card px-6 py-5"
-        >
-          <h4 id="aso-sources" className="text-[15px] font-semibold">
-            How people find you
-          </h4>
-          <p className="mt-0.5 text-[12.5px] text-fg-muted">
-            Where the people who saw {app.name} were. The bar is each one’s share; the % is how many
-            of the visitors from there downloaded.
-          </p>
-          <ul className="mt-4 flex flex-col gap-3.5">
-            {f.sources.map((s) => (
-              <li key={s.source}>
-                <div className="flex items-baseline gap-2 text-[13px]">
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {SOURCES[s.source]?.[0] ?? s.source}
-                  </span>
-                  <span className="text-[12px] text-fg-muted tabular-nums">
-                    {compact(s.impressions)} seen
-                  </span>
-                  <span className="text-right font-semibold tabular-nums">
-                    {rate(s.gets, s.pageViews)}
-                    <span className="ml-1 text-[11.5px] font-normal text-fg-muted">downloaded</span>
-                  </span>
-                </div>
-                {SOURCES[s.source] && (
-                  <p className="text-[11.5px] text-fg-muted">{SOURCES[s.source]?.[1]}</p>
-                )}
-                <div
-                  aria-hidden="true"
-                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fg/[0.06]"
-                >
-                  <span
-                    className="block h-full rounded-full bg-chart-1"
-                    style={{ width: `${Math.max(2, (s.impressions / maxSource) * 100)}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-[12px] text-fg-muted">
-            {f.daysAvailable} of {f.days.length} days reported. The last few days can still grow.
-          </p>
-        </section>
+        <TrafficSources name={app.name} f={f} />
       </div>
     </>
   );

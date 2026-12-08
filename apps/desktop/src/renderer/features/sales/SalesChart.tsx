@@ -44,6 +44,7 @@ export function SalesChart({
   format,
   formatAxis = format,
   markers = [],
+  fill = false,
 }: {
   /** What the bars are, e.g. "First-time downloads per day". */
   label: string;
@@ -52,6 +53,8 @@ export function SalesChart({
   formatAxis?: (v: number) => string;
   /** Your own store changes, to line up against the numbers. */
   markers?: ChartMarker[];
+  /** Grow the plot to the parent's height (at least 180px), e.g. beside a taller card. */
+  fill?: boolean;
 }) {
   const [active, setActive] = useState<number | null>(null);
   const [table, setTable] = useState(false);
@@ -90,7 +93,7 @@ export function SalesChart({
   const labelIdx = new Set([0, Math.floor((points.length - 1) / 2), points.length - 1]);
 
   return (
-    <figure className="m-0">
+    <figure className={cn('m-0', fill && 'flex min-h-0 flex-1 flex-col')}>
       {table ? (
         <div className="relative max-h-[260px] overflow-y-auto rounded-xl border border-border">
           <table className="w-full text-[12.5px]">
@@ -124,24 +127,29 @@ export function SalesChart({
           </table>
         </div>
       ) : (
-        <div className="flex gap-3">
-          {/* Y axis: recessive, right-aligned, in text ink. */}
-          <div
-            aria-hidden="true"
-            className="relative h-[180px] w-12 shrink-0 text-right text-[11px] text-fg-muted tabular-nums"
-          >
-            {scale.map((t) => (
-              <span
-                key={t}
-                className="absolute right-0 -translate-y-1/2"
-                style={{ top: `${100 - (t / top) * 100}%` }}
-              >
-                {formatAxis(t)}
-              </span>
-            ))}
+        <div className={cn('flex gap-3', fill && 'min-h-0 flex-1')}>
+          {/* Y axis: recessive, right-aligned, in text ink. The spacer matches the day labels. */}
+          <div aria-hidden="true" className="flex w-12 shrink-0 flex-col">
+            <div
+              className={cn(
+                'relative text-right text-[11px] text-fg-muted tabular-nums',
+                fill ? 'min-h-[180px] flex-1' : 'h-[180px]',
+              )}
+            >
+              {scale.map((t) => (
+                <span
+                  key={t}
+                  className="absolute right-0 -translate-y-1/2"
+                  style={{ top: `${100 - (t / top) * 100}%` }}
+                >
+                  {formatAxis(t)}
+                </span>
+              ))}
+            </div>
+            <div className="mt-2 h-4 shrink-0" />
           </div>
 
-          <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
             <div
               role="img"
               aria-label={summary}
@@ -150,7 +158,10 @@ export function SalesChart({
               onKeyDown={onKey}
               onBlur={() => setActive(null)}
               onMouseLeave={() => setActive(null)}
-              className="relative h-[180px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              className={cn(
+                'relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+                fill ? 'min-h-[180px] flex-1' : 'h-[180px]',
+              )}
             >
               {scale.map((t) => (
                 <div
