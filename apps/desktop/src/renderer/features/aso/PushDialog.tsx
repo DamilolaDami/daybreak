@@ -265,8 +265,8 @@ function Field({
       {removed.length > 0 && (
         <p className="mt-1.5 text-[12px] text-fg-muted">
           Also removes{' '}
-          <span className="font-medium text-fg line-through">{removed.join(', ')}</span>. They repeat
-          words already in your listing, so they only used up characters.
+          <span className="font-medium text-fg line-through">{removed.join(', ')}</span>. They
+          repeat words already in your listing, so they only used up characters.
         </p>
       )}
     </div>

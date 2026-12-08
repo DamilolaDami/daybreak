@@ -2,6 +2,7 @@ import type { App, AsoFunnel, AsoImpact, AsoInsights, AsoKeywords } from '@daybr
 import { Button, cn } from '@daybreak/ui';
 import { useAsoImpact, useAsoInsights, useAsoKeywords } from '../../lib/ipc';
 import { zoneOf } from './parts';
+import { jump } from './SectionNav';
 
 export interface NextStep {
   id: string;
@@ -99,19 +100,6 @@ const DOT: Record<NextStep['tone'], string> = {
   good: 'bg-success',
   info: 'bg-accent',
 };
-
-/** Scroll to a section and move focus there, so keyboard users land on it too. */
-function jump(id: string) {
-  const heading = document.getElementById(id);
-  if (!heading) return;
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  (heading.closest('section') ?? heading).scrollIntoView({
-    behavior: reduce ? 'auto' : 'smooth',
-    block: 'start',
-  });
-  if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-  heading.focus({ preventScroll: true });
-}
 
 /** "Start here": the top of the Search & ASO tab. */
 export function NextSteps({ app, funnel }: { app: App; funnel: AsoFunnel | undefined }) {

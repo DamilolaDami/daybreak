@@ -6,7 +6,7 @@ import { call, useAsoInsights, useAsoKeywords, useSetKeywords } from '../../lib/
 import { useUi } from '../../lib/ui-store';
 import { Panel } from './parts';
 
-/** Listing check, keyword ideas and product page tests for one app. */
+/** Listing check and keyword ideas for one app. */
 export function AsoInsights({ app }: { app: App }) {
   const q = useAsoInsights(app.id);
   const i = q.data;
@@ -37,7 +37,6 @@ export function AsoInsights({ app }: { app: App }) {
         {i.audit && <ListingCheck app={app} audit={i.audit} />}
         {ideas.length > 0 && <Ideas app={app} ideas={ideas} />}
       </div>
-      {i.experiments.length > 0 && <Tests list={i.experiments} />}
     </>
   );
 }
@@ -302,6 +301,12 @@ const STATE: Record<string, [string, string]> = {
 };
 const day = (ms: number) =>
   new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+/** Product page tests, shown with the other changes near the end of the page. */
+export function ProductPageTests({ app }: { app: App }) {
+  const list = useAsoInsights(app.id).data?.experiments ?? [];
+  return list.length > 0 ? <Tests list={list} /> : null;
+}
 
 function Tests({ list }: { list: Experiment[] }) {
   return (

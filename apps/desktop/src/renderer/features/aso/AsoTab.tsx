@@ -6,20 +6,23 @@ import { askAgent } from '../../lib/agent-store';
 import { useAsoFunnel, useSyncAso } from '../../lib/ipc';
 import { ago } from '../../lib/time';
 import { Segmented } from '../app/Segmented';
-import { AsoInsights } from './AsoInsights';
+import { AsoInsights, ProductPageTests } from './AsoInsights';
 import { ChangeImpact } from './ChangeImpact';
 import { FunnelHero } from './FunnelHero';
 import { NextSteps } from './NextSteps';
 import { RankBoard } from './RankBoard';
+import { SectionNav } from './SectionNav';
 
 export { rate } from './parts';
 
 type Period = 7 | 30 | 90;
 
 /**
- * Search & ASO for one app, top to bottom: the funnel (how many see, visit
- * and download), whether recent changes worked, search ranks, then what to change (listing check, terms
- * to try) and any product page tests.
+ * Search & ASO for one app. "Start here" says what to do; then four parts,
+ * named in the sticky bar in the same order: Traffic (the funnel), Search
+ * ranks, Your listing (check + terms to try), and Changes (did it work,
+ * product page tests). Cause before effect: what you could change comes
+ * before how past changes went.
  */
 export function AsoTab({ app }: { app: App }) {
   const [days, setDays] = useState<Period>(30);
@@ -27,7 +30,8 @@ export function AsoTab({ app }: { app: App }) {
   const sync = useSyncAso();
   const f = q.data;
   return (
-    <div className="flex w-full max-w-[1080px] flex-col gap-6 px-8 pt-7 pb-14">
+    // Sections stop below the sticky bar when jumped to.
+    <div className="flex w-full max-w-[1080px] flex-col gap-6 px-8 pt-7 pb-14 [&_section]:scroll-mt-16">
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-[20px] leading-tight font-bold tracking-[-0.02em]">
@@ -77,6 +81,7 @@ export function AsoTab({ app }: { app: App }) {
         </Button>
       </header>
       <NextSteps app={app} funnel={f} />
+      <SectionNav />
       {f ? (
         <FunnelHero app={app} f={f} days={days} />
       ) : q.isError ? (
@@ -92,9 +97,10 @@ export function AsoTab({ app }: { app: App }) {
           className="h-[220px] animate-pulse rounded-[26px] bg-fg/[0.05] motion-reduce:animate-none"
         />
       )}
-      <ChangeImpact app={app} />
       <RankBoard app={app} />
       <AsoInsights app={app} />
+      <ChangeImpact app={app} />
+      <ProductPageTests app={app} />
     </div>
   );
 }

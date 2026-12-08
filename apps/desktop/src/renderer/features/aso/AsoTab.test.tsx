@@ -279,7 +279,6 @@ it('starts with what to do, and each step moves focus to its section by keyboard
       'Your listing has one thing costing you search traffic: spaces after commas.',
     ),
   ).toBeTruthy();
-  Element.prototype.scrollIntoView = vi.fn();
   const user = userEvent.setup();
   screen.getByRole('button', { name: 'Fix the listing' }).focus();
   await user.keyboard('{Enter}');
@@ -304,6 +303,31 @@ it('sorts the keyword table and filters it by keyboard, with advice for each ter
   await user.keyboard('{Enter}');
   expect(close.getAttribute('aria-pressed')).toBe('true');
   expect(screen.getByText('No terms in “Close”.')).toBeTruthy();
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
+});
+
+it('names the page’s four parts in a bar that jumps to each by keyboard', async () => {
+  const { container } = setup(funnel('ready'));
+  await screen.findByRole('heading', { name: 'Check your listing' });
+  const bar = screen.getByRole('navigation', { name: 'Parts of this page' });
+  const parts = Array.from(bar.querySelectorAll('button')).map((b) => b.textContent);
+  expect(parts).toEqual(['1Traffic', '2Search ranks', '3Your listing', '4Changes']);
+  const user = userEvent.setup();
+  screen.getByRole('button', { name: /Search ranks/ }).focus();
+  await user.tab();
+  expect(document.activeElement?.textContent).toBe('3Your listing');
+  const tip = document.getElementById(
+    document.activeElement?.getAttribute('aria-describedby') ?? '',
+  );
+  expect(tip?.textContent).toContain('What App Store search reads');
+  expect(tip?.hasAttribute('data-open')).toBe(true);
+  await user.keyboard('{Enter}');
+  expect(document.activeElement?.id).toBe('aso-audit');
+  expect(screen.getByRole('button', { name: /Your listing/ }).getAttribute('aria-current')).toBe(
+    'true',
+  );
   expect(
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([]);
