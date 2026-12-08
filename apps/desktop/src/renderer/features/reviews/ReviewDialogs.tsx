@@ -24,7 +24,7 @@ export function ReviewDialogs() {
             <CloseIcon />
           </IconButton>
         </header>
-        <div data-autofocus className="min-h-0 overflow-y-auto">
+        <div data-autofocus className="relative min-h-0 overflow-y-auto">
           {ui.selectedReviewId && (
             <ReviewDetail key={ui.selectedReviewId} reviewId={ui.selectedReviewId} />
           )}

@@ -50,7 +50,7 @@ export function AgentTranscript({
 
   if (messages.length === 0) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-y-auto px-4 pb-3">
+      <div className="relative flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-y-auto px-4 pb-3">
         <div>
           <AgentMark engine={engine} size="md" className="mb-3" />
           <p className="text-[15px] font-semibold">Ask about your apps</p>

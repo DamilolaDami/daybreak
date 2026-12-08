@@ -45,7 +45,14 @@ const StatusSchema = z.object({
   /** Apple has an active ongoing report request for this app. */
   requested: z.boolean(),
 });
-const KeywordStatusSchema = z.object({ at: z.number(), error: z.string().nullable() });
+// `v` is the shape of the saved top 10. Bump it when that shape gains a
+// field the UI needs (v2: iconUrl), so today's rows are fetched again.
+const RANK_ROW_VERSION = 2;
+const KeywordStatusSchema = z.object({
+  at: z.number(),
+  error: z.string().nullable(),
+  v: z.number().int().optional(),
+});
 const ProcessedSchema = z.array(z.string()).max(400);
 
 const statusKey = (appId: string) => `aso.status:${appId}`;
@@ -159,7 +166,8 @@ async function checkKeywords(app: App, deps: AsoDeps, force: boolean) {
   const today = isoDay(now);
   const last = deps.settings.get(kwStatusKey(app.id), KeywordStatusSchema);
   // Once a day is enough: search ranks move slowly and Apple rate-limits.
-  if (!force && last && isoDay(last.at) === today && !last.error) return;
+  const fresh = last && isoDay(last.at) === today && !last.error && last.v === RANK_ROW_VERSION;
+  if (!force && fresh) return;
   const sleep = deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   let error: string | null = null;
   let healthCode: ErrorCode | null = null;
@@ -187,7 +195,7 @@ async function checkKeywords(app: App, deps: AsoDeps, force: boolean) {
       if (toAppError(err).code === 'RATE_LIMITED') break;
     }
   }
-  deps.settings.set(kwStatusKey(app.id), { at: now, error });
+  deps.settings.set(kwStatusKey(app.id), { at: now, error, v: RANK_ROW_VERSION });
   recordSyncHealth(deps.settings, 'keywords', app.id, healthCode, now);
 }
 

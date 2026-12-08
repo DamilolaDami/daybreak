@@ -280,7 +280,7 @@ function PaletteBody({ close }: { close: () => void }) {
         id={listId}
         role="listbox"
         aria-label="Results"
-        className="min-h-0 flex-1 overflow-y-auto p-2"
+        className="relative min-h-0 flex-1 overflow-y-auto p-2"
       >
         {results.map((c, i) => {
           const heading = startsGroup[i] ? c.group : null;

@@ -78,6 +78,16 @@ describe('ASO sync in the worker', () => {
     expect(searched).toHaveLength(2);
   });
 
+  it('checks again the same day when today’s rows were saved without icons', async () => {
+    const { deps, settings, searched } = setup({});
+    setTrackedKeywords(settings, APP, { country: 'us', keywords: ['recipes'] });
+    settings.set(`aso.kwstatus:${APP}`, { at: NOW, error: null });
+    await syncAso(APP, deps);
+    expect(searched).toEqual(['recipes']);
+    await syncAso(APP, deps);
+    expect(searched).toEqual(['recipes']);
+  });
+
   it('says what setup is missing for the funnel', () => {
     expect(readFunnel(APP, 7, setup({ ascCredentialId: null }).deps).setup).toBe('needs_asc');
     expect(readFunnel(APP, 7, setup({ ascCredentialId: 'c1' }).deps).setup).toBe('off');

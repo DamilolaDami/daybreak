@@ -17,7 +17,7 @@ export function ReviewPreferences({ onClose }: { onClose(): void }) {
           <CloseIcon />
         </IconButton>
       </header>
-      <div data-autofocus className="max-h-[70vh] overflow-y-auto p-6">
+      <div data-autofocus className="relative max-h-[70vh] overflow-y-auto p-6">
         {q.isPending ? (
           <p role="status">Loading preferences…</p>
         ) : q.isError ? (

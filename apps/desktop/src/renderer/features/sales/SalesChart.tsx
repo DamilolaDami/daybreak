@@ -92,7 +92,7 @@ export function SalesChart({
   return (
     <figure className="m-0">
       {table ? (
-        <div className="max-h-[260px] overflow-y-auto rounded-xl border border-border">
+        <div className="relative max-h-[260px] overflow-y-auto rounded-xl border border-border">
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">{label}</caption>
             <thead className="sticky top-0 bg-card text-left text-fg-muted">

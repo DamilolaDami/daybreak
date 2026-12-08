@@ -248,7 +248,7 @@ function AscAppList({
         id={listId}
         role="radiogroup"
         aria-label="App"
-        className="card max-h-64 overflow-y-auto p-1"
+        className="relative card max-h-64 overflow-y-auto p-1"
       >
         {shown.map((app) => {
           const checked = state.apple.appId === app.id;
