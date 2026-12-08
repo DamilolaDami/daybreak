@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react';
 import { cn } from './cn';
+import { pressHandlers } from './press';
 import { Tip } from './Tip';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'destructive';
@@ -25,7 +26,8 @@ export interface ButtonProps extends NativeProps {
 
 export const buttonBase =
   'inline-flex select-none items-center justify-center gap-1.5 rounded-md font-medium ' +
-  'transition-[background-color,color,opacity] outline-none ' +
+  // .press (styles.css): color fades plus the damped spring on tap.
+  'press outline-none ' +
   'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg ' +
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-busy:cursor-progress';
 
@@ -69,6 +71,7 @@ export function Button({
   const button = (
     <button
       {...rest}
+      {...pressHandlers(rest)}
       type={type}
       aria-disabled={inert || undefined}
       aria-busy={loading || undefined}

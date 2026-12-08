@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react';
 import { buttonBase } from './Button';
 import { cn } from './cn';
+import { pressHandlers } from './press';
 import { Tip } from './Tip';
 
 type NativeProps = Omit<
@@ -58,6 +59,7 @@ export function IconButton({
     >
       <button
         {...rest}
+        {...pressHandlers(rest)}
         type="button"
         aria-label={label}
         aria-pressed={pressed}
@@ -68,6 +70,8 @@ export function IconButton({
           'text-fg-muted hover:bg-surface-2 hover:text-fg aria-pressed:bg-surface-3 aria-pressed:text-fg',
           // 28px / 32px targets, above the 24px WCAG 2.5.8 minimum.
           size === 'sm' ? 'size-7' : 'size-8',
+          // Small targets need a deeper dip for the press to register.
+          '[--press-scale:0.88]',
           className,
         )}
       >
