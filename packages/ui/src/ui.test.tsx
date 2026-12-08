@@ -219,4 +219,37 @@ describe('press feedback', () => {
     fireEvent.pointerDown(refresh, { button: 0 });
     expect(refresh.hasAttribute('data-pressed')).toBe(true);
   });
+
+  it('dips on Enter and Space from the keyboard, once per press', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onClick = vi.fn();
+    render(<Button onClick={onClick}>Save</Button>);
+    const b = screen.getByRole('button', { name: 'Save' });
+    b.focus();
+    await user.keyboard('{Enter>}');
+    expect(b.hasAttribute('data-pressed')).toBe(true);
+    await user.keyboard('{/Enter}');
+    act(() => vi.advanceTimersByTime(100));
+    expect(b.hasAttribute('data-pressed')).toBe(false);
+    expect(onClick).toHaveBeenCalledOnce();
+    await user.keyboard('{ >}');
+    expect(b.hasAttribute('data-pressed')).toBe(true);
+    await user.keyboard('{/ }');
+    act(() => vi.advanceTimersByTime(100));
+    expect(b.hasAttribute('data-pressed')).toBe(false);
+    expect(onClick).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('lets go when focus leaves mid-press', () => {
+    vi.useFakeTimers();
+    render(<Button>Open</Button>);
+    const b = screen.getByRole('button', { name: 'Open' });
+    fireEvent.keyDown(b, { key: 'Enter' });
+    fireEvent.blur(b);
+    act(() => vi.advanceTimersByTime(100));
+    expect(b.hasAttribute('data-pressed')).toBe(false);
+    vi.useRealTimers();
+  });
 });
