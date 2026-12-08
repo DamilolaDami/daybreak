@@ -94,7 +94,7 @@ export function AppPage({ appId }: { appId: string }) {
         role="tabpanel"
         id={`${tabsId}-${appTab}`}
         aria-labelledby={`${tabsId}-tab-${appTab}`}
-        className="min-h-0 flex-1 overflow-y-auto"
+        className="relative min-h-0 flex-1 overflow-y-auto"
       >
         {body}
       </div>

@@ -130,7 +130,7 @@ function SettingsForm({
 
   return (
     <>
-      <div ref={body} data-autofocus className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+      <div ref={body} data-autofocus className="relative min-h-0 flex-1 overflow-y-auto px-6 py-5">
         {lock && (
           <p role="status" className="mb-5 flex items-start gap-2 text-[13px] text-fg-muted">
             <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-fg/40" />

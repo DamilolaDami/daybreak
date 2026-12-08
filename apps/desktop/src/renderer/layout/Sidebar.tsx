@@ -93,7 +93,7 @@ export function Sidebar({ translucent }: { translucent: boolean }) {
           </IconButton>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3">
+        <div className="relative min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3">
           {apps.isError && (
             <p role="alert" className="px-2 py-1.5 text-[13px] text-danger">
               Could not load apps.

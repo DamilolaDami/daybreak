@@ -40,7 +40,7 @@ export function ReviewList({
   }, [hasMore, loadingMore, lastIndex, items.length, loadMore]);
 
   return (
-    <div ref={scroller} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+    <div ref={scroller} className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
       <ol
         aria-label="Reviews"
         className="relative w-full max-w-[880px] pt-4"

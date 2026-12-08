@@ -97,7 +97,7 @@ export function PlanDetail({ planId }: { planId: string }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         <header className="relative px-9 pt-10 pb-6">
           <div className="flex items-start gap-5 pr-24">
             <PlanAppIcon app={app} size={60} />

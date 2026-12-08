@@ -1,3 +1,4 @@
+import { RepoLinkDialog } from './features/apps/RepoLinkDialog';
 import { ActivityView } from './features/activity/ActivityView';
 import { AppStoreSettingsDialog } from './features/app/AppStoreSettingsDialog';
 import { ReleaseSheet } from './features/releases/ReleaseSheet';
@@ -169,6 +170,7 @@ export function App() {
 
       <ReleaseSheet />
       <RemoveAppDialog />
+      <RepoLinkDialog />
       <CommandsDialogHost />
       <AddAppWizard />
       <CommandPalette />

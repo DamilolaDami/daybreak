@@ -100,7 +100,7 @@ export function MenuBarBrief() {
         </IconButton>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto border-t border-border pb-2">
+      <main className="relative min-h-0 flex-1 overflow-y-auto border-t border-border pb-2">
         {b ? (
           <>
             <Needs tasks={b.top} more={b.more} />

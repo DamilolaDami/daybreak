@@ -73,7 +73,7 @@ export function buildGithubTools(deps: GithubToolDeps) {
         if (!app.repoPath)
           throw appError(
             'INVALID_INPUT',
-            `${app.name} has no linked code folder, so there’s no GitHub repo to file in.`,
+            `${app.name} has no linked code folder, so there’s no GitHub repo to file in. Link one from the app’s ⋯ menu → Link code folder.`,
           );
         const url = await (deps.repoOf ?? originUrl)(app.repoPath);
         const repo = url ? githubRepoOf(url) : null;

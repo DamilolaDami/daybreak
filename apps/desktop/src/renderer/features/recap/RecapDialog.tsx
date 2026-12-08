@@ -30,7 +30,10 @@ export function RecapDialog() {
       labelledBy={titleId}
       className="flex w-[min(720px,calc(100vw-48px))] flex-col"
     >
-      <div data-autofocus className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pt-7 pb-8">
+      <div
+        data-autofocus
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pt-7 pb-8"
+      >
         <header className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-semibold tracking-[0.08em] text-accent uppercase">

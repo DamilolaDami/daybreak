@@ -48,7 +48,7 @@ export function PlanList() {
       ) : plans.data.length > 50 ? (
         <VirtualPlans plans={plans.data} />
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
+        <div className="relative min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
           <Group title="Needs you" plans={plans.data.filter((p) => NEEDS_YOU.has(p.status))} />
           <Group title="Earlier" plans={plans.data.filter((p) => !NEEDS_YOU.has(p.status))} />
         </div>
@@ -118,7 +118,7 @@ function VirtualPlans({ plans }: { plans: PlanSummary[] }) {
     overscan: 5,
   });
   return (
-    <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-2.5">
+    <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-2.5">
       <ul aria-label="Plans" className="relative" style={{ height: virtual.getTotalSize() }}>
         {virtual.getVirtualItems().map((row) => {
           const plan = plans[row.index];

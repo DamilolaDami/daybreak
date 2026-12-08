@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { AsoAlert, AsoOverview, KeywordIdea, Review } from '@daybreak/contracts';
-import { asoAlerts, dayRange, keywordIdeas } from '@daybreak/core';
+import { asoAlerts, dayRange, isoDay, keywordIdeas, rankMove } from '@daybreak/core';
 import { readFunnel, readKeywords, trackedKeywords, type AsoDeps } from './aso-sync';
+import { competitorChanges } from './competitor-watch';
 
 type Deps = Pick<AsoDeps, 'apps' | 'aso' | 'settings' | 'now'>;
 
@@ -42,6 +43,7 @@ export function asoOverview(deps: Deps): AsoOverview {
         name: c.name,
         rating: c.rating,
         ratings: c.ratings,
+        iconUrl: c.iconUrl ?? s?.iconUrl ?? null,
         appIds: [...new Set([...(s?.appIds ?? []), a.id])],
         appearances: (s?.appearances ?? 0) + c.appearances,
       });
@@ -93,12 +95,17 @@ export function briefAsoAlerts(deps: Deps): AsoAlert[] {
   const now = deps.now?.() ?? Date.now();
   const days = dayRange(14, now);
   const week = new Set(days.slice(7));
-  const keywords: Parameters<typeof asoAlerts>[0]['keywords'] = [];
+  const moves: Parameters<typeof asoAlerts>[0]['moves'] = [];
   const conversion: Parameters<typeof asoAlerts>[0]['conversion'] = [];
   for (const a of apps) {
-    if (trackedKeywords(deps.settings, a.id).keywords.length)
-      for (const k of readKeywords(a.id, false, deps).keywords)
-        keywords.push({ appId: a.id, keyword: k.keyword, rank: k.rank, change: k.change });
+    const tracked = trackedKeywords(deps.settings, a.id);
+    if (tracked.keywords.length) {
+      const rows = deps.aso
+        .ranks(a.id, isoDay(now - 10 * 86_400_000))
+        .filter((r) => r.country === tracked.country);
+      for (const k of tracked.keywords)
+        moves.push({ appId: a.id, ...rankMove(rows, k, a.ascAppId) });
+    }
     const by = new Map<string, (typeof conversion)[number]>();
     for (const r of deps.aso.funnel(a.id, days[0] ?? '', days.at(-1) ?? '')) {
       const c = by.get(r.source) ?? {
@@ -120,5 +127,11 @@ export function briefAsoAlerts(deps: Deps): AsoAlert[] {
     }
     conversion.push(...by.values());
   }
-  return asoAlerts({ apps: apps.map((a) => ({ id: a.id, name: a.name })), keywords, conversion });
+  return asoAlerts({
+    apps: apps.map((a) => ({ id: a.id, name: a.name })),
+    moves,
+    conversion,
+    rivalChanges: competitorChanges(deps),
+    now,
+  });
 }

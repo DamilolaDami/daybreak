@@ -6,7 +6,7 @@ import { call, useAsoInsights, useAsoKeywords, useSetKeywords } from '../../lib/
 import { useUi } from '../../lib/ui-store';
 import { Panel } from './parts';
 
-/** Listing check, keyword ideas and product page tests for one app. */
+/** Listing check and keyword ideas for one app. */
 export function AsoInsights({ app }: { app: App }) {
   const q = useAsoInsights(app.id);
   const i = q.data;
@@ -37,7 +37,6 @@ export function AsoInsights({ app }: { app: App }) {
         {i.audit && <ListingCheck app={app} audit={i.audit} />}
         {ideas.length > 0 && <Ideas app={app} ideas={ideas} />}
       </div>
-      {i.experiments.length > 0 && <Tests list={i.experiments} />}
     </>
   );
 }
@@ -72,9 +71,10 @@ function ListingCheck({ app, audit }: { app: App; audit: ListingAudit }) {
 
   return (
     <Panel
-      labelledBy="aso-audit"
-      title="Listing check"
-      hint={`${audit.version === 'next' ? 'Version being prepared' : 'Live version'}. Search reads the name, subtitle and keywords together.`}
+      labelledBy="aso-check"
+      level={4}
+      title="Check your listing"
+      hint={`App Store search reads only these three fields; your description doesn’t count. ${audit.version === 'next' ? 'Showing the version you’re preparing, which goes live with your next release.' : 'Showing the live version.'} Fix what’s marked in red first.`}
     >
       <dl className="mt-4 grid grid-cols-3 gap-4">
         {FIELDS.map((f) => {
@@ -103,10 +103,16 @@ function ListingCheck({ app, audit }: { app: App; audit: ListingAudit }) {
           );
         })}
       </dl>
+      <p className="mt-2 text-[12px] text-fg-muted">
+        Characters used, out of Apple’s limit for each field.
+      </p>
 
       {audit.terms.length > 0 && (
         <div className="mt-5">
-          <p className="text-[12px] font-semibold text-fg-muted">Your keyword field</p>
+          <p className="text-[12px] font-semibold text-fg-muted">
+            Your keyword field{' '}
+            <span className="font-normal">(hidden from people; only search reads it)</span>
+          </p>
           <p className="mt-1.5 rounded-xl border border-border bg-surface-1/70 px-3.5 py-3 font-mono text-[12.5px] leading-6">
             {audit.terms.map((t, i) => (
               <span key={`${t.term}-${i}`}>
@@ -185,7 +191,7 @@ function ListingCheck({ app, audit }: { app: App; audit: ListingAudit }) {
         wasted === 0 && (
           <p className="mt-5 flex items-center gap-2 text-[13px]">
             <span aria-hidden="true" className="size-2 rounded-full bg-success" />
-            Nothing wasted: every indexed character is earning its place.
+            Nothing wasted: every character search reads is earning its place.
           </p>
         )
       )}
@@ -228,8 +234,9 @@ function Ideas({ app, ideas }: { app: App; ideas: KeywordIdea[] }) {
   return (
     <Panel
       labelledBy="aso-ideas"
-      title="Terms to try"
-      hint="Track one to see where you’d rank before changing the listing. Apple doesn’t publish search volume, so these come from ranks, competitors and reviews."
+      level={4}
+      title="Search terms to try"
+      hint="Tracking a term only checks your rank for it every day; your listing doesn’t change. Track first, then put the ones that look promising in your listing."
     >
       <div className="mt-4 flex flex-col gap-5">
         {GROUPS.map((g) => {
@@ -303,12 +310,19 @@ const STATE: Record<string, [string, string]> = {
 const day = (ms: number) =>
   new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
+/** Product page tests, shown with the other changes near the end of the page. */
+export function ProductPageTests({ app }: { app: App }) {
+  const list = useAsoInsights(app.id).data?.experiments ?? [];
+  return list.length > 0 ? <Tests list={list} /> : null;
+}
+
 function Tests({ list }: { list: Experiment[] }) {
   return (
     <Panel
       labelledBy="aso-tests"
+      level={4}
       title="Product page tests"
-      hint="Your A/B tests in App Store Connect. Apple shows their results only there; their start and end are marked on the funnel chart."
+      hint="A/B tests of your App Store page, run in App Store Connect. Apple shows results only there; each test’s start and end is marked on the chart above."
     >
       <ul className="mt-4 grid gap-3 @xl:grid-cols-2">
         {list.map((e) => {

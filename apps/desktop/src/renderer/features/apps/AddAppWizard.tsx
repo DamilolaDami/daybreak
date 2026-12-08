@@ -133,7 +133,7 @@ function WizardBody({
           </IconButton>
         </header>
 
-        <div data-autofocus className="min-h-0 flex-1 overflow-y-auto px-8 pb-6">
+        <div data-autofocus className="relative min-h-0 flex-1 overflow-y-auto px-8 pb-6">
           {step === 'stores' && <StoresStep state={state} update={update} />}
           {step === 'apple' && <AppleStep state={state} update={update} />}
           {step === 'google' && <GoogleStep state={state} update={update} />}

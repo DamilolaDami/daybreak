@@ -28,6 +28,7 @@ import {
 } from '../services/store-setup';
 import type { AgentInteractions } from '../services/agent-interactions';
 import { asoInsights } from '../services/aso-insights';
+import { asoMarkets } from '../services/aso-markets';
 import {
   draftScreenshotPlan,
   screenshotsFor,
@@ -35,6 +36,7 @@ import {
 } from '../services/screenshots';
 import { connectRevenueCat, subscriptionMetrics } from '../services/revenuecat';
 import { connectSentry, linkSentry, sentryProjects } from '../services/sentry';
+import { connectAppleAds, popularity } from '../services/apple-ads';
 import type { Handlers } from './register';
 import { buildReviewHandlers } from './reviews';
 import { buildAgentHandlers } from './agent';
@@ -136,8 +138,14 @@ export function buildHandlers(deps: {
     },
     'aso.funnel': forward('aso.funnel'),
     'aso.overview': forward('aso.overview'),
+    'aso.impact': forward('aso.impact'),
     'aso.insights': ({ appId }) =>
       asoInsights(
+        { ...deps.storeSetup, worker: (channel, input) => deps.worker.call(channel, input) },
+        appId,
+      ),
+    'aso.markets': ({ appId }) =>
+      asoMarkets(
         { ...deps.storeSetup, worker: (channel, input) => deps.worker.call(channel, input) },
         appId,
       ),
@@ -171,6 +179,7 @@ export function buildHandlers(deps: {
     ...buildAppRemovalHandlers(deps.worker, deps.interactions),
     'apps.list': forward('apps.list'),
     'apps.create': forward('apps.create'),
+    'apps.setRepo': forward('apps.setRepo'),
     'reviews.list': forward('reviews.list'),
     ...buildReviewHandlers(deps.worker),
     'agent.status': forward('agent.status'),
@@ -207,6 +216,8 @@ export function buildHandlers(deps: {
     'credentials.connectAsc': (input) => creds.connectAsc(credentialDb, input),
     'credentials.ascApps': ({ credentialId }) => creds.ascApps(credentialDb, credentialId),
     'credentials.connectPlay': (input) => creds.connectPlay(credentialDb, input),
+    'credentials.connectAppleAds': (input) => connectAppleAds(credentialDb, input),
+    'aso.popularity': (input) => popularity(credentialDb, input),
     'credentials.connectRevenueCat': ({ secretKey }) =>
       connectRevenueCat(credentialDb, listApps, secretKey),
     'credentials.connectSentry': async (input) => {

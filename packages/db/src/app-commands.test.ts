@@ -53,3 +53,25 @@ it('adds, edits, lists and removes an app’s commands, and drops them with the 
     opened.close();
   }
 });
+
+it('links, changes and unlinks an app’s code folder', async () => {
+  const opened = await openDatabase(':memory:');
+  try {
+    const repo = createAppRepo(opened.db);
+    const app = repo.create({
+      name: 'Kiln',
+      bundleId: null,
+      packageName: null,
+      ascAppId: null,
+      ascCredentialId: null,
+      playCredentialId: null,
+      repoPath: null,
+    });
+    expect(repo.setRepoPath(app.id, '/code/kiln')?.repoPath).toBe('/code/kiln');
+    expect(repo.get(app.id)?.repoPath).toBe('/code/kiln');
+    expect(repo.setRepoPath(app.id, null)?.repoPath).toBeNull();
+    expect(repo.setRepoPath('missing', '/x')).toBeNull();
+  } finally {
+    opened.close();
+  }
+});

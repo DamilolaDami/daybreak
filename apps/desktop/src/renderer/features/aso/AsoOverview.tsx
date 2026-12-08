@@ -7,6 +7,9 @@ import { call, useApps, useAsoOverview } from '../../lib/ipc';
 import { useUi } from '../../lib/ui-store';
 import { PlanAppIcon, useAppLookup } from '../plans/plan-app';
 import { Banner } from './AsoTab';
+import { AnswerLine } from './Chapter';
+import { overviewAnswer } from './chapters';
+import { RivalCard } from './Competitors';
 import { change, compact, Delta, Panel, rate } from './parts';
 
 /** Search & ASO across every app: who's slipping, what's moving, who you keep meeting. */
@@ -18,6 +21,7 @@ export function AsoOverview() {
   const [error, setError] = useState<string | null>(null);
   const openPlans = useUi((s) => s.openPlans);
   const off = o?.apps.filter((a) => a.setup === 'off') ?? [];
+  const headline = o ? overviewAnswer(o) : null;
 
   const syncAll = async () => {
     setBusy('sync');
@@ -43,11 +47,12 @@ export function AsoOverview() {
       <ConnectionBanner sources={['analytics', 'keywords']} inline />
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em]">
+          <h1 className="text-[28px] leading-[1.1] font-bold tracking-[-0.035em]">
             Search &amp; ASO
           </h1>
           <p className="mt-1 text-[12.5px] text-fg-muted">
-            Every app’s App Store funnel and search ranks, last 30 days against the 30 before.
+            How people find each app on the App Store · last 30 days vs the 30 before · open an app
+            to see what to do next
           </p>
         </div>
         <Button
@@ -81,6 +86,8 @@ export function AsoOverview() {
           }
         />
       )}
+
+      {headline && <AnswerLine answer={headline} className="text-[15px]" />}
 
       {o ? (
         <Body o={o} />
@@ -134,18 +141,11 @@ function Body({ o }: { o: Overview }) {
         ) : (
           <ul className="mt-4 grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
             {o.sharedCompetitors.map((c) => (
-              <li key={c.id} className="rounded-xl border border-border px-3.5 py-3">
-                <p className="line-clamp-2 text-[13px] leading-snug font-medium">{c.name}</p>
-                <p className="mt-1.5 text-[12px] text-fg-muted tabular-nums">
-                  {c.rating !== null && (
-                    <span className="font-semibold text-fg">{c.rating.toFixed(1)}★ </span>
-                  )}
-                  {compact(c.ratings)} ratings
-                </p>
-                <p className="mt-0.5 truncate text-[12px] text-fg-muted">
-                  Above {c.appIds.map((id) => appFor(id)?.name ?? 'an app').join(', ')}
-                </p>
-              </li>
+              <RivalCard
+                key={c.id}
+                app={c}
+                note={`Above ${c.appIds.map((id) => appFor(id)?.name ?? 'an app').join(', ')}`}
+              />
             ))}
           </ul>
         )}
@@ -222,10 +222,15 @@ function AppCard({
             {SETUP[a.setup]}
           </span>
         )}
-        <span className="mt-3 border-t border-border pt-2.5 text-[12px] text-fg-muted">
-          {a.trackedKeywords
-            ? `${a.trackedKeywords} search term${a.trackedKeywords === 1 ? '' : 's'} tracked`
-            : 'No search terms tracked yet'}
+        <span className="mt-3 flex items-center gap-2 border-t border-border pt-2.5 text-[12px] text-fg-muted">
+          <span className="min-w-0 flex-1 truncate">
+            {a.trackedKeywords
+              ? `${a.trackedKeywords} search term${a.trackedKeywords === 1 ? '' : 's'} tracked`
+              : 'No search terms tracked yet'}
+          </span>
+          <span aria-hidden="true" className="shrink-0 font-medium text-fg">
+            Open details →
+          </span>
         </span>
       </Button>
     </li>
@@ -245,6 +250,9 @@ function Movers({
   return (
     <section aria-label={title} className="rounded-[22px] border border-border bg-card px-6 py-5">
       <h2 className="text-[15px] font-semibold">{title}</h2>
+      <p className="mt-0.5 text-[12px] text-fg-muted">
+        Search terms that moved in App Store results since last week. #6 means 6th place.
+      </p>
       {list.length === 0 ? (
         <p className="mt-2 text-[13px] text-fg-muted">{empty}</p>
       ) : (

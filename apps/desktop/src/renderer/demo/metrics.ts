@@ -1,6 +1,26 @@
-import type { Output } from '@daybreak/contracts';
-import { FERNLY, KILN, PACE, TIDEPOOL, apps } from './apps';
+import type { Output, RankedApp } from '@daybreak/contracts';
+import { FERNLY, KILN, PACE, TIDEPOOL, apps, icon, icons } from './apps';
 import { HOUR, ago, isoDay, wobble } from './time';
+
+/** Made-up rival icons: a gradient tile and the app's first letter. */
+const HUES: [string, string][] = [
+  ['#7ee0a1', '#1e8a52'],
+  ['#ffd36e', '#f08a24'],
+  ['#9ec5ff', '#3b5bdb'],
+  ['#ff9ab0', '#d6336c'],
+  ['#c4b5fd', '#6d28d9'],
+  ['#99e9f2', '#0c8599'],
+  ['#ffc9a8', '#e8590c'],
+  ['#d3f9d8', '#2b8a3e'],
+];
+export const rivalIcon = (name: string, i: number) => {
+  const [from, to] = HUES[i % HUES.length] ?? ['#ccc', '#888'];
+  return icon(
+    from,
+    to,
+    `<text x="60" y="80" font-family="-apple-system,Helvetica,Arial" font-size="58" font-weight="700" fill="#fff" text-anchor="middle">${name.charAt(0)}</text>`,
+  );
+};
 
 type Totals = Output<'sales.summary'>['totals'];
 type Day = Output<'sales.summary'>['days'][number];
@@ -131,6 +151,7 @@ export const asoOverview: Output<'aso.overview'> = {
       name: 'Daylio Journal',
       rating: 4.8,
       ratings: 412_000,
+      iconUrl: rivalIcon('Daylio Journal', 1),
       appIds: [TIDEPOOL, PACE],
       appearances: 5,
     },
@@ -139,6 +160,7 @@ export const asoOverview: Output<'aso.overview'> = {
       name: 'Planta',
       rating: 4.7,
       ratings: 96_000,
+      iconUrl: rivalIcon('Planta', 0),
       appIds: [FERNLY, KILN],
       appearances: 3,
     },
@@ -164,16 +186,21 @@ export function asoFunnel(appId: string, days: 7 | 30 | 90): Output<'aso.funnel'
     pageViews: Math.round(c.pageViews * f),
     gets: Math.round(c.gets * f),
   });
+  const source = (name: string, share: number, conversion: number) => {
+    const c = scale(row.totals, share);
+    return { source: name, ...c, gets: Math.round(c.gets * conversion) };
+  };
   return {
     setup: row.setup,
     days: list,
     totals: scale(row.totals, days / 30),
     previous: scale(row.previous, days / 30),
     sources: [
-      { source: 'App Store search', ...scale(row.totals, 0.64) },
-      { source: 'App Store browse', ...scale(row.totals, 0.24) },
-      { source: 'Web referrer', ...scale(row.totals, 0.08) },
-      { source: 'App referrer', ...scale(row.totals, 0.04) },
+      // Search visitors convert best, browse least: the share that downloads differs by source.
+      source('App Store search', 0.64, 1.15),
+      source('App Store browse', 0.24, 0.7),
+      source('Web referrer', 0.08, 0.9),
+      source('App referrer', 0.04, 1.05),
     ],
     daysAvailable: days,
     lastSyncedAt: ago(3 * HOUR),
@@ -206,7 +233,43 @@ const ranks: Record<string, [string, number, number][]> = {
   ],
 };
 
+// Other apps in each term's top 10. Scales vary by term so the demo shows low,
+// medium and high competition.
+const RIVALS: [string, number][] = [
+  ['Planta', 96_000],
+  ['Daylio Journal', 412_000],
+  ['Greg', 41_000],
+  ['Blossom', 38_000],
+  ['Bloomly', 6_400],
+  ['Rooted', 15_000],
+  ['Verdant', 2_300],
+  ['Leafy', 800],
+  ['Sprout', 450],
+  ['Moss', 120],
+  ['Fern & Co', 300],
+];
+const SCALE = [1, 0.02, 0.3, 4, 0.005];
+
+function topTen(me: string | null, name: string, rank: number, k: number, myIcon: string | null) {
+  const scale = SCALE[k % SCALE.length] ?? 1;
+  const others: RankedApp[] = Array.from({ length: 10 }, (_, i) => {
+    const n = (i + k * 3) % RIVALS.length;
+    const [rival, ratings] = RIVALS[n] ?? ['Rival', 1000];
+    return {
+      id: `demo-${n}`,
+      name: rival,
+      rating: 4.2 + ((i * 7 + k) % 8) / 10,
+      ratings: Math.round(ratings * scale),
+      iconUrl: rivalIcon(rival, n),
+    };
+  });
+  if (me && rank <= 10)
+    others.splice(rank - 1, 0, { id: me, name, rating: 4.7, ratings: 3_200, iconUrl: myIcon });
+  return others.slice(0, 10);
+}
+
 export function asoKeywords(appId: string): Output<'aso.keywords'> {
+  const app = apps.find((a) => a.id === appId);
   return {
     country: 'us',
     keywords: (ranks[appId] ?? []).map(([keyword, rank, change], k) => ({
@@ -216,9 +279,12 @@ export function asoKeywords(appId: string): Output<'aso.keywords'> {
       checkedOn: isoDay(0),
       history: Array.from({ length: 30 }, (_, i) => ({
         date: isoDay(30 - i),
-        rank: Math.max(1, Math.round(rank + change * (1 - i / 29) + 1.5 * wobble(k, i))),
+        rank: Math.max(
+          1,
+          Math.round(rank + change * 2.5 * (1 - i / 29) + rank * 0.15 * wobble(k, i)),
+        ),
       })),
-      top: [],
+      top: topTen(app?.ascAppId ?? null, app?.name ?? '', rank, k, icons[appId] ?? null),
     })),
     competitors: asoOverview.sharedCompetitors.map(({ appIds: _a, ...c }) => c),
     checking: false,

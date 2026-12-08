@@ -6,12 +6,28 @@ import { useUi } from '../../lib/ui-store';
 import { Segmented } from '../app/Segmented';
 import { SalesChart } from '../sales/SalesChart';
 import { change, compact, Delta, rate } from './parts';
+import { TrafficSources } from './TrafficSources';
 
 type Series = 'impressions' | 'pageViews' | 'gets';
-const STAGES: { id: Series; label: string; plain: string }[] = [
-  { id: 'impressions', label: 'Seen', plain: 'Impressions in search, browse and elsewhere' },
-  { id: 'pageViews', label: 'Visited', plain: 'Product page views' },
-  { id: 'gets', label: 'Downloaded', plain: 'Taps on Get' },
+const STAGES: { id: Series; label: string; plain: string; chart: string }[] = [
+  {
+    id: 'impressions',
+    label: 'Seen',
+    plain: 'Times your app showed up in search, browsing or a link',
+    chart: 'Times seen',
+  },
+  {
+    id: 'pageViews',
+    label: 'Visited',
+    plain: 'Times someone opened your App Store page',
+    chart: 'Page visits',
+  },
+  {
+    id: 'gets',
+    label: 'Downloaded',
+    plain: 'Taps on Get (new and repeat downloads)',
+    chart: 'Downloads',
+  },
 ];
 
 /**
@@ -41,7 +57,6 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
   const t = f.totals;
   const p = f.previous;
   const current = STAGES.find((s) => s.id === series) ?? STAGES[0];
-  const maxSource = Math.max(1, ...f.sources.map((s) => s.impressions));
 
   return (
     <>
@@ -58,7 +73,7 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
                 i < STAGES.length - 1 ? (
                   <Step
                     share={rate(t[STAGES[i + 1]?.id ?? 'gets'], t[s.id])}
-                    label={i === 0 ? 'opened your page' : 'tapped Get'}
+                    label={i === 0 ? 'of them visited' : 'of visitors downloaded'}
                   />
                 ) : null
               }
@@ -75,12 +90,12 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
       <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section
           aria-label="Daily funnel"
-          className="rounded-[22px] border border-border bg-card px-6 pt-5 pb-4"
+          className="flex flex-col rounded-[22px] border border-border bg-card px-6 pt-5 pb-4"
         >
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h3 className="min-w-0 flex-1 basis-48 text-[15px] font-semibold">
-              {current?.plain} per day
-            </h3>
+            <h4 className="min-w-0 flex-1 basis-48 text-[15px] font-semibold">
+              {current?.chart} per day
+            </h4>
             <Segmented
               label="Chart"
               value={series}
@@ -90,7 +105,7 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
           </div>
           <SalesChart
             key={series}
-            label={`${current?.plain ?? ''} per day`}
+            label={`${current?.chart ?? ''} per day`}
             points={f.days.map((d) => ({
               date: d.date,
               value: d.counts ? d.counts[series] : null,
@@ -98,47 +113,11 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
             format={(v) => v.toLocaleString()}
             formatAxis={compact}
             markers={markers}
+            fill
           />
         </section>
 
-        <section
-          aria-labelledby="aso-sources"
-          className="rounded-[22px] border border-border bg-card px-6 py-5"
-        >
-          <h3 id="aso-sources" className="text-[15px] font-semibold">
-            Where they come from
-          </h3>
-          <p className="mt-0.5 text-[12.5px] text-fg-muted">
-            Bar: share of impressions. Right: Get taps per page view.
-          </p>
-          <ul className="mt-4 flex flex-col gap-3.5">
-            {f.sources.map((s) => (
-              <li key={s.source}>
-                <div className="flex items-baseline gap-2 text-[13px]">
-                  <span className="min-w-0 flex-1 truncate font-medium">{s.source}</span>
-                  <span className="text-[12px] text-fg-muted tabular-nums">
-                    {compact(s.impressions)} seen
-                  </span>
-                  <span className="w-12 text-right font-semibold tabular-nums">
-                    {rate(s.gets, s.pageViews)}
-                  </span>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fg/[0.06]"
-                >
-                  <span
-                    className="block h-full rounded-full bg-chart-1"
-                    style={{ width: `${Math.max(2, (s.impressions / maxSource) * 100)}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-[12px] text-fg-muted">
-            {f.daysAvailable} of {f.days.length} days reported. The last few days can still grow.
-          </p>
-        </section>
+        <TrafficSources name={app.name} f={f} />
       </div>
     </>
   );
@@ -147,7 +126,7 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
 function Hero({ children }: { children: ReactNode }) {
   return (
     <section
-      aria-label="App Store funnel"
+      aria-label="App Store traffic"
       className="rounded-[26px] border border-border bg-card px-8 py-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-32px_rgb(0_0_0/0.25)]"
     >
       {children}
@@ -207,7 +186,7 @@ function FunnelSetup({ app, f }: { app: App; f: AsoFunnel }) {
     f.setup === 'needs_asc'
       ? {
           title: 'Connect App Store Connect to see your funnel',
-          body: 'Impressions, page views and downloads by source come from Apple’s analytics. Keyword ranks below work without it.',
+          body: 'How many people see your app, open its page and download it comes from Apple’s analytics. Search ranks below work without it.',
         }
       : f.setup === 'off'
         ? {

@@ -41,6 +41,8 @@ export const RankedAppSchema = z.object({
   name: z.string(),
   rating: z.number().nullable(),
   ratings: z.number().int().nonnegative(),
+  /** Apple's CDN artwork URL; ranks saved before icons were kept have none. */
+  iconUrl: z.string().url().nullable().default(null),
 });
 export type RankedApp = z.infer<typeof RankedAppSchema>;
 
@@ -181,3 +183,83 @@ export const AsoAlertSchema = z.object({
   severity: z.number(),
 });
 export type AsoAlert = z.infer<typeof AsoAlertSchema>;
+
+// ── Did it work? (before and after an applied change) ───────────────────
+
+export const ImpactVerdictSchema = z.enum(['better', 'worse', 'flat', 'too_early', 'no_data']);
+export type ImpactVerdict = z.infer<typeof ImpactVerdictSchema>;
+
+export const ImpactMetricSchema = z.object({
+  key: z.enum(['impressions', 'pageViewRate', 'conversion', 'gets']),
+  /** Per-day average for counts, a 0–1 rate for rates; null when there's nothing to compare. */
+  before: z.number().nonnegative().nullable(),
+  after: z.number().nonnegative().nullable(),
+  /** Relative change (0.12 = 12% up); null when either side is missing or zero. */
+  change: z.number().nullable(),
+});
+export type ImpactMetric = z.infer<typeof ImpactMetricSchema>;
+
+export const RankMoveSchema = z.object({
+  keyword: z.string(),
+  /** null = not in the top 200. */
+  before: z.number().int().positive().nullable(),
+  after: z.number().int().positive().nullable(),
+});
+
+export const ChangeImpactSchema = z.object({
+  planId: z.string(),
+  kind: z.string(),
+  title: z.string(),
+  at: Timestamp,
+  date: Day,
+  verdict: ImpactVerdictSchema,
+  /** Days with an analytics report on each side of the change. */
+  daysBefore: z.number().int().nonnegative(),
+  daysAfter: z.number().int().nonnegative(),
+  metrics: z.array(ImpactMetricSchema),
+  /** Tracked keywords, the week before vs the latest check; null when none are tracked. */
+  ranks: z
+    .object({
+      improved: z.number().int().nonnegative(),
+      worse: z.number().int().nonnegative(),
+      same: z.number().int().nonnegative(),
+      movers: z.array(RankMoveSchema).max(3),
+    })
+    .nullable(),
+  /** Another applied change lands inside this one's "after" window. */
+  overlaps: z.boolean(),
+  /** One sentence on what to keep in mind when reading this (e.g. text waits for a release). */
+  note: z.string().nullable(),
+});
+export type ChangeImpact = z.infer<typeof ChangeImpactSchema>;
+
+export const AsoImpactSchema = z.object({
+  setup: FunnelSetupSchema,
+  /** Newest first. */
+  changes: z.array(ChangeImpactSchema).max(10),
+});
+export type AsoImpact = z.infer<typeof AsoImpactSchema>;
+
+// ── Apple Ads search popularity (optional, ADR 0027) ────────────────────
+
+export const TermPopularitySchema = z.object({
+  term: z.string(),
+  /** 1–5, as Apple Ads shows it; null = below Apple's top 500 for every genre. */
+  popularity: z.number().int().min(1).max(5).nullable(),
+  /** 1–100 across the whole storefront. */
+  score: z.number().int().min(1).max(100).nullable(),
+  rankInGenre: z.number().int().positive().nullable(),
+  genre: z.string().nullable(),
+});
+export type TermPopularity = z.infer<typeof TermPopularitySchema>;
+
+export const AsoPopularitySchema = z.object({
+  /** False when no Apple Ads key is saved: the UI offers setup, never requires it. */
+  connected: z.boolean(),
+  country: StorefrontSchema,
+  /** The Sunday after the week Apple measured. */
+  week: Day.nullable(),
+  terms: z.array(TermPopularitySchema),
+  error: z.string().nullable(),
+});
+export type AsoPopularity = z.infer<typeof AsoPopularitySchema>;

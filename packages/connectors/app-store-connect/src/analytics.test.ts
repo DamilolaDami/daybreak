@@ -6,6 +6,7 @@ import {
   enableAnalytics,
   engagementInstances,
   summarizeEngagement,
+  summarizeTerritories,
 } from './analytics';
 import type { AscHttp } from './subscriptions';
 
@@ -25,6 +26,19 @@ describe('App Store analytics reports', () => {
       { date: '2026-11-20', source: 'App Store browse', impressions: 100, pageViews: 0, gets: 0 },
       { date: '2026-11-20', source: 'App Store search', impressions: 900, pageViews: 80, gets: 12 },
     ]);
+  });
+
+  it('sums the same counts per day and territory, and skips files without one', () => {
+    const de = TSV.split('\n')
+      .slice(1, 3)
+      .map((l) => l.replace('\tUS\t', '\tDE\t'));
+    expect(summarizeTerritories([TSV, ...de].join('\n'), '123')).toEqual([
+      { date: '2026-11-20', territory: 'DE', impressions: 1000, pageViews: 0, gets: 0 },
+      { date: '2026-11-20', territory: 'US', impressions: 1000, pageViews: 80, gets: 12 },
+    ]);
+    expect(
+      summarizeTerritories('Date\tEvent\tSource Type\tCounts\n2026-11-20\tImpression\tx\t5'),
+    ).toEqual([]);
   });
 
   it('reads a comma-separated file with quoted fields and columns in another order', () => {

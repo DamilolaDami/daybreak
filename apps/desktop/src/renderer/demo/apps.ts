@@ -61,7 +61,7 @@ export const apps: App[] = [
 export const appName = (id: string) => apps.find((a) => a.id === id)?.name ?? 'App';
 
 /** Made-up app icons, drawn inline so the demo needs no network. */
-const icon = (from: string, to: string, glyph: string) =>
+export const icon = (from: string, to: string, glyph: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/>${glyph}</svg>`,
   )}`;

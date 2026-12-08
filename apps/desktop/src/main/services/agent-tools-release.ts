@@ -170,7 +170,10 @@ export function buildReleaseTools(deps: ReleaseToolDeps) {
         const app = (await deps.listApps()).find((a) => a.id === appId);
         if (!app) throw appError('NOT_FOUND', 'No app with that id. Call list_apps.');
         if (!app.repoPath)
-          throw appError('INVALID_INPUT', `${app.name} has no linked repo folder.`);
+          throw appError(
+            'INVALID_INPUT',
+            `${app.name} has no linked code folder. Link one from the app’s ⋯ menu → Link code folder.`,
+          );
         const git = (args: string[]) =>
           run('git', ['-C', app.repoPath ?? '', ...args], {
             timeout: 5000,

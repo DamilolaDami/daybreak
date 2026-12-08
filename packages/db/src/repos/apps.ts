@@ -32,5 +32,9 @@ export function createAppRepo(db: DB): AppRepo {
         .get();
       return toApp(row);
     },
+    setRepoPath: (id, repoPath) => {
+      const row = db.update(apps).set({ repoPath }).where(eq(apps.id, id)).returning().get();
+      return row ? toApp(row) : null;
+    },
   };
 }

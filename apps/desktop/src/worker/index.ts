@@ -67,6 +67,8 @@ import { effectivePath } from '@daybreak/llm';
 import { PLAN_JOB, planKey, runPlan } from './plan-apply';
 import { briefDue, briefRules, latestBrief, refreshBrief, setBriefRules } from './daily-brief';
 import { currentRejections, markDrafted, recordStoreStatus } from './store-status';
+import { readImpact } from './aso-impact';
+import { setAppRepo } from './app-repo';
 import { appliedChanges, latestRecap, recapDue, refreshRecap } from './weekly-recap';
 import { buildListingRevertPlan } from '@daybreak/agent';
 import {
@@ -79,6 +81,7 @@ import {
   syncAso,
 } from './aso-sync';
 import { asoOverview, briefAsoAlerts, ideasFor } from './aso-insights';
+import { territoryTotals } from './aso-territories';
 import { makeSchedules } from './scheduled-prompts';
 import { makeReleaseBuilds } from './release-builds';
 import { competitorChanges, competitorWatchDue, watchCompetitors } from './competitor-watch';
@@ -453,6 +456,11 @@ async function main() {
       send({ kind: 'event', event: { type: 'apps.changed' } });
       return { removed: true };
     },
+    'apps.setRepo': async (raw) => {
+      const saved = await setAppRepo(apps, contract['apps.setRepo'].input.parse(raw));
+      send({ kind: 'event', event: { type: 'apps.changed' } });
+      return saved;
+    },
     'apps.create': (raw) => {
       const created = apps.create(contract['apps.create'].input.parse(raw));
       send({ kind: 'event', event: { type: 'apps.changed' } });
@@ -599,8 +607,13 @@ async function main() {
     },
     'brief.rules': () => briefRules(settings),
     'aso.overview': () => asoOverview(asoDeps),
+    'aso.impact': (raw) => {
+      const { appId } = contract['aso.impact'].input.parse(raw);
+      return readImpact(appId, { ...asoDeps, ...recapDeps });
+    },
     // Main-only: keyword ideas, given the listing text main just read.
     'aso.ideas': (raw) => ideasFor(raw, { ...asoDeps, reviews }),
+    'aso.territories': (raw) => territoryTotals(raw, asoDeps),
     'aso.funnel': (raw) => {
       const q = contract['aso.funnel'].input.parse(raw);
       return readFunnel(q.appId, q.days, asoDeps);
@@ -719,7 +732,10 @@ async function main() {
         })),
     'credentials.get': (raw) => credentials.get((raw as { id: string }).id),
     'credentials.findByFingerprint': (raw) => {
-      const q = raw as { kind: 'asc' | 'play' | 'revenuecat' | 'sentry'; fingerprint: string };
+      const q = raw as {
+        kind: 'asc' | 'play' | 'revenuecat' | 'sentry' | 'apple_ads';
+        fingerprint: string;
+      };
       return credentials.findByFingerprint(q.kind, q.fingerprint);
     },
     'credentials.all': () => credentials.list(),

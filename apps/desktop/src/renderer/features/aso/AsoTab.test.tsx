@@ -35,10 +35,27 @@ const keywords: AsoKeywords = {
       change: 7,
       checkedOn: '2026-11-28',
       history: [],
-      top: [{ id: '9', name: 'Mealime', rating: 4.8, ratings: 50000 }],
+      top: [
+        {
+          id: '9',
+          name: 'Mealime',
+          rating: 4.8,
+          ratings: 50000,
+          iconUrl: 'https://is1-ssl.mzstatic.com/image/thumb/mealime/100x100bb.jpg',
+        },
+      ],
     },
   ],
-  competitors: [{ id: '9', name: 'Mealime', rating: 4.8, ratings: 50000, appearances: 1 }],
+  competitors: [
+    {
+      id: '9',
+      name: 'Mealime',
+      rating: 4.8,
+      ratings: 50000,
+      iconUrl: 'https://is1-ssl.mzstatic.com/image/thumb/mealime/100x100bb.jpg',
+      appearances: 1,
+    },
+  ],
   checking: false,
   lastError: null,
 };
@@ -87,6 +104,23 @@ const insights: AsoInsights = {
   notes: [],
 };
 
+/** Replies for the channels added with ADR 0027 (nothing applied, Apple Ads not connected). */
+const fresh = (channel: string) =>
+  channel === 'aso.popularity'
+    ? { connected: false, country: 'us', week: null, terms: [], error: null }
+    : channel === 'aso.impact'
+      ? { setup: 'waiting', changes: [] }
+      : channel === 'aso.markets'
+        ? {
+            days: 30,
+            locales: ['en-US'],
+            markets: [],
+            gaps: [],
+            localizedConversion: null,
+            notes: [],
+          }
+        : null;
+
 function setup(f: AsoFunnel) {
   const invoke = vi.fn(async (channel: string) => ({
     ok: true,
@@ -99,7 +133,7 @@ function setup(f: AsoFunnel) {
             ? { id: 'plan-a' }
             : channel === 'aso.insights'
               ? insights
-              : [],
+              : (fresh(channel) ?? []),
   }));
   Object.defineProperty(window, 'daybreak', {
     configurable: true,
@@ -135,6 +169,9 @@ it('shows ranks and tracks new terms by keyboard', async () => {
     country: 'us',
     keywords: ['meal planner', 'calorie counter', 'recipes'],
   });
+  // Removing a term lives in the row's details, not on every row.
+  expect(screen.queryByRole('button', { name: 'Stop tracking “meal planner”' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Show who ranks for “meal planner”' }));
   await user.click(screen.getByRole('button', { name: 'Stop tracking “meal planner”' }));
   expect(invoke).toHaveBeenLastCalledWith('aso.setKeywords', {
     appId: APP,
@@ -191,7 +228,7 @@ it('offers starter terms to a new user and tracks the ticked ones', async () => 
           ? empty
           : channel === 'aso.insights'
             ? starter
-            : [],
+            : (fresh(channel) ?? []),
   }));
   Object.defineProperty(window, 'daybreak', {
     configurable: true,
@@ -210,6 +247,133 @@ it('offers starter terms to a new user and tracks the ticked ones', async () => 
     country: 'us',
     keywords: ['eatwise'],
   });
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
+});
+
+it('shows Apple Ads popularity next to each term, or offers the optional setup', async () => {
+  const mount = (popularity: unknown) => {
+    const invoke = vi.fn(async (channel: string) => ({
+      ok: true,
+      data:
+        channel === 'aso.funnel'
+          ? funnel('waiting')
+          : channel === 'aso.keywords'
+            ? keywords
+            : channel === 'aso.insights'
+              ? insights
+              : channel === 'aso.popularity'
+                ? popularity
+                : channel === 'aso.impact'
+                  ? { setup: 'waiting', changes: [] }
+                  : [],
+    }));
+    Object.defineProperty(window, 'daybreak', {
+      configurable: true,
+      value: { invoke, onEvent: () => () => undefined },
+    });
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AsoTab app={app} />
+      </QueryClientProvider>,
+    );
+  };
+  mount({
+    connected: true,
+    country: 'us',
+    week: '2026-11-29',
+    terms: [
+      { term: 'meal planner', popularity: 4, score: 70, rankInGenre: 9, genre: 'FOOD_DRINK' },
+    ],
+    error: null,
+  });
+  expect(
+    await screen.findByRole('img', { name: 'Search popularity 4 of 5, #9 in Food & Drink' }),
+  ).toBeTruthy();
+  expect(screen.getByText(/Bars show Apple’s search popularity/)).toBeTruthy();
+  cleanup();
+
+  mount({ connected: false, country: 'us', week: null, terms: [], error: null });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Connect Apple Ads' }));
+  expect(useUi.getState().view).toBe('settings');
+  expect(useUi.getState().settingsSection).toBe('keys');
+});
+
+it('starts with what to do, and each step moves focus to its section by keyboard', async () => {
+  const { container } = setup(funnel('ready'));
+  expect(
+    await screen.findByText(
+      'Your listing has one thing costing you search traffic: spaces after commas.',
+    ),
+  ).toBeTruthy();
+  const user = userEvent.setup();
+  screen.getByRole('button', { name: 'Fix the listing' }).focus();
+  await user.keyboard('{Enter}');
+  expect(document.activeElement?.id).toBe('aso-audit');
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
+});
+
+it('sorts the keyword table and filters it by keyboard, with advice for each term', async () => {
+  const { container } = setup(funnel('ready'));
+  const table = await screen.findByRole('table', { name: 'Tracked search terms' });
+  expect(table.textContent).toContain('Keep');
+  const user = userEvent.setup();
+  const rankSort = screen.getByRole('button', { name: /^Your rank/ });
+  expect(rankSort.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+  rankSort.focus();
+  await user.keyboard('{Enter}');
+  expect(rankSort.closest('th')?.getAttribute('aria-sort')).toBe('descending');
+  const close = screen.getByRole('button', { name: /^11–30/ });
+  close.focus();
+  await user.keyboard('{Enter}');
+  expect(close.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByText('No terms in “11–30”.')).toBeTruthy();
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
+});
+
+it('names the page’s four parts in a bar that jumps to each by keyboard', async () => {
+  const { container } = setup(funnel('ready'));
+  await screen.findByRole('heading', { name: 'Check your listing' });
+  const bar = screen.getByRole('navigation', { name: 'Parts of this page' });
+  const parts = Array.from(bar.querySelectorAll('button')).map((b) => b.textContent);
+  expect(parts).toEqual(['01Traffic', '02Search ranks', '03Your listing', '04Changes']);
+  const user = userEvent.setup();
+  screen.getByRole('button', { name: /Search ranks/ }).focus();
+  await user.tab();
+  expect(document.activeElement?.textContent).toBe('03Your listing');
+  const tip = document.getElementById(
+    document.activeElement?.getAttribute('aria-describedby') ?? '',
+  );
+  expect(tip?.textContent).toContain('What should you change?');
+  expect(tip?.hasAttribute('data-open')).toBe(true);
+  await user.keyboard('{Enter}');
+  expect(document.activeElement?.id).toBe('aso-audit');
+  expect(screen.getByRole('button', { name: /Your listing/ }).getAttribute('aria-current')).toBe(
+    'true',
+  );
+  expect(
+    (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
+  ).toEqual([]);
+});
+
+it('explains App Store search to a newcomer behind one keyboard toggle', async () => {
+  const { container } = setup(funnel('ready'));
+  const toggle = await screen.findByRole('button', { name: /New to App Store search/ });
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  const primer = screen.getByText(/Search reads only three fields/).closest('ul');
+  expect(primer?.hidden).toBe(true);
+  const user = userEvent.setup();
+  toggle.focus();
+  await user.keyboard('{Enter}');
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  expect(primer?.hidden).toBe(false);
+  expect(screen.getByRole('heading', { level: 3, name: 'Are people finding you?' })).toBeTruthy();
   expect(
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([]);

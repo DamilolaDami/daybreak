@@ -184,7 +184,7 @@ function SyncPanel({
           <CloseIcon />
         </IconButton>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 text-[12.5px]">
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-4 py-3 text-[12.5px]">
         {workerDown && (
           <p className="mb-3 flex gap-2 text-danger">
             <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-danger" />

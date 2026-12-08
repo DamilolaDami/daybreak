@@ -169,48 +169,47 @@ export const fernlyReadiness: Output<'release.readiness'> = {
 export const fernlyInsights: Output<'aso.insights'> = {
   audit: {
     version: 'next',
+    // Matches what core's listing audit returns for Fernly's demo listing:
+    // name "Fernly", subtitle "Plant care & light meter", and the keyword
+    // field in demo/store.ts.
     findings: [
       {
-        id: 'dup',
+        id: 'keywords-repeat-title',
         severity: 'fix',
         field: 'keywords',
-        title: 'Two keywords are wasted',
+        title: '4 keywords are already in the name or subtitle',
         detail:
-          'Apple already indexes “plant” and “care” from your name and subtitle. That’s 11 characters you can reuse.',
+          '“plant”, “care”, “light”, “meter”: search already reads these from your name or subtitle, so repeating them wastes characters.',
       },
       {
-        id: 'sub',
+        id: 'keywords-room',
         severity: 'improve',
-        field: 'subtitle',
-        title: 'Your subtitle has room',
+        field: 'keywords',
+        title: '70 keyword characters free',
         detail:
-          '24 of 30 characters. “Plant care & light meter app” would add a term people search for.',
+          'Add more single words (not phrases): Apple combines words across the name, subtitle and keywords.',
       },
       {
-        id: 'promo',
+        id: 'promo-missing',
         severity: 'improve',
         field: 'promotionalText',
-        title: 'Promotional text is empty',
-        detail: 'It sits above your description and can change any time without a new version.',
-      },
-      {
-        id: 'shots',
-        severity: 'ok',
-        field: 'screenshots',
-        title: 'Screenshots are complete',
-        detail: 'iPhone and iPad sets are both there.',
+        title: 'No promotional text',
+        detail:
+          'Search doesn’t read it, but it’s the first line on your page and can change any time without a review.',
       },
     ],
-    usage: { name: 6, subtitle: 24, keywords: 74 },
+    usage: { name: 6, subtitle: 24, keywords: 52 },
     terms: [
       { term: 'plant', waste: 'in_name' },
       { term: 'care', waste: 'in_name' },
       { term: 'water', waste: null },
-      { term: 'houseplant', waste: null },
-      { term: 'light', waste: 'duplicate' },
-      { term: 'meter', waste: 'duplicate' },
+      { term: 'light', waste: 'in_name' },
+      { term: 'meter', waste: 'in_name' },
+      { term: 'repot', waste: null },
+      { term: 'succulent', waste: null },
+      { term: 'monstera', waste: null },
     ],
-    cleanedKeywords: 'water,houseplant,repot,succulent,humidity,monstera',
+    cleanedKeywords: 'water,repot,succulent,monstera',
     canApply: true,
   },
   ideas: [

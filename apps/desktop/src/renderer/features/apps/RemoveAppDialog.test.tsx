@@ -70,7 +70,7 @@ it('requires confirmation, focuses Cancel, supports keyboard removal and refresh
   const trigger = await screen.findByRole('button', { name: 'More for Example' });
   act(() => trigger.focus());
   await user.keyboard('{Enter}');
-  expect(document.activeElement?.textContent).toContain('Commands, tests and builds');
+  expect(document.activeElement?.textContent).toContain('Link code folder');
   await user.keyboard('{ArrowUp}');
   expect(document.activeElement?.textContent).toContain('Remove Example…');
   await user.keyboard('{Enter}');

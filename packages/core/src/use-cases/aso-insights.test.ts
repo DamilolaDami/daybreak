@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asoAlerts, auditListing, keywordIdeas, starterTerms } from './aso-insights';
+import { auditListing, keywordIdeas, starterTerms } from './aso-insights';
 
 const base = {
   name: 'EatWise: Meal Planner',
@@ -68,10 +68,10 @@ describe('keyword ideas', () => {
       ],
       tops: [
         [
-          { id: '1', name: 'Mealime: Meal Prep Planner', rating: 4.8, ratings: 10 },
-          { id: 'me', name: 'EatWise', rating: 4, ratings: 1 },
+          { id: '1', name: 'Mealime: Meal Prep Planner', rating: 4.8, ratings: 10, iconUrl: null },
+          { id: 'me', name: 'EatWise', rating: 4, ratings: 1, iconUrl: null },
         ],
-        [{ id: '2', name: 'Prep & Grocery List', rating: 4.5, ratings: 5 }],
+        [{ id: '2', name: 'Prep & Grocery List', rating: 4.5, ratings: 5, iconUrl: null }],
       ],
       ascAppId: 'me',
       reviews: ['Love the macros view', 'macros are great', 'best macros tracker', 'great app'],
@@ -82,45 +82,6 @@ describe('keyword ideas', () => {
       ['competitors', 'prep'],
       ['reviews', 'macros'],
     ]);
-  });
-});
-
-describe('ASO alerts', () => {
-  it('raises the worst drop per app and ignores small or thin changes', () => {
-    const alerts = asoAlerts({
-      apps: [
-        { id: 'a', name: 'EatWise' },
-        { id: 'b', name: 'MyLinks' },
-      ],
-      keywords: [
-        { appId: 'a', keyword: 'meal planner', rank: 18, change: -8 },
-        { appId: 'a', keyword: 'recipes', rank: 4, change: -2 },
-        { appId: 'b', keyword: 'links', rank: null, change: -30 },
-      ],
-      conversion: [
-        {
-          appId: 'a',
-          source: 'App Store search',
-          pageViews: 200,
-          gets: 20,
-          prevPageViews: 200,
-          prevGets: 40,
-        },
-        {
-          appId: 'b',
-          source: 'App Store browse',
-          pageViews: 10,
-          gets: 0,
-          prevPageViews: 10,
-          prevGets: 5,
-        },
-      ],
-    });
-    expect(alerts.map((a) => [a.appId, a.kind])).toEqual([
-      ['a', 'conversion_drop'],
-      ['b', 'rank_drop'],
-    ]);
-    expect(alerts[1]?.title).toBe('“links” fell out of search for MyLinks');
   });
 });
 

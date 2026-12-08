@@ -19,7 +19,11 @@ export function pullRequestExecutors(
   return {
     [PR_STEP]: async (raw) => {
       const step = PrStepSchema.parse(raw);
-      if (!repoPath) throw appError('NOT_FOUND', 'This app has no linked code folder.');
+      if (!repoPath)
+        throw appError(
+          'NOT_FOUND',
+          'This app has no linked code folder. Link one from the app’s ⋯ menu → Link code folder.',
+        );
       const ref = `refs/heads/${step.branch}`;
       const sha = (
         await run.git(repoPath, ['rev-parse', '--verify', '--quiet', ref]).catch(() => '')

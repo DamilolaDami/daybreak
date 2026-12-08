@@ -15,6 +15,8 @@ import {
 } from '@daybreak/contracts';
 import { FERNLY, apps } from './apps';
 import { fernlyInsights, releaseChat } from './ship';
+import { asoImpact, asoPopularity } from './aso-impact';
+import { asoMarkets } from './markets';
 import { appInfo } from './app-info';
 import { activity } from './activity';
 import { frameFromUrl, openFromUrl, updateStatus } from './frame';
@@ -38,6 +40,8 @@ const [replyPlan] = plans as [Plan, ...Plan[]];
 const [firstReview] = reviews as [Review, ...Review[]];
 const queued = { queued: 0 };
 const applied = new Map<string, Plan>();
+/** Code folders linked or unlinked in this session. */
+const repos = new Map<string, string | null>();
 const plan = (id?: string) =>
   (id && applied.get(id)) || (plans.find((p) => p.id === id) ?? replyPlan);
 
@@ -58,7 +62,14 @@ const handlers: Handlers = {
   }),
   'app.setTheme': () => ok,
   'app.copyText': () => ok,
-  'apps.list': () => apps,
+  'apps.list': () =>
+    apps.map((a) => (repos.has(a.id) ? { ...a, repoPath: repos.get(a.id) ?? null } : a)),
+  'apps.setRepo': (i) => {
+    repos.set(i.appId, i.repoPath);
+    const app = apps.find((a) => a.id === i.appId) ?? apps[0];
+    return { ...app, repoPath: i.repoPath };
+  },
+  'dialog.pickFolder': () => ({ path: '/Users/you/code/kiln' }),
   'credentials.list': () => credentials,
   'brief.daily': () => dailyBrief,
   'brief.refresh': () => dailyBrief,
@@ -77,6 +88,13 @@ const handlers: Handlers = {
   'aso.insights': (i) =>
     i.appId === FERNLY ? fernlyInsights : { audit: null, ideas: [], experiments: [], notes: [] },
   'aso.sync': () => ({ queued: false }),
+  'aso.markets': (i) => asoMarkets(i.appId),
+  'aso.impact': (i) => asoImpact(i.appId, changes(FERNLY)[0]),
+  // ?popularity=off shows the optional Apple Ads setup instead.
+  'aso.popularity': (i) =>
+    new URLSearchParams(location.search).get('popularity') === 'off'
+      ? { connected: false, country: i.country, week: null, terms: [], error: null }
+      : asoPopularity(i),
   'crashes.all': () => crashOverview,
   'crashes.list': (i) => crashList(i.appId),
   'crashes.sync': () => queued,
@@ -137,6 +155,7 @@ const handlers: Handlers = {
   'activity.snapshot': () => activity,
   'store.appInfo': () => appInfo,
   'appInfo.propose': () => plans[0],
+  'listing.propose': () => plans[0],
   'release.candidates': () => [],
   'store.catalog': () => ({ groups: [] }),
   'screenshots.list': () => ({

@@ -177,3 +177,79 @@ describe('TextArea', () => {
     await noAxeViolations(container);
   });
 });
+
+describe('press feedback', () => {
+  it('holds the pressed look long enough to show, even for an instant tap', () => {
+    vi.useFakeTimers();
+    const onPointerDown = vi.fn();
+    const onClick = vi.fn();
+    render(
+      <Button onPointerDown={onPointerDown} onClick={onClick}>
+        Save
+      </Button>,
+    );
+    const b = screen.getByRole('button', { name: 'Save' });
+    expect(b.classList.contains('press')).toBe(true);
+    fireEvent.pointerDown(b, { button: 0 });
+    fireEvent.pointerUp(b, { button: 0 });
+    fireEvent.click(b);
+    expect(b.hasAttribute('data-pressed')).toBe(true);
+    expect(onPointerDown).toHaveBeenCalledOnce();
+    expect(onClick).toHaveBeenCalledOnce();
+    act(() => vi.advanceTimersByTime(100));
+    expect(b.hasAttribute('data-pressed')).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('does not press a disabled button or an icon button on a right click', () => {
+    render(
+      <>
+        <Button disabledReason="Nothing to save">Save</Button>
+        <IconButton label="Refresh">
+          <Icon />
+        </IconButton>
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    fireEvent.pointerDown(save, { button: 0 });
+    expect(save.hasAttribute('data-pressed')).toBe(false);
+    const refresh = screen.getByRole('button', { name: 'Refresh' });
+    fireEvent.pointerDown(refresh, { button: 2 });
+    expect(refresh.hasAttribute('data-pressed')).toBe(false);
+    fireEvent.pointerDown(refresh, { button: 0 });
+    expect(refresh.hasAttribute('data-pressed')).toBe(true);
+  });
+
+  it('dips on Enter and Space from the keyboard, once per press', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onClick = vi.fn();
+    render(<Button onClick={onClick}>Save</Button>);
+    const b = screen.getByRole('button', { name: 'Save' });
+    b.focus();
+    await user.keyboard('{Enter>}');
+    expect(b.hasAttribute('data-pressed')).toBe(true);
+    await user.keyboard('{/Enter}');
+    act(() => vi.advanceTimersByTime(100));
+    expect(b.hasAttribute('data-pressed')).toBe(false);
+    expect(onClick).toHaveBeenCalledOnce();
+    await user.keyboard('{ >}');
+    expect(b.hasAttribute('data-pressed')).toBe(true);
+    await user.keyboard('{/ }');
+    act(() => vi.advanceTimersByTime(100));
+    expect(b.hasAttribute('data-pressed')).toBe(false);
+    expect(onClick).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('lets go when focus leaves mid-press', () => {
+    vi.useFakeTimers();
+    render(<Button>Open</Button>);
+    const b = screen.getByRole('button', { name: 'Open' });
+    fireEvent.keyDown(b, { key: 'Enter' });
+    fireEvent.blur(b);
+    act(() => vi.advanceTimersByTime(100));
+    expect(b.hasAttribute('data-pressed')).toBe(false);
+    vi.useRealTimers();
+  });
+});

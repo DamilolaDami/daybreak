@@ -1,3 +1,4 @@
+import { useRepoLink } from '../apps/repo-link-store';
 import type { App } from '@daybreak/contracts';
 import { Button } from '@daybreak/ui';
 import { useApps } from '../../lib/ipc';
@@ -73,7 +74,17 @@ export function AppsSettings() {
                         Code: <Mono>{a.repoPath}</Mono>
                       </>
                     ) : (
-                      'No code folder linked'
+                      <>
+                        No code folder linked ·{' '}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="-my-1 align-baseline"
+                          onClick={() => useRepoLink.getState().open(a.id)}
+                        >
+                          Link code folder
+                        </Button>
+                      </>
                     )}
                   </span>
                 </>

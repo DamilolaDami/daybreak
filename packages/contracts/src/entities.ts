@@ -395,7 +395,7 @@ export type PlanRun = z.infer<typeof PlanRunSchema>;
 /** What the UI is allowed to know about a secret. Never the value. */
 export const CredentialSummarySchema = z.object({
   id: z.string(),
-  kind: z.enum(['asc', 'play', 'sentry', 'revenuecat', 'github', 'llm']),
+  kind: z.enum(['asc', 'play', 'sentry', 'revenuecat', 'github', 'llm', 'apple_ads']),
   label: z.string(),
   last4: z.string().length(4),
   /** Non-secret description, e.g. "Key 2X9R4HXF34 · Issuer 69a6de7f…". */

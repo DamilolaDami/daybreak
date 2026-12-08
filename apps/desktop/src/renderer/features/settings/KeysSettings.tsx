@@ -9,6 +9,7 @@ import { VendorNumberForm } from '../sales/VendorNumberForm';
 import { PlayReportsForm } from '../sales/PlayReportsForm';
 import { RevenueCatForm } from './RevenueCatForm';
 import { SentryForm } from './SentryForm';
+import { AppleAdsForm } from './AppleAdsForm';
 import { Group, Mono, Page, Row, Status } from './parts';
 
 const KIND: Record<CredentialSummary['kind'], string> = {
@@ -18,6 +19,7 @@ const KIND: Record<CredentialSummary['kind'], string> = {
   revenuecat: 'RevenueCat',
   github: 'GitHub',
   llm: 'Model API',
+  apple_ads: 'Apple Ads',
 };
 
 const date = (ms: number) =>
@@ -72,7 +74,11 @@ export function KeysSettings() {
                     {KIND[k.kind]} · <Mono>•••• {k.last4}</Mono>
                     <span className="block">{k.detail}</span>
                     <span className="block">
-                      {users.length ? `Used by ${users.join(', ')}` : 'Not used by any app yet'}
+                      {k.kind === 'apple_ads'
+                        ? 'Used for search popularity on every app'
+                        : users.length
+                          ? `Used by ${users.join(', ')}`
+                          : 'Not used by any app yet'}
                     </span>
                   </>
                 }
@@ -89,6 +95,7 @@ export function KeysSettings() {
       </Group>
       <RevenueCatGroup />
       <SentryGroup />
+      <AppleAdsGroup />
     </Page>
   );
 }
@@ -175,6 +182,31 @@ function SentryGroup() {
         >
           <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
             Add Sentry token
+          </Button>
+        </Row>
+      )}
+    </Group>
+  );
+}
+
+function AppleAdsGroup() {
+  const [adding, setAdding] = useState(false);
+  return (
+    <Group
+      title="Search popularity"
+      footer="Optional. Apple Ads shows how often each tracked keyword is searched, from Apple’s own data. Daybreak only reads it."
+    >
+      {adding ? (
+        <div className="px-4 py-4">
+          <AppleAdsForm onDone={() => setAdding(false)} />
+        </div>
+      ) : (
+        <Row
+          label="Apple Ads"
+          description="Connect an Apple Ads API user with its private key (.pem)."
+        >
+          <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+            Add Apple Ads key
           </Button>
         </Row>
       )}
