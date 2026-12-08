@@ -7,6 +7,8 @@ import { call, useApps, useAsoOverview } from '../../lib/ipc';
 import { useUi } from '../../lib/ui-store';
 import { PlanAppIcon, useAppLookup } from '../plans/plan-app';
 import { Banner } from './AsoTab';
+import { AnswerLine } from './Chapter';
+import { overviewAnswer } from './chapters';
 import { change, compact, Delta, Panel, rate } from './parts';
 
 /** Search & ASO across every app: who's slipping, what's moving, who you keep meeting. */
@@ -18,6 +20,7 @@ export function AsoOverview() {
   const [error, setError] = useState<string | null>(null);
   const openPlans = useUi((s) => s.openPlans);
   const off = o?.apps.filter((a) => a.setup === 'off') ?? [];
+  const headline = o ? overviewAnswer(o) : null;
 
   const syncAll = async () => {
     setBusy('sync');
@@ -43,13 +46,12 @@ export function AsoOverview() {
       <ConnectionBanner sources={['analytics', 'keywords']} inline />
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em]">
+          <h1 className="text-[28px] leading-[1.1] font-bold tracking-[-0.035em]">
             Search &amp; ASO
           </h1>
           <p className="mt-1 text-[12.5px] text-fg-muted">
-            How people find each app on the App Store, and where it ranks in search. Numbers cover
-            the last 30 days; the green or red % is the change from the 30 days before. Open an app
-            to see what to do next.
+            How people find each app on the App Store · last 30 days vs the 30 before · open an app
+            to see what to do next
           </p>
         </div>
         <Button
@@ -83,6 +85,8 @@ export function AsoOverview() {
           }
         />
       )}
+
+      {headline && <AnswerLine answer={headline} className="text-[15px]" />}
 
       {o ? (
         <Body o={o} />

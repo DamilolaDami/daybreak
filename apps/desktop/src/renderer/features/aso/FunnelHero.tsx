@@ -71,14 +71,6 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
   return (
     <>
       <Hero>
-        <div className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h3 id="aso-traffic" className="text-[15px] font-semibold tracking-[-0.01em]">
-            Traffic, last {days} days
-          </h3>
-          <p className="text-[12.5px] text-fg-muted">
-            The green or red % is the change from the {days} days before.
-          </p>
-        </div>
         <div className="grid grid-cols-1 gap-y-6 @3xl:grid-cols-[1fr_auto_1fr_auto_1fr]">
           {STAGES.map((s, i) => (
             <Stage
@@ -111,9 +103,9 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
           className="rounded-[22px] border border-border bg-card px-6 pt-5 pb-4"
         >
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h3 className="min-w-0 flex-1 basis-48 text-[15px] font-semibold">
+            <h4 className="min-w-0 flex-1 basis-48 text-[15px] font-semibold">
               {current?.chart} per day
-            </h3>
+            </h4>
             <Segmented
               label="Chart"
               value={series}
@@ -138,9 +130,9 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
           aria-labelledby="aso-sources"
           className="rounded-[22px] border border-border bg-card px-6 py-5"
         >
-          <h3 id="aso-sources" className="text-[15px] font-semibold">
+          <h4 id="aso-sources" className="text-[15px] font-semibold">
             How people find you
-          </h3>
+          </h4>
           <p className="mt-0.5 text-[12.5px] text-fg-muted">
             Where the people who saw {app.name} were. The bar is each one’s share; the % is how many
             of the visitors from there downloaded.
@@ -187,8 +179,6 @@ export function FunnelHero({ app, f, days }: { app: App; f: AsoFunnel; days: num
 function Hero({ children }: { children: ReactNode }) {
   return (
     <section
-      id="aso-funnel"
-      tabIndex={-1}
       aria-label="App Store traffic"
       className="rounded-[26px] border border-border bg-card px-8 py-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-32px_rgb(0_0_0/0.25)]"
     >

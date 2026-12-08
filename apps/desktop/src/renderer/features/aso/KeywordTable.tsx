@@ -6,7 +6,6 @@ import { KeywordRow } from './KeywordRow';
 import {
   arrange,
   FIRST_DIR,
-  summarize,
   type Filter,
   type Sort,
   type SortKey,
@@ -49,7 +48,6 @@ export function KeywordTable({
   const count = (f: Filter) =>
     f === 'all' ? checked.length : checked.filter((r) => zoneOf(r.rank) === f).length;
   const pending = k.keywords.filter((r) => r.checkedOn === null);
-  const said = summarize(checked, me, popularity);
   const verdicts = verdictsIn(checked, me, popularity);
 
   const header = (key: SortKey, label: string, tip: string, className?: string) => {
@@ -87,7 +85,6 @@ export function KeywordTable({
 
   return (
     <div className="mt-5">
-      {said && <p className="mb-3 text-[13px]">{said}</p>}
       <div role="group" aria-label="Show terms" className="flex flex-wrap gap-1">
         {(['all', 'top', 'close', 'back', 'none'] as const).map((f) => {
           const zone = ZONES.find((z) => z.zone === f);

@@ -2,7 +2,7 @@ import { Fragment, useId, useState, type ReactNode } from 'react';
 import type { KeywordRank, TermPopularity } from '@daybreak/contracts';
 import { Button, IconButton, cn } from '@daybreak/ui';
 import { ChevronIcon, CloseIcon } from '../../icons';
-import { compact, ZONES, zoneOf } from './parts';
+import { compact, zoneOf } from './parts';
 import { PopularityMeter } from './Popularity';
 import { ADVICE, adviceFor, COMPETITION, competitionOf, trendPoints } from './keyword-table';
 
@@ -27,7 +27,8 @@ export function KeywordRow({
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const zone = ZONES.find((z) => z.zone === zoneOf(row.rank));
+  // Top-10 ranks read darker than the rest; no extra dot needed.
+  const zone = zoneOf(row.rank);
   const competition = competitionOf(row, me);
   const level =
     popularity === null ? null : popularity === 'unlisted' ? 0 : (popularity.popularity ?? 0);
@@ -58,12 +59,11 @@ export function KeywordRow({
           {advice.verdict === 'push' ? (
             <Button
               size="sm"
-              variant="secondary"
+              variant="primary"
               tooltip="Draft a listing change that adds this term"
               onClick={onPush}
-              className="-my-1 h-7 gap-1.5 px-2.5"
+              className="-my-1 h-7 px-2.5"
             >
-              <span aria-hidden="true" className={cn('size-1.5 rounded-full', ADVICE.push.dot)} />
               Push<span className="sr-only"> “{row.keyword}”</span>
             </Button>
           ) : (
@@ -77,15 +77,20 @@ export function KeywordRow({
         )}
         <td className={cn(cell, 'text-[12.5px]')}>
           {competition ? (
-            <Dotted dot={COMPETITION[competition].dot}>{COMPETITION[competition].label}</Dotted>
+            // Plain words: the advice column already carries the row's one colored mark.
+            <span className="text-fg-muted">{COMPETITION[competition].label}</span>
           ) : (
             <span className="text-fg-muted">–</span>
           )}
         </td>
         <td className={cn(cell, 'text-right')}>
           <span className="inline-flex items-center gap-1.5">
-            {zone && <span aria-hidden="true" className={cn('size-1.5 rounded-full', zone.dot)} />}
-            <span className="text-[14px] font-bold tabular-nums">
+            <span
+              className={cn(
+                'text-[14px] tabular-nums',
+                zone === 'top' ? 'font-bold text-fg' : 'font-semibold text-fg-muted',
+              )}
+            >
               {row.rank === null ? '–' : `#${row.rank}`}
             </span>
             {row.rank === null && <span className="sr-only">not in the top 200</span>}

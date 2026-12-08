@@ -59,9 +59,10 @@ export function RankBoard({ app }: { app: App }) {
 
   return (
     <Panel
-      labelledBy="aso-keywords"
-      title="Where you rank in search"
-      hint={`${app.name}’s place in App Store results for the words you track. The top 10 is what people see without scrolling. Results differ by country${k?.checking ? '. Checking now…' : '; checked once a day.'}`}
+      labelledBy="aso-ranks"
+      level={4}
+      title="Your search terms"
+      hint={`Where ${app.name} ranks in App Store results for each one. #1 is the top result; results differ by country${k?.checking ? '. Checking now…' : ' and are checked once a day.'}`}
       action={
         <Select
           label="Country"

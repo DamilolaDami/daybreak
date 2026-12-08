@@ -205,28 +205,3 @@ export function adviceFor(
     why: 'Far back for now. Track it a few weeks before changing your listing for it.',
   };
 }
-
-/** One sentence above the table: how many are on the first screen, and which to push. */
-export function summarize(
-  rows: KeywordRank[],
-  me: string | null,
-  popularity: Map<string, TermPopularity> | null,
-): string | null {
-  if (rows.length === 0) return null;
-  const top = rows.filter((r) => zoneOf(r.rank) === 'top').length;
-  const push = rows
-    .filter(
-      (r) =>
-        adviceFor(
-          r,
-          competitionOf(r, me),
-          popularity ? (popularity.get(r.keyword)?.popularity ?? 0) : null,
-        ).verdict === 'push',
-    )
-    .map((r) => `“${r.keyword}”`);
-  const first = `${top} of ${rows.length} on the first screen.`;
-  if (push.length === 0) return `${first} Nothing to push right now.`;
-  const list =
-    push.length === 1 ? push[0] : `${push.slice(0, -1).join(', ')} and ${push.at(-1) ?? ''}`;
-  return `${first} Worth pushing: ${list}.`;
-}

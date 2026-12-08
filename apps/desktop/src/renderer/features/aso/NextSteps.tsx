@@ -96,10 +96,16 @@ export function nextSteps(input: {
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-const DOT: Record<NextStep['tone'], string> = {
-  fix: 'bg-danger',
-  good: 'bg-success',
-  info: 'bg-accent',
+// The step number carries the tone, so each row has one colored mark, not two.
+const NUM: Record<NextStep['tone'], string> = {
+  fix: 'text-danger',
+  good: 'text-success',
+  info: 'text-accent',
+};
+const TONE: Record<NextStep['tone'], string> = {
+  fix: 'Needs a fix: ',
+  good: 'Good news: ',
+  info: '',
 };
 
 /** "Start here": the top of the Search & ASO tab. */
@@ -114,29 +120,44 @@ export function NextSteps({ app, funnel }: { app: App; funnel: AsoFunnel | undef
   return (
     <section
       aria-labelledby="aso-next"
-      className="rounded-[22px] border border-border bg-card px-6 py-5"
+      className="rounded-[22px] border border-border bg-card bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_6%,transparent),transparent_70%)] px-6 py-5"
     >
-      <h3 id="aso-next" className="text-[15px] font-semibold tracking-[-0.01em]">
-        Start here
-      </h3>
-      <p className="mt-0.5 text-[12.5px] text-fg-muted">
-        This page shows how people find {app.name} on the App Store and what to change so more of
-        them download it.
-      </p>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h3 id="aso-next" className="text-[15px] font-semibold tracking-[-0.01em]">
+          Start here
+        </h3>
+        <p className="text-[12.5px] text-fg-muted">
+          {steps.length === 0
+            ? 'Nothing needs you right now'
+            : `${steps.length} ${steps.length === 1 ? 'thing' : 'things'} worth doing for ${app.name}, most important first`}
+        </p>
+      </div>
       {steps.length === 0 ? (
-        <p className="mt-3 text-[13px]">
+        <p className="mt-3 text-[13.5px]">
           Nothing needs you right now. The numbers below update every day.
         </p>
       ) : (
-        <ol className="mt-3 flex flex-col divide-y divide-border">
-          {steps.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-3 py-2.5">
+        <ol className="mt-3 flex flex-col">
+          {steps.map((s, i) => (
+            <li
+              key={s.id}
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border py-3 first:border-t-0 first:pt-1"
+            >
               <span
                 aria-hidden="true"
-                className={cn('size-2 shrink-0 rounded-full', DOT[s.tone])}
-              />
-              <p className="min-w-0 flex-1 basis-64 text-[13.5px]">{s.text}</p>
-              <Button size="sm" variant="secondary" onClick={() => jump(s.target)}>
+                className={cn('w-5 font-mono text-[15px] font-semibold tabular-nums', NUM[s.tone])}
+              >
+                {i + 1}
+              </span>
+              <p className={cn('min-w-0 flex-1 basis-64 text-[14px]', i === 0 && 'font-medium')}>
+                <span className="sr-only">{TONE[s.tone]}</span>
+                {s.text}
+              </p>
+              <Button
+                size="sm"
+                variant={i === 0 ? 'primary' : 'secondary'}
+                onClick={() => jump(s.target)}
+              >
                 {s.action}
               </Button>
             </li>

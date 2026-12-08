@@ -71,7 +71,8 @@ function ListingCheck({ app, audit }: { app: App; audit: ListingAudit }) {
 
   return (
     <Panel
-      labelledBy="aso-audit"
+      labelledBy="aso-check"
+      level={4}
       title="Check your listing"
       hint={`App Store search reads only these three fields; your description doesn’t count. ${audit.version === 'next' ? 'Showing the version you’re preparing, which goes live with your next release.' : 'Showing the live version.'} Fix what’s marked in red first.`}
     >
@@ -233,6 +234,7 @@ function Ideas({ app, ideas }: { app: App; ideas: KeywordIdea[] }) {
   return (
     <Panel
       labelledBy="aso-ideas"
+      level={4}
       title="Search terms to try"
       hint="Tracking a term only checks your rank for it every day; your listing doesn’t change. Track first, then put the ones that look promising in your listing."
     >
@@ -318,6 +320,7 @@ function Tests({ list }: { list: Experiment[] }) {
   return (
     <Panel
       labelledBy="aso-tests"
+      level={4}
       title="Product page tests"
       hint="A/B tests of your App Store page, run in App Store Connect. Apple shows results only there; each test’s start and end is marked on the chart above."
     >

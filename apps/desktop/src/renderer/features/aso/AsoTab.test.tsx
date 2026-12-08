@@ -313,15 +313,15 @@ it('names the page’s four parts in a bar that jumps to each by keyboard', asyn
   await screen.findByRole('heading', { name: 'Check your listing' });
   const bar = screen.getByRole('navigation', { name: 'Parts of this page' });
   const parts = Array.from(bar.querySelectorAll('button')).map((b) => b.textContent);
-  expect(parts).toEqual(['1Traffic', '2Search ranks', '3Your listing', '4Changes']);
+  expect(parts).toEqual(['01Traffic', '02Search ranks', '03Your listing', '04Changes']);
   const user = userEvent.setup();
   screen.getByRole('button', { name: /Search ranks/ }).focus();
   await user.tab();
-  expect(document.activeElement?.textContent).toBe('3Your listing');
+  expect(document.activeElement?.textContent).toBe('03Your listing');
   const tip = document.getElementById(
     document.activeElement?.getAttribute('aria-describedby') ?? '',
   );
-  expect(tip?.textContent).toContain('What App Store search reads');
+  expect(tip?.textContent).toContain('What should you change?');
   expect(tip?.hasAttribute('data-open')).toBe(true);
   await user.keyboard('{Enter}');
   expect(document.activeElement?.id).toBe('aso-audit');
@@ -344,7 +344,7 @@ it('explains App Store search to a newcomer behind one keyboard toggle', async (
   await user.keyboard('{Enter}');
   expect(toggle.getAttribute('aria-expanded')).toBe('true');
   expect(primer?.hidden).toBe(false);
-  expect(screen.getByText('Traffic, last 30 days')).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 3, name: 'Are people finding you?' })).toBeTruthy();
   expect(
     (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([]);

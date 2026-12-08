@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { KeywordRank, TermPopularity } from '@daybreak/contracts';
-import { adviceFor, arrange, competitionOf, summarize, trendPoints } from './keyword-table';
+import { adviceFor, arrange, competitionOf, trendPoints } from './keyword-table';
 
 const ME = 'me';
 const top = (ratings: number[], me?: number) =>
@@ -81,16 +81,6 @@ it('sorts by any column with empty values last either way, and filters by zone',
   expect(
     arrange(rows, { sort: { key: 'rank', dir: 'asc' }, filter: 'close', me: ME, popularity: null }),
   ).toEqual([rows[3]]);
-});
-
-it('sums up the first screen and the terms worth pushing', () => {
-  expect(summarize([row('a', 3), row('b', 15), row('c', 22)], ME, null)).toBe(
-    '1 of 3 on the first screen. Worth pushing: “b” and “c”.',
-  );
-  expect(summarize([row('a', 3)], ME, null)).toBe(
-    '1 of 1 on the first screen. Nothing to push right now.',
-  );
-  expect(summarize([], ME, null)).toBeNull();
 });
 
 it('draws better ranks higher and needs two days of history', () => {

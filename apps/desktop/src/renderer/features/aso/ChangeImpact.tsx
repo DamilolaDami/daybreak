@@ -25,8 +25,9 @@ export function ChangeImpact({ app }: { app: App }) {
   const shown = all ? changes : changes.slice(0, SHOWN);
   return (
     <Panel
-      labelledBy="aso-impact"
-      title="Did it work?"
+      labelledBy="aso-did"
+      level={4}
+      title="Changes you applied"
       hint="Each change you applied to the listing or shipped, two weeks before vs the days since. Search moves for many reasons, so read this as a hint, not proof."
     >
       {q.isPending ? (

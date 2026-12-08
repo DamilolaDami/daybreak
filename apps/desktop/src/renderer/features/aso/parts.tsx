@@ -62,7 +62,10 @@ export const ZONES: { zone: Zone; title: string; hint: string; dot: string }[] =
   },
 ];
 
-/** A section card: title, optional hint and action, then its content. */
+/**
+ * A card: title, optional hint and action, then its content. On the
+ * Search & ASO tab cards sit inside chapters, so their titles are h4 there.
+ */
 export function Panel({
   title,
   hint,
@@ -70,6 +73,7 @@ export function Panel({
   children,
   className,
   labelledBy,
+  level = 3,
 }: {
   title: ReactNode;
   hint?: ReactNode;
@@ -77,7 +81,9 @@ export function Panel({
   children: ReactNode;
   className?: string;
   labelledBy: string;
+  level?: 3 | 4;
 }) {
+  const H = level === 4 ? 'h4' : 'h3';
   return (
     <section
       aria-labelledby={labelledBy}
@@ -85,9 +91,9 @@ export function Panel({
     >
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h3 id={labelledBy} className="text-[15px] font-semibold tracking-[-0.01em]">
+          <H id={labelledBy} className="text-[15px] font-semibold tracking-[-0.01em]">
             {title}
-          </h3>
+          </H>
           {hint && <p className="mt-0.5 max-w-[68ch] text-[12.5px] text-fg-muted">{hint}</p>}
         </div>
         {action}

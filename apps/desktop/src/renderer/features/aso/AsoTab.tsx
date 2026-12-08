@@ -3,11 +3,19 @@ import type { App } from '@daybreak/contracts';
 import { Button, cn } from '@daybreak/ui';
 import { ChartIcon, RefreshIcon, SparkIcon } from '../../icons';
 import { askAgent } from '../../lib/agent-store';
-import { useAsoFunnel, useSyncAso } from '../../lib/ipc';
+import {
+  useAsoFunnel,
+  useAsoImpact,
+  useAsoInsights,
+  useAsoKeywords,
+  useSyncAso,
+} from '../../lib/ipc';
 import { ago } from '../../lib/time';
 import { Segmented } from '../app/Segmented';
 import { AsoInsights, ProductPageTests } from './AsoInsights';
 import { ChangeImpact } from './ChangeImpact';
+import { Chapter } from './Chapter';
+import { answers, CHAPTERS, type ChapterId } from './chapters';
 import { FunnelHero } from './FunnelHero';
 import { NextSteps } from './NextSteps';
 import { RankBoard } from './RankBoard';
@@ -18,23 +26,40 @@ export { rate } from './parts';
 type Period = 7 | 30 | 90;
 
 /**
- * Search & ASO for one app. "Start here" says what to do; then four parts,
- * named in the sticky bar in the same order: Traffic (the funnel), Search
- * ranks, Your listing (check + terms to try), and Changes (did it work,
- * product page tests). Cause before effect: what you could change comes
- * before how past changes went.
+ * Search & ASO for one app, as a short report. The header and "Start here"
+ * say what to do; then four chapters, each a question with a one-sentence
+ * answer before the detail: are people finding you, where you show up in
+ * search, what to change, and whether past changes worked. The floating bar
+ * names the same four and jumps between them.
  */
 export function AsoTab({ app }: { app: App }) {
   const [days, setDays] = useState<Period>(30);
   const q = useAsoFunnel(app.id, days);
   const sync = useSyncAso();
   const f = q.data;
+  const said = answers({
+    name: app.name,
+    days,
+    funnel: f,
+    keywords: useAsoKeywords(app.id).data,
+    insights: useAsoInsights(app.id).data,
+    impact: useAsoImpact(app.id).data,
+  });
+  const chapter = (id: ChapterId, children: ReactNode) => {
+    const i = CHAPTERS.findIndex((c) => c.id === id);
+    const c = CHAPTERS[i];
+    return c ? (
+      <Chapter id={id} n={i + 1} label={c.label} question={c.question} answer={said[id]}>
+        {children}
+      </Chapter>
+    ) : null;
+  };
   return (
     // Sections stop below the sticky bar when jumped to.
-    <div className="flex w-full max-w-[1080px] flex-col gap-6 px-8 pt-7 pb-14 [&_section]:scroll-mt-16">
+    <div className="flex w-full max-w-[1080px] flex-col gap-6 px-8 pt-8 pb-20 [&_section]:scroll-mt-20">
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[20px] leading-tight font-bold tracking-[-0.02em]">
+          <h2 className="text-[28px] leading-[1.1] font-bold tracking-[-0.035em]">
             Search &amp; ASO
           </h2>
           <p className="mt-1 text-[12.5px] text-fg-muted">
@@ -82,25 +107,33 @@ export function AsoTab({ app }: { app: App }) {
       </header>
       <NextSteps app={app} funnel={f} />
       <SectionNav />
-      {f ? (
-        <FunnelHero app={app} f={f} days={days} />
-      ) : q.isError ? (
-        <Banner
-          tone="danger"
-          title="Couldn’t read App Store analytics"
-          body="Something went wrong reading saved reports."
-        />
-      ) : (
-        <div
-          aria-busy="true"
-          aria-label="Loading analytics"
-          className="h-[220px] animate-pulse rounded-[26px] bg-fg/[0.05] motion-reduce:animate-none"
-        />
+      {chapter(
+        'aso-funnel',
+        f ? (
+          <FunnelHero app={app} f={f} days={days} />
+        ) : q.isError ? (
+          <Banner
+            tone="danger"
+            title="Couldn’t read App Store analytics"
+            body="Something went wrong reading saved reports."
+          />
+        ) : (
+          <div
+            aria-busy="true"
+            aria-label="Loading analytics"
+            className="h-[220px] animate-pulse rounded-[26px] bg-fg/[0.05] motion-reduce:animate-none"
+          />
+        ),
       )}
-      <RankBoard app={app} />
-      <AsoInsights app={app} />
-      <ChangeImpact app={app} />
-      <ProductPageTests app={app} />
+      {chapter('aso-keywords', <RankBoard app={app} />)}
+      {chapter('aso-audit', <AsoInsights app={app} />)}
+      {chapter(
+        'aso-impact',
+        <>
+          <ChangeImpact app={app} />
+          <ProductPageTests app={app} />
+        </>,
+      )}
     </div>
   );
 }

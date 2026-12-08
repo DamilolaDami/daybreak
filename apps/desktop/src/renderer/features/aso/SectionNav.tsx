@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, cn } from '@daybreak/ui';
+import { CHAPTERS } from './chapters';
 
-/** The four parts of the Search & ASO page, in page order, by heading id. */
-export const SECTIONS = [
-  { id: 'aso-funnel', label: 'Traffic', hint: 'How many people see, visit and download' },
-  { id: 'aso-keywords', label: 'Search ranks', hint: 'Where you rank for the words you track' },
-  { id: 'aso-audit', label: 'Your listing', hint: 'What App Store search reads, and ideas to add' },
-  { id: 'aso-impact', label: 'Changes', hint: 'Whether what you changed helped, and page tests' },
-] as const;
+const SECTIONS = CHAPTERS;
 
 /**
  * Scroll to a section and move focus there, so keyboard users land on it too.
@@ -55,7 +50,11 @@ export function SectionNav() {
     let frame = 0;
     const measure = () => {
       frame = 0;
-      const line = (bar.current?.getBoundingClientRect().bottom ?? 0) + 24;
+      // A part is "being read" once its top passes a third of the way down the
+      // view: by then it fills most of the screen, even if its heading hasn't
+      // reached the bar yet.
+      const view = scroller(bar.current)?.getBoundingClientRect();
+      const line = view ? view.top + view.height / 3 : window.innerHeight / 3;
       let current: string = SECTIONS[0].id;
       let last: string | null = null;
       for (const s of SECTIONS) {
@@ -65,7 +64,7 @@ export function SectionNav() {
         last = s.id;
         if (box.getBoundingClientRect().top <= line) current = s.id;
       }
-      // At the very bottom the last part may never reach the top; it's the one being read.
+      // At the very bottom the last part may never reach the line; it's the one being read.
       const page = scroller(bar.current);
       if (last && page && page.scrollTop + page.clientHeight >= page.scrollHeight - 4)
         current = last;
@@ -82,33 +81,43 @@ export function SectionNav() {
   }, []);
 
   return (
+    // A floating control rather than a full-width strip: it sits on the page
+    // background at any window width, and the current part reads at a glance.
     <nav
       ref={bar}
       aria-label="Parts of this page"
-      className="sticky top-0 z-10 -mx-8 -mb-2 flex flex-wrap items-center gap-1 border-b border-border bg-bg/90 px-8 py-2 backdrop-blur"
+      className="sticky top-3 z-10 flex flex-wrap items-center gap-0.5 self-start rounded-xl border border-border bg-card/95 p-1 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_8px_24px_-12px_rgb(0_0_0/0.2)] backdrop-blur"
     >
-      {SECTIONS.map((s, i) => (
-        <Button
-          key={s.id}
-          variant="ghost"
-          size="sm"
-          tooltip={s.hint}
-          aria-current={active === s.id ? 'true' : undefined}
-          className={cn(
-            'text-[12.5px]',
-            active === s.id ? 'bg-fg/[0.07] text-fg' : 'text-fg-muted',
-          )}
-          onClick={() => {
-            setActive(s.id);
-            jump(s.id);
-          }}
-        >
-          <span aria-hidden="true" className="text-fg-muted tabular-nums">
-            {i + 1}
-          </span>
-          {s.label}
-        </Button>
-      ))}
+      {SECTIONS.map((s, i) => {
+        const on = active === s.id;
+        return (
+          <Button
+            key={s.id}
+            variant="ghost"
+            size="sm"
+            tooltip={s.question}
+            aria-current={on ? 'true' : undefined}
+            className={cn(
+              'h-7 rounded-lg px-2.5 text-[12.5px]',
+              on
+                ? 'bg-accent/[0.12] font-semibold text-accent hover:bg-accent/[0.16] hover:text-accent'
+                : 'text-fg-muted',
+            )}
+            onClick={() => {
+              setActive(s.id);
+              jump(s.id);
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className={cn('font-mono tabular-nums', on ? '' : 'opacity-60')}
+            >
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            {s.label}
+          </Button>
+        );
+      })}
     </nav>
   );
 }
