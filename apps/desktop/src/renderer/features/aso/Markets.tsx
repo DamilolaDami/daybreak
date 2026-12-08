@@ -1,11 +1,10 @@
 import type { App, AsoMarkets, Market } from '@daybreak/contracts';
-import { Button, cn } from '@daybreak/ui';
+import { cn } from '@daybreak/ui';
 import { askAgent } from '../../lib/agent-store';
 import { useAsoMarkets } from '../../lib/ipc';
 import { Flag } from './Flag';
-import { compact, Panel } from './parts';
-
-const pct = (v: number) => `${Math.round(v * 100)}%`;
+import { Panel } from './parts';
+import { CoverageStrip, coverage, GapCard, pct, STRIPES } from './MarketsParts';
 
 const list = (names: string[]) =>
   names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
@@ -66,39 +65,24 @@ export function Markets({ app }: { app: App }) {
       labelledBy="aso-markets"
       level={4}
       title="Where they are"
-      hint={marketsAnswer(app.name, m)}
+      hint={`By App Store country, over the last ${m.days} days. ${m.locales === null ? marketsAnswer(app.name, m) : ''}`.trim()}
     >
+      <Coverage name={app.name} m={m} />
+      <CoverageStrip m={m} />
       {gaps.length > 0 && (
-        <ul className="mt-4 flex flex-col gap-2">
+        <ul className="mt-6 grid gap-3 @2xl:grid-cols-2">
           {gaps.map((g) => (
-            <li
+            <GapCard
               key={g.territory}
-              className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-1/60 px-4 py-3"
-            >
-              <Flag code={g.code} className="h-4 w-6" />
-              <p className="min-w-0 flex-1 basis-64 text-[13px]">
-                <span className="font-semibold">{g.name}</span>{' '}
-                <span className="text-fg-muted">
-                  {pct(g.share)} of views.{' '}
-                  {g.conversion !== null && m.localizedConversion !== null
-                    ? `${pct(g.conversion)} of visitors there download, against ${pct(m.localizedConversion)} where your page is in their language.`
-                    : `Your page there isn’t in ${g.language}.`}
-                </span>
-              </p>
-              <Button
-                size="sm"
-                variant="secondary"
-                tooltip="The agent drafts it as a plan; nothing changes until you approve"
-                onClick={() => translate(app, g)}
-              >
-                Translate into {g.language}
-              </Button>
-            </li>
+              gap={g}
+              base={m.localizedConversion}
+              onTranslate={() => translate(app, g)}
+            />
           ))}
         </ul>
       )}
 
-      <table className="mt-4 w-full border-collapse text-[13px]">
+      <table className="mt-6 w-full border-collapse text-[13px]">
         <caption className="sr-only">
           Countries by share of views over the last {m.days} days
         </caption>
@@ -107,7 +91,7 @@ export function Markets({ app }: { app: App }) {
             <th scope="col" className="pb-2 text-left font-medium">
               Country
             </th>
-            <th scope="col" className="w-20 pb-2 text-right font-medium">
+            <th scope="col" className="w-32 pb-2 text-right font-medium">
               Share
             </th>
             <th scope="col" className="w-24 pb-2 text-right font-medium">
@@ -128,8 +112,23 @@ export function Markets({ app }: { app: App }) {
                 </span>
               </th>
               <td className="py-2 text-right tabular-nums">
-                <span className="font-semibold">{pct(x.share)}</span>
-                <span className="ml-1.5 text-[11.5px] text-fg-muted">{compact(x.impressions)}</span>
+                <span className="inline-flex items-center justify-end gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-fg/[0.06] @xl:block"
+                  >
+                    <span
+                      className={cn(
+                        'block h-full rounded-full',
+                        x.localized ? 'bg-accent/80' : STRIPES,
+                      )}
+                      style={{
+                        width: `${Math.max(4, (x.share / (m.markets[0]?.share || 1)) * 100)}%`,
+                      }}
+                    />
+                  </span>
+                  <span className="w-9 font-semibold">{pct(x.share)}</span>
+                </span>
               </td>
               <td className="py-2 text-right font-semibold tabular-nums">
                 {x.conversion === null ? (
@@ -154,13 +153,36 @@ export function Markets({ app }: { app: App }) {
   );
 }
 
+/** The headline: how much of the traffic gets a page it can read. */
+function Coverage({ name, m }: { name: string; m: AsoMarkets }) {
+  if (m.locales === null) return null;
+  const c = coverage(m);
+  return (
+    <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <span className="text-[40px] leading-none font-bold tracking-[-0.035em] tabular-nums">
+        {pct(c.inLanguage)}
+      </span>
+      <span className="max-w-[42ch] text-[13px] text-fg-muted">
+        of the people who see {name} get your page in their language
+        {c.missing > 0 ? (
+          <>
+            . <span className="font-medium text-fg">{pct(c.missing)}</span> don’t.
+          </>
+        ) : (
+          '.'
+        )}
+      </span>
+    </p>
+  );
+}
+
 function PageLanguage({ market: x }: { market: Market }) {
   if (!x.language) return <span className="text-fg-muted">–</span>;
   return (
     <span className="inline-flex items-center gap-1.5">
       <span
         aria-hidden="true"
-        className={cn('size-1.5 rounded-full', x.localized ? 'bg-success' : 'bg-accent')}
+        className={cn('size-2 rounded-full', x.localized ? 'bg-accent/80' : STRIPES)}
       />
       <span className={x.localized ? 'text-fg-muted' : 'text-fg'}>
         {x.localized ? `In ${x.language}` : `Not in ${x.language}`}
