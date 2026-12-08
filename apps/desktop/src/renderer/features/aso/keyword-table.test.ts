@@ -9,6 +9,7 @@ const top = (ratings: number[], me?: number) =>
     name: i === me ? 'Me' : `App ${i}`,
     rating: 4.5,
     ratings: n,
+    iconUrl: null,
   }));
 const row = (
   keyword: string,

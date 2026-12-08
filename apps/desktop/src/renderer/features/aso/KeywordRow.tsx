@@ -3,6 +3,7 @@ import type { KeywordRank, TermPopularity } from '@daybreak/contracts';
 import { Button, IconButton, cn } from '@daybreak/ui';
 import { ChevronIcon, CloseIcon } from '../../icons';
 import { compact, zoneOf } from './parts';
+import { AppIcon } from './AppIcon';
 import { PopularityMeter } from './Popularity';
 import { ADVICE, adviceFor, COMPETITION, competitionOf, trendPoints } from './keyword-table';
 
@@ -104,11 +105,14 @@ export function KeywordRow({
         </td>
         <td className={cn(cell, 'hidden max-w-[180px] truncate text-[12.5px] @4xl:table-cell')}>
           {first ? (
-            first.id === me ? (
-              <span className="font-semibold text-accent">You</span>
-            ) : (
-              <span className="text-fg-muted">{first.name}</span>
-            )
+            <span className="inline-flex max-w-full items-center gap-2 align-middle">
+              <AppIcon url={first.iconUrl} name={first.name} size={20} />
+              {first.id === me ? (
+                <span className="font-semibold text-accent">You</span>
+              ) : (
+                <span className="truncate text-fg-muted">{first.name}</span>
+              )}
+            </span>
           ) : (
             <span className="text-fg-muted">–</span>
           )}
@@ -197,9 +201,13 @@ function TopResults({ row, me }: { row: KeywordRank; me: string | null }) {
         {row.top.map((a, i) => (
           <li
             key={a.id}
-            className={cn('flex items-baseline gap-2', a.id === me && 'font-semibold text-accent')}
+            className={cn(
+              'flex items-center gap-2 py-0.5',
+              a.id === me && 'font-semibold text-accent',
+            )}
           >
             <span className="w-5 text-right text-fg-muted tabular-nums">{i + 1}</span>
+            <AppIcon url={a.iconUrl} name={a.name} size={20} />
             <span className="min-w-0 flex-1 truncate">
               {a.id === me ? `${a.name} (you)` : a.name}
             </span>

@@ -35,10 +35,27 @@ const keywords: AsoKeywords = {
       change: 7,
       checkedOn: '2026-11-28',
       history: [],
-      top: [{ id: '9', name: 'Mealime', rating: 4.8, ratings: 50000 }],
+      top: [
+        {
+          id: '9',
+          name: 'Mealime',
+          rating: 4.8,
+          ratings: 50000,
+          iconUrl: 'https://is1-ssl.mzstatic.com/image/thumb/mealime/100x100bb.jpg',
+        },
+      ],
     },
   ],
-  competitors: [{ id: '9', name: 'Mealime', rating: 4.8, ratings: 50000, appearances: 1 }],
+  competitors: [
+    {
+      id: '9',
+      name: 'Mealime',
+      rating: 4.8,
+      ratings: 50000,
+      iconUrl: 'https://is1-ssl.mzstatic.com/image/thumb/mealime/100x100bb.jpg',
+      appearances: 1,
+    },
+  ],
   checking: false,
   lastError: null,
 };

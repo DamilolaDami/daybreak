@@ -9,6 +9,7 @@ import { PlanAppIcon, useAppLookup } from '../plans/plan-app';
 import { Banner } from './AsoTab';
 import { AnswerLine } from './Chapter';
 import { overviewAnswer } from './chapters';
+import { RivalCard } from './Competitors';
 import { change, compact, Delta, Panel, rate } from './parts';
 
 /** Search & ASO across every app: who's slipping, what's moving, who you keep meeting. */
@@ -140,18 +141,11 @@ function Body({ o }: { o: Overview }) {
         ) : (
           <ul className="mt-4 grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
             {o.sharedCompetitors.map((c) => (
-              <li key={c.id} className="rounded-xl border border-border px-3.5 py-3">
-                <p className="line-clamp-2 text-[13px] leading-snug font-medium">{c.name}</p>
-                <p className="mt-1.5 text-[12px] text-fg-muted tabular-nums">
-                  {c.rating !== null && (
-                    <span className="font-semibold text-fg">{c.rating.toFixed(1)}★ </span>
-                  )}
-                  {compact(c.ratings)} ratings
-                </p>
-                <p className="mt-0.5 truncate text-[12px] text-fg-muted">
-                  Above {c.appIds.map((id) => appFor(id)?.name ?? 'an app').join(', ')}
-                </p>
-              </li>
+              <RivalCard
+                key={c.id}
+                app={c}
+                note={`Above ${c.appIds.map((id) => appFor(id)?.name ?? 'an app').join(', ')}`}
+              />
             ))}
           </ul>
         )}

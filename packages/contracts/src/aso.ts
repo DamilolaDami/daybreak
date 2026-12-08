@@ -41,6 +41,8 @@ export const RankedAppSchema = z.object({
   name: z.string(),
   rating: z.number().nullable(),
   ratings: z.number().int().nonnegative(),
+  /** Apple's CDN artwork URL; ranks saved before icons were kept have none. */
+  iconUrl: z.string().url().nullable().default(null),
 });
 export type RankedApp = z.infer<typeof RankedAppSchema>;
 

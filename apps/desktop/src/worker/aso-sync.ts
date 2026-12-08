@@ -173,9 +173,13 @@ async function checkKeywords(app: App, deps: AsoDeps, force: boolean) {
         country: tracked.country,
         date: today,
         rank: app.ascAppId ? rankOf(results, app.ascAppId) : null,
-        raw: results
-          .slice(0, 10)
-          .map((r) => ({ id: r.id, name: r.name, rating: r.rating, ratings: r.ratings })),
+        raw: results.slice(0, 10).map((r) => ({
+          id: r.id,
+          name: r.name,
+          rating: r.rating,
+          ratings: r.ratings,
+          iconUrl: r.iconUrl,
+        })),
       });
     } catch (err) {
       healthCode = toAppError(err).code;

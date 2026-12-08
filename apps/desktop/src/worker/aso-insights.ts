@@ -42,6 +42,7 @@ export function asoOverview(deps: Deps): AsoOverview {
         name: c.name,
         rating: c.rating,
         ratings: c.ratings,
+        iconUrl: c.iconUrl ?? s?.iconUrl ?? null,
         appIds: [...new Set([...(s?.appIds ?? []), a.id])],
         appearances: (s?.appearances ?? 0) + c.appearances,
       });

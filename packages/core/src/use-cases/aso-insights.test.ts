@@ -68,10 +68,10 @@ describe('keyword ideas', () => {
       ],
       tops: [
         [
-          { id: '1', name: 'Mealime: Meal Prep Planner', rating: 4.8, ratings: 10 },
-          { id: 'me', name: 'EatWise', rating: 4, ratings: 1 },
+          { id: '1', name: 'Mealime: Meal Prep Planner', rating: 4.8, ratings: 10, iconUrl: null },
+          { id: 'me', name: 'EatWise', rating: 4, ratings: 1, iconUrl: null },
         ],
-        [{ id: '2', name: 'Prep & Grocery List', rating: 4.5, ratings: 5 }],
+        [{ id: '2', name: 'Prep & Grocery List', rating: 4.5, ratings: 5, iconUrl: null }],
       ],
       ascAppId: 'me',
       reviews: ['Love the macros view', 'macros are great', 'best macros tracker', 'great app'],
