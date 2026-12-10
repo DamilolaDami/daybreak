@@ -82,6 +82,7 @@ import { pullRequestExecutors } from './github-pr';
 import { shipExecutors } from './ship-executors';
 import { localizationExecutors } from './localization-executors';
 import { offerExecutors } from './offer-executors';
+import { storePageExecutors } from './store-page-executors';
 import { repoChangesExecutors } from './repo-changes';
 import { commandSetupExecutors, type CommandSetupDeps } from './command-setup-executors';
 import { uploadAab, uploadIpa } from './release-upload';
@@ -242,6 +243,7 @@ export async function runPlan(
     }),
     ...localizationExecutors(withAsc),
     ...offerExecutors(withAsc, ascAppId),
+    ...storePageExecutors(withAsc, ascAppId),
     [COMMAND_STEP]: (i, ctx) => {
       if (!deps.commands) throw appError('UNAVAILABLE', 'Commands can’t run here.');
       // The step id is the run id, so the chat card follows this run's output.

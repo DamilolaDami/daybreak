@@ -22,5 +22,6 @@ export * from './localization-plan';
 export * from './build-upload-plan';
 export * from './ship-plan';
 export * from './offers-plan';
+export * from './store-pages-plan';
 export * from './changes-plan';
 export * from './command-setup-plan';

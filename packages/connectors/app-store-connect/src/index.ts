@@ -368,6 +368,8 @@ export * from './itunes';
 export * from './screenshots';
 export * from './app-store-settings';
 export * from './experiments';
+export * from './app-events';
+export * from './custom-product-pages';
 export * from './localizations';
 export * from './offers';
 export * from './apple-ads';

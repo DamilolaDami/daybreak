@@ -66,6 +66,14 @@ const TITLES: Record<string, [string, string]> = {
   propose_localizations: ['Drafting translations', 'Drafted translations to review'],
   get_offers: ['Reading your subscription offers', 'Read your subscription offers'],
   propose_offers: ['Drafting offers', 'Drafted offers to review'],
+  get_store_pages: [
+    'Reading in-app events and product pages',
+    'Read in-app events and product pages',
+  ],
+  propose_store_pages: [
+    'Drafting events and product page changes',
+    'Drafted events and product page changes to review',
+  ],
   propose_command_setup: ['Drafting command setup', 'Drafted command setup to review'],
   propose_command_changes: ['Drafting a branch with the changes', 'Drafted a branch to review'],
   get_play_vitals: ['Reading Android vitals', 'Read Android vitals'],
