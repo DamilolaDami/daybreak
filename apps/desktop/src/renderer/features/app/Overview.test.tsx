@@ -54,11 +54,14 @@ it('shows the screenshots of the version being viewed, so new uploads appear', a
     },
   });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <Overview app={app} listing={listing} />
     </QueryClientProvider>,
   );
-  const shot = () => screen.getByRole('img', { name: 'iPhone 6.7″ screenshot 1' }).getAttribute('src');
+  const shot = () =>
+    screen.getByRole('img', { name: 'iPhone 6.7″ screenshot 1' }).getAttribute('src');
   expect(shot()).toContain(encodeURIComponent('https://cdn.example/new.png'));
 
   const user = userEvent.setup();
