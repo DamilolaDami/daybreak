@@ -127,6 +127,7 @@ app.whenReady().then(async () => {
       broadcast: chatBroadcast,
       interactions,
       staging,
+      folderPlaces: { home: app.getPath('home'), userData: app.getPath('userData') },
     },
     app.getVersion(),
   );

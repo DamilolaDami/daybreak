@@ -678,6 +678,28 @@ export const useSaveMemory = () => useMemoryMutation('memory.save');
 export const useUpdateMemory = () => useMemoryMutation('memory.update');
 export const useDeleteMemory = () => useMemoryMutation('memory.delete');
 
+// ── Granted folders (ADR 0028) ───────────────────────────────────────
+
+export const useGrantedFolders = () =>
+  useQuery({ queryKey: ['folders.list'], queryFn: () => call('folders.list', {}) });
+
+/** Main opens the folder dialog; the list refreshes with whatever it returns. */
+export function useGrantFolder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => call('folders.grant', {}),
+    onSuccess: ({ folders }) => qc.setQueryData(['folders.list'], { folders }),
+  });
+}
+
+export function useRevokeFolder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (path: string) => call('folders.revoke', { path }),
+    onSuccess: (view) => qc.setQueryData(['folders.list'], view),
+  });
+}
+
 // ── Test commands (fix branches) ─────────────────────────────────────
 
 export const useTestCommand = (appId: string) =>

@@ -1,4 +1,5 @@
 import { AgentDefaults } from './AgentDefaults';
+import { GrantedFolders } from './GrantedFolders';
 import type { AgentEngine, AgentEngineStatus } from '@daybreak/contracts';
 import { Button } from '@daybreak/ui';
 import { useAgentStatus } from '../../lib/ipc';
@@ -82,10 +83,12 @@ export function AgentSettings() {
         ))}
       </Group>
 
+      <GrantedFolders />
+
       <Group title="What agents can do">
         <Row
           label="Read"
-          description="Your apps, listings, builds, reviews, plans, and commits in a linked repo."
+          description="Your apps, listings, builds, reviews, plans, commits in a linked repo, and files in folders you added above."
         />
         <Row
           label="Run"

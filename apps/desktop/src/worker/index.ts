@@ -66,6 +66,7 @@ import { testEnv } from './test-runner';
 import { effectivePath } from '@daybreak/llm';
 import { PLAN_JOB, planKey, runPlan } from './plan-apply';
 import { briefDue, briefRules, latestBrief, refreshBrief, setBriefRules } from './daily-brief';
+import { addGrantedFolder, grantedFolders, revokeGrantedFolder } from './granted-folders';
 import { currentRejections, markDrafted, recordStoreStatus } from './store-status';
 import { readImpact } from './aso-impact';
 import { setAppRepo } from './app-repo';
@@ -665,6 +666,9 @@ async function main() {
       return competitorChanges({ apps, settings }, appId).slice(0, 40);
     },
     'brief.setRules': (raw) => setBriefRules(settings, contract['brief.setRules'].input.parse(raw)),
+    'folders.list': () => ({ folders: grantedFolders(settings) }),
+    'folders.add': (raw) => addGrantedFolder(settings, raw),
+    'folders.revoke': (raw) => revokeGrantedFolder(settings, raw),
     'settings.get': () => settingsView(),
     'settings.update': (raw) => {
       const patch = contract['settings.update'].input.parse(raw);

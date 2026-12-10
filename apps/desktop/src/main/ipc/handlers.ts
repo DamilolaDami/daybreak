@@ -8,6 +8,7 @@ import { buildUpdateHandlers } from './updates';
 import { buildAppRemovalHandlers } from './apps';
 import { buildClipboardHandlers } from './clipboard';
 import { buildReleaseImpactHandlers } from './release-impact';
+import { buildFolderHandlers } from './folders';
 import { app, nativeTheme, clipboard } from 'electron';
 import { contract } from '@daybreak/contracts';
 import type { App, ParsedInput, SettingsView } from '@daybreak/contracts';
@@ -236,5 +237,10 @@ export function buildHandlers(deps: {
     'metrics.subscriptions': ({ appId }) => subscriptionMetrics(credentialDb, listApps, appId),
     'credentials.checkPlay': (input) => creds.checkPlay(credentialDb, input),
     'dialog.pickFolder': () => creds.pickFolder(),
+    ...buildFolderHandlers({
+      worker: deps.worker,
+      places: { home: app.getPath('home'), userData: app.getPath('userData') },
+      pick: () => creds.pickFolder('Choose a folder the agent can read'),
+    }),
   };
 }
