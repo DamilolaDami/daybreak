@@ -41,6 +41,7 @@ const listing = (editable: boolean) => ({
     subtitle: 'Plant care',
   },
   screenshots: [],
+  nextScreenshots: null,
 });
 
 beforeAll(() => {

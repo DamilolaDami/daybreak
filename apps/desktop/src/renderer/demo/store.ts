@@ -167,6 +167,7 @@ export function listing(appId: string): Output<'store.listing'> {
           }
         : null,
     screenshots: [],
+    nextScreenshots: null,
   };
 }
 

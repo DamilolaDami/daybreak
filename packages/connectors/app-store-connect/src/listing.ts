@@ -52,12 +52,17 @@ export interface AppListing {
   next: ListingVersion | null;
   /** App info being prepared (editable name/subtitle), if any. */
   nextInfo: ListingInfo | null;
-  screenshots: {
-    displayType: string;
-    label: string;
-    urls: { url: string; width: number; height: number }[];
-  }[];
+  /** The live version's screenshots (or the next one's if never released). */
+  screenshots: ScreenshotSets;
+  /** The version being prepared, when there is also a live one. */
+  nextScreenshots: ScreenshotSets | null;
 }
+
+export type ScreenshotSets = {
+  displayType: string;
+  label: string;
+  urls: { url: string; width: number; height: number }[];
+}[];
 
 const Res = z.object({
   type: z.string(),
@@ -234,13 +239,13 @@ export async function readListing(
   const live = await version(liveV);
   const next = await version(nextV);
 
-  // Screenshots of the live version (or the next one if never released).
-  const shotsFrom = live?.localizationId ?? next?.localizationId ?? null;
-  const screenshots: AppListing['screenshots'] = [];
-  if (shotsFrom) {
+  // Screenshots per version: customers see the live ones, but new uploads
+  // land on the version being prepared, so the page needs both.
+  async function shotsOf(localizationId: string | null | undefined): Promise<ScreenshotSets> {
+    if (!localizationId) return [];
     const sets = parse(
       await http.get(
-        q(`/v1/appStoreVersionLocalizations/${shotsFrom}/appScreenshotSets`, {
+        q(`/v1/appStoreVersionLocalizations/${localizationId}/appScreenshotSets`, {
           include: 'appScreenshots',
           limit: 30,
           'limit[appScreenshots]': 10,
@@ -251,15 +256,22 @@ export async function readListing(
       (a, b) => rank(s(a, 'screenshotDisplayType')) - rank(s(b, 'screenshotDisplayType')),
     );
     // Every device family the app has screenshots for (the page has a switcher).
+    // Images Apple is still processing have no asset yet, so they are skipped.
+    const out: ScreenshotSets = [];
     for (const set of ordered) {
       const urls = rel(set, 'appScreenshots')
         .map((id) => sets.included.find((r) => r.type === 'appScreenshots' && r.id === id))
         .map((r) => imageUrl(r?.attributes?.imageAsset, 392))
         .filter((x): x is NonNullable<typeof x> => x !== null);
       const displayType = s(set, 'screenshotDisplayType') ?? '';
-      if (urls.length) screenshots.push({ displayType, label: deviceLabel(displayType), urls });
+      if (urls.length) out.push({ displayType, label: deviceLabel(displayType), urls });
     }
+    return out;
   }
+  const [screenshots, nextScreenshots] = await Promise.all([
+    shotsOf(live?.localizationId ?? next?.localizationId),
+    live && next ? shotsOf(next.localizationId) : Promise.resolve(null),
+  ]);
 
   // Icon from the newest build.
   const builds = parse(
@@ -294,6 +306,7 @@ export async function readListing(
         }
       : null,
     screenshots,
+    nextScreenshots,
   };
 }
 

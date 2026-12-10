@@ -109,6 +109,29 @@ describe('App Store listing', () => {
               },
             ],
           };
+        if (p.includes('/appStoreVersionLocalizations/vl2/appScreenshotSets'))
+          return {
+            data: [
+              {
+                type: 'appScreenshotSets',
+                id: 's3',
+                attributes: { screenshotDisplayType: 'APP_IPHONE_69' },
+                relationships: {
+                  appScreenshots: {
+                    data: [
+                      { type: 'appScreenshots', id: 'a3' },
+                      { type: 'appScreenshots', id: 'a4' },
+                    ],
+                  },
+                },
+              },
+            ],
+            included: [
+              { type: 'appScreenshots', id: 'a3', attributes: { imageAsset: tpl(1320, 2868) } },
+              // Still processing: Apple has no image for it yet.
+              { type: 'appScreenshots', id: 'a4', attributes: { imageAsset: null } },
+            ],
+          };
         if (p.includes('/appStoreVersionLocalizations/vl1/appScreenshotSets'))
           return {
             data: [
@@ -156,6 +179,10 @@ describe('App Store listing', () => {
       description: 'Next text',
     });
     expect(l.screenshots.map((s) => s.displayType)).toEqual(['APP_IPHONE_67', 'APP_IPAD_PRO_129']);
+    // New uploads go on the version being prepared, so it is read too.
+    expect(l.nextScreenshots?.map((s) => [s.displayType, s.urls.length])).toEqual([
+      ['APP_IPHONE_69', 1],
+    ]);
     expect(l.iconUrl).toBe('https://is1-ssl.mzstatic.com/image/thumb/x/256x256bb.png');
     expect(urls.some((u) => u.includes('sort=-uploadedDate'))).toBe(true);
   });
