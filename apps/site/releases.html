@@ -15,7 +15,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Daybreak" />
     <meta property="og:title" content="Daybreak releases" />
-    <meta property="og:description" content="0.8.0: Search, made clear" />
+    <meta property="og:description" content="0.9.0: Folders you choose" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body class="page-releases">
@@ -52,17 +52,46 @@
             Every version, newest first. The app updates itself, and shows these notes the first
             time you open a new version.
           </p>
-          <a class="btn btn-sun btn-lg" href="https://github.com/DamilolaDami/daybreak-releases/releases/latest">Download 0.8.0 for Mac</a>
+          <a class="btn btn-sun btn-lg" href="https://github.com/DamilolaDami/daybreak-releases/releases/latest">Download 0.9.0 for Mac</a>
         </div>
       </section>
 
       <section class="section releases-list" aria-label="Release notes">
         <div class="wrap">
+        <article class="release" id="v0.9.0" aria-labelledby="v0.9.0-title">
+          <div class="release-meta">
+            <a class="release-version" href="#v0.9.0">0.9.0</a>
+            <time datetime="2026-12-10">December 10, 2026</time>
+            <span class="release-latest"><span aria-hidden="true">●</span> Latest</span>
+          </div>
+          <div class="release-body">
+            <h2 id="v0.9.0-title">Folders you choose</h2>
+            <p class="release-summary">Agents can read folders you grant on your Mac, App Store Connect requests stay within Apple’s hourly limit, and repeated tool calls fold into one row.</p>
+            <ul class="release-highlights">
+              <li>
+                <h3>Folders the agent can read</h3>
+                <p>Add folders in Settings → Agents → Folders, like a design export or your Downloads. The agent can list, search and read files there and use screenshots from them in a screenshot plan, without copying them into your code folder. Keys, .env files, credentials and hidden folders are always skipped, and you can remove a folder any time.</p>
+              </li>
+              <li>
+                <h3>Within Apple’s request limit</h3>
+                <p>Each App Store Connect key gets a few thousand requests an hour. Daybreak now tracks what’s left, pauses background checks when it runs low so your own requests and the agent’s still work, retries short limits on its own, and tells you how many minutes to wait when Apple asks for a longer break.</p>
+              </li>
+              <li>
+                <h3>Shorter agent activity</h3>
+                <p>When the agent calls the same tool several times at once, the calls share one row with a count, like “Looked in a folder ×7”, and expand to show each call.</p>
+              </li>
+            </ul>
+            <h3 class="release-sub">Fixes and polish</h3>
+            <ul class="release-fixes">
+              <li>Screenshots you upload to a version you’re preparing now show on the app page, not only the live version’s.</li>
+            </ul>
+          </div>
+        </article>
+
         <article class="release" id="v0.8.0" aria-labelledby="v0.8.0-title">
           <div class="release-meta">
             <a class="release-version" href="#v0.8.0">0.8.0</a>
             <time datetime="2026-12-08">December 8, 2026</time>
-            <span class="release-latest"><span aria-hidden="true">●</span> Latest</span>
           </div>
           <div class="release-body">
             <h2 id="v0.8.0-title">Search, made clear</h2>

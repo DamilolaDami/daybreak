@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.9.0",
+    "publishedAt": 1796860800000,
+    "title": "Folders you choose",
+    "summary": "Agents can read folders you grant on your Mac, App Store Connect requests stay within Apple’s hourly limit, and repeated tool calls fold into one row.",
+    "highlights": [
+      {
+        "title": "Folders the agent can read",
+        "description": "Add folders in Settings → Agents → Folders, like a design export or your Downloads. The agent can list, search and read files there and use screenshots from them in a screenshot plan, without copying them into your code folder. Keys, .env files, credentials and hidden folders are always skipped, and you can remove a folder any time.",
+        "icon": "agent"
+      },
+      {
+        "title": "Within Apple’s request limit",
+        "description": "Each App Store Connect key gets a few thousand requests an hour. Daybreak now tracks what’s left, pauses background checks when it runs low so your own requests and the agent’s still work, retries short limits on its own, and tells you how many minutes to wait when Apple asks for a longer break.",
+        "icon": "apps"
+      },
+      {
+        "title": "Shorter agent activity",
+        "description": "When the agent calls the same tool several times at once, the calls share one row with a count, like “Looked in a folder ×7”, and expand to show each call.",
+        "icon": "agent"
+      }
+    ],
+    "fixes": [
+      "Screenshots you upload to a version you’re preparing now show on the app page, not only the live version’s."
+    ]
+  },
+  {
     "version": "0.8.0",
     "publishedAt": 1796688000000,
     "title": "Search, made clear",
