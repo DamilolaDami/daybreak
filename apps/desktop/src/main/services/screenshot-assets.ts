@@ -8,6 +8,8 @@ import {
   type ScreenshotOrder,
 } from '@daybreak/contracts';
 import { appError, toAppError } from '@daybreak/core';
+import type { GrantedFolder } from '@daybreak/contracts';
+import { resolveGranted, type FolderPlaces } from './granted-folders';
 import { imageSize, type ScreenshotStaging } from './screenshots';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -134,20 +136,33 @@ export async function prepareScreenshotOrder(
   repoPath: string | null,
   displayType: string,
   order: OrderItem[],
+  /** Folders the user granted (ADR 0028), for full paths outside the linked folder. */
+  granted?: () => Promise<{ folders: GrantedFolder[]; places: FolderPlaces }>,
 ): Promise<ScreenshotOrder> {
   const paths = order.flatMap((item) => ('path' in item ? [item.path] : []));
-  if (paths.length > 0 && !repoPath)
+  if (paths.some((p) => !isAbsolute(p)) && !repoPath)
     throw appError('INVALID_INPUT', 'Link the app’s folder before choosing screenshot assets.');
+  if (paths.some((p) => isAbsolute(p)) && !granted)
+    throw appError('INVALID_INPUT', 'Use image paths relative to the app’s linked folder.');
   const repeated = paths.filter((p, i) => paths.indexOf(p) !== i);
   if (repeated.length > 0)
     throw appError('INVALID_INPUT', `Each screenshot can appear only once: ${repeated[0]}`);
 
   const root = repoPath ? await realpath(repoPath) : '';
+  const grants = paths.some((p) => isAbsolute(p)) && granted ? await granted() : null;
+  const read = async (path: string) => {
+    if (!isAbsolute(path)) return readAsset(root, path);
+    if (!grants) throw appError('INVALID_INPUT', `${path}: not in a granted folder.`);
+    const real = await resolveGranted(grants.folders, path, grants.places);
+    const grant = grants.folders.find((f) => real.startsWith(f.path + sep));
+    if (!grant) throw appError('INVALID_INPUT', `${path}: not in a granted folder.`);
+    return imageInRepo(grant.path, real);
+  };
   const images = new Map<string, Awaited<ReturnType<typeof readAsset>>>();
   const problems: string[] = [];
   for (const path of paths) {
     try {
-      const image = await readAsset(root, path);
+      const image = await read(path);
       const problem = screenshotSizeProblem(displayType, image.width, image.height);
       if (problem) problems.push(`${path}: ${problem}`);
       else images.set(path, image);
@@ -155,7 +170,7 @@ export async function prepareScreenshotOrder(
       // Raw filesystem errors carry absolute paths; never pass them on (AGENTS.md §4).
       const missing =
         typeof err === 'object' && err !== null && 'code' in err && err.code === 'ENOENT';
-      const message = missing ? 'No such file in the linked folder.' : toAppError(err).message;
+      const message = missing ? 'No such file.' : toAppError(err).message;
       problems.push(message.startsWith(`${path}:`) ? message : `${path}: ${message}`);
     }
   }

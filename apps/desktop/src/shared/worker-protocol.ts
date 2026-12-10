@@ -79,6 +79,8 @@ export const workerChannels = [
   'apps.setReleaseBuild',
   'apps.removeCommand',
   'commands.stop',
+  'folders.list',
+  'folders.revoke',
 ] as const;
 
 /**
@@ -110,6 +112,8 @@ export const internalWorkerChannels = [
   'commands.listed',
   'commands.result',
   'commands.changes',
+  // Only main adds a folder, after its own dialog and checks.
+  'folders.add',
 ] as const;
 export type InternalChannel = (typeof internalWorkerChannels)[number];
 

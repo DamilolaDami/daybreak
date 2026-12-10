@@ -270,10 +270,12 @@ export async function playClientFor(db: CredentialDb, credentialId: string) {
   return createPlayClient(parseServiceAccount(json));
 }
 
-export async function pickFolder(): Promise<{ path: string | null }> {
+export async function pickFolder(
+  title = 'Choose the app’s repository folder',
+): Promise<{ path: string | null }> {
   const win = BrowserWindow.getFocusedWindow();
   const options: Electron.OpenDialogOptions = {
-    title: 'Choose the app’s repository folder',
+    title,
     properties: ['openDirectory'],
   };
   const res = win

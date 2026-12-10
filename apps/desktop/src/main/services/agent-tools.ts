@@ -29,6 +29,8 @@ import { subscriptionMetrics } from './revenuecat';
 import { ascClientFor } from './credentials';
 import { buildMetricsTools } from './agent-tools-metrics';
 import { buildRepoTools } from './agent-tools-repo';
+import { buildFolderTools } from './agent-tools-folders';
+import type { FolderPlaces } from './granted-folders';
 import { buildCommandTools } from './agent-tools-commands';
 import { buildGithubTools } from './agent-tools-github';
 import { buildPullRequestTools } from './agent-tools-pr';
@@ -67,6 +69,8 @@ export interface AgentToolDeps extends ReleaseToolDeps {
   createPlan(plan: Plan): Promise<Plan>;
   broadcast(e: AppEvent): void;
   interactions: AgentInteractions;
+  /** Where secrets and Daybreak's own data live, for granted-folder checks. */
+  folderPlaces: FolderPlaces;
 }
 
 export function buildAgentTools(deps: AgentToolDeps) {
@@ -209,6 +213,7 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildAppTools(deps),
     ...buildCrashTools(deps),
     ...buildRepoTools(deps),
+    ...buildFolderTools(deps),
     ...buildCommandTools(deps),
     ...buildCommandSetupTools(deps),
     ...buildGithubTools(deps),
