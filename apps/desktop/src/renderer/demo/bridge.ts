@@ -8,6 +8,7 @@ import {
   contract,
   DEFAULT_REVIEW_PREFERENCES,
   type AppEvent,
+  type GrantedFolder,
   type Channel,
   type Input,
   type Output,
@@ -45,6 +46,8 @@ const repos = new Map<string, string | null>();
 const plan = (id?: string) =>
   (id && applied.get(id)) || (plans.find((p) => p.id === id) ?? replyPlan);
 
+let demoFolders: GrantedFolder[] = [];
+
 const handlers: Handlers = {
   'app.info': () => ({ version: '0.2.0', platform: 'darwin', dbPath: '(demo)', workerReady: true }),
   'updates.check': () => updateStatus(new URLSearchParams(location.search).get('update')),
@@ -70,6 +73,17 @@ const handlers: Handlers = {
     return { ...app, repoPath: i.repoPath };
   },
   'dialog.pickFolder': () => ({ path: '/Users/you/code/kiln' }),
+  'folders.list': () => ({ folders: demoFolders }),
+  'folders.grant': () => {
+    const path = '/Users/you/Documents/Kiln marketing';
+    if (!demoFolders.some((f) => f.path === path))
+      demoFolders.push({ path, name: 'Kiln marketing', addedAt: Date.now() });
+    return { folders: demoFolders, added: path };
+  },
+  'folders.revoke': ({ path }) => {
+    demoFolders = demoFolders.filter((f) => f.path !== path);
+    return { folders: demoFolders };
+  },
   'credentials.list': () => credentials,
   'brief.daily': () => dailyBrief,
   'brief.refresh': () => dailyBrief,

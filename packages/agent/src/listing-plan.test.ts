@@ -41,6 +41,7 @@ const listing: Listing = {
     subtitle: 'Old sub',
   },
   screenshots: [],
+  nextScreenshots: null,
 };
 
 describe('buildListingPlan', () => {

@@ -229,6 +229,15 @@ const ListingVersionSchema = z.object({
   marketingUrl: z.string().nullable(),
 });
 
+const ScreenshotSetsSchema = z.array(
+  z.object({
+    displayType: z.string(),
+    /** "iPhone 6.7″", "iPad 12.9″", "Mac"… */
+    label: z.string(),
+    urls: z.array(z.object({ url: z.string(), width: z.number(), height: z.number() })),
+  }),
+);
+
 /** The App Store listing as it is in App Store Connect (read-only). */
 export const ListingSchema = z.object({
   name: z.string().nullable(),
@@ -248,14 +257,10 @@ export const ListingSchema = z.object({
       subtitle: z.string().nullable(),
     })
     .nullable(),
-  screenshots: z.array(
-    z.object({
-      displayType: z.string(),
-      /** "iPhone 6.7″", "iPad 12.9″", "Mac"… */
-      label: z.string(),
-      urls: z.array(z.object({ url: z.string(), width: z.number(), height: z.number() })),
-    }),
-  ),
+  /** The live version's screenshots (or the next one's if never released). */
+  screenshots: ScreenshotSetsSchema,
+  /** The version being prepared, when there is also a live one: new uploads land here. */
+  nextScreenshots: ScreenshotSetsSchema.nullable(),
 });
 export type Listing = z.infer<typeof ListingSchema>;
 

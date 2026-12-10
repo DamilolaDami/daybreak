@@ -40,6 +40,7 @@ import {
 import { AskUserRequestSchema, AskUserResponseSchema } from './interaction';
 import { AppliedChangeSchema, WeeklyRecapSchema } from './store-status';
 import { UiNavigateSchema } from './events';
+import { GrantedFoldersViewSchema } from './folders';
 import { ScreenshotOrderSchema, ScreenshotsViewSchema, StagedShotSchema } from './screenshots';
 import {
   AsoImpactSchema,
@@ -465,6 +466,20 @@ export const contract = {
   'credentials.checkPlay': {
     input: z.object({ credentialId: Id, packageName: z.string().trim().max(200) }),
     output: z.object({ ok: z.literal(true) }),
+  },
+  /** Folders the user let the agent read (ADR 0028). */
+  'folders.list': {
+    input: z.object({}),
+    output: GrantedFoldersViewSchema,
+  },
+  /** Main opens the folder dialog and checks the choice; no path is sent from here. */
+  'folders.grant': {
+    input: z.object({}),
+    output: GrantedFoldersViewSchema.extend({ added: z.string().nullable() }),
+  },
+  'folders.revoke': {
+    input: z.object({ path: z.string().min(1).max(1024) }),
+    output: GrantedFoldersViewSchema,
   },
   /** Native folder picker for linking a repo. Null when cancelled. */
   'dialog.pickFolder': {

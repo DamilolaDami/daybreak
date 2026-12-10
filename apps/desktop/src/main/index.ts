@@ -127,6 +127,7 @@ app.whenReady().then(async () => {
       broadcast: chatBroadcast,
       interactions,
       staging,
+      folderPlaces: { home: app.getPath('home'), userData: app.getPath('userData') },
     },
     app.getVersion(),
   );
@@ -176,7 +177,10 @@ app.whenReady().then(async () => {
   const watcher = makeStoreWatcher({
     listApps: () => call('apps.list', {}) as never,
     readStatus: async (a) =>
-      readStoreStatus(await ascClientFor(credentialDb, a.ascCredentialId), a.ascAppId),
+      readStoreStatus(
+        await ascClientFor(credentialDb, a.ascCredentialId, { priority: 'background' }),
+        a.ascAppId,
+      ),
     record: (appId, read) => call('store.recordStatus', { appId, read }),
     recordCheck: (scopeId, errorCode) =>
       call('activity.record', { source: 'store', scopeId, errorCode }),
@@ -194,7 +198,7 @@ app.whenReady().then(async () => {
 
   const guard = makeRolloutGuard({
     listApps: () => call('apps.list', {}) as never,
-    rollouts: (a) => rolloutsFor({ credentialDb }, a),
+    rollouts: (a) => rolloutsFor({ credentialDb }, a, 'background'),
     vitals: async (a) => {
       if (!a.playCredentialId || !a.packageName) return null;
       const reader = createPlayVitalsReader(await playAccountFor(credentialDb, a.playCredentialId));

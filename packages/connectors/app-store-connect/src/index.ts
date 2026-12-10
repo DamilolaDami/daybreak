@@ -2,6 +2,7 @@ import { importPKCS8, SignJWT } from 'jose';
 import { z } from 'zod';
 import { appError, type ReviewSource, type StoreReview } from '@daybreak/core';
 import { makeSalesReportReader } from './sales-http';
+import { createRateGate, gateFor, type Priority, type RateGate } from './rate-gate';
 
 /**
  * App Store Connect API. Auth is a short-lived ES256 JWT signed with the
@@ -104,12 +105,31 @@ function mapError(status: number, body: unknown): Error {
   );
 }
 
+const MAX_RETRY_WAIT_MS = 10_000;
+const sleepFor = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 export function createAscClient(
   creds: AscCredentials,
-  opts: { fetch?: typeof fetch; now?: () => number } = {},
+  opts: {
+    fetch?: typeof fetch;
+    now?: () => number;
+    /** Background syncs give way when the key's hourly budget runs low. */
+    priority?: Priority;
+    /** Defaults to the key's shared gate; a custom fetch (tests) gets its own. */
+    gate?: RateGate;
+    sleep?: (ms: number) => Promise<void>;
+  } = {},
 ) {
   const doFetch = opts.fetch ?? fetch;
   const now = opts.now ?? Date.now;
+  const priority = opts.priority ?? 'user';
+  const gate = opts.gate ?? (opts.fetch ? createRateGate(now) : gateFor(creds.keyId));
+  const sleep = opts.sleep ?? sleepFor;
+  const sent = (res: Response) => {
+    // Test doubles may not carry headers; treat them as reporting nothing.
+    gate.after(res.status, res.headers instanceof Headers ? res.headers : new Headers());
+    return res;
+  };
   let cached: { token: string; exp: number } | null = null;
 
   async function token(): Promise<string> {
@@ -138,15 +158,18 @@ export function createAscClient(
     url: string,
     body?: unknown,
   ): Promise<Response> {
+    gate.before(priority);
     try {
-      return await doFetch(url, {
-        method,
-        headers: {
-          Authorization: `Bearer ${await token()}`,
-          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-        },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      });
+      return sent(
+        await doFetch(url, {
+          method,
+          headers: {
+            Authorization: `Bearer ${await token()}`,
+            ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        }),
+      );
     } catch (err) {
       if ((err as { code?: string }).code) throw err;
       throw appError(
@@ -159,10 +182,11 @@ export function createAscClient(
 
   /** DELETE one resource. Never retried; a 404 means it's already gone. */
   async function del(path: string): Promise<{ notFound: boolean }> {
+    gate.before(priority);
     const res = await doFetch(`${ASC_BASE}${path}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${await token()}` },
-    }).catch(() => {
+    }).then(sent, () => {
       throw appError(
         'UNAVAILABLE',
         'Could not reach App Store Connect. Check your connection.',
@@ -175,19 +199,45 @@ export function createAscClient(
     return { notFound: false };
   }
 
+  /**
+   * A GET, retried (it's idempotent) on a 429 or 5xx with jittered backoff.
+   * A 429 waits out Apple's Retry-After when that's short; a long cool-down
+   * fails at once with how long to wait, instead of tying up the caller.
+   */
+  async function readOnce(url: string): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      const res = await request('GET', url);
+      const retryable = res.status === 429 || res.status >= 500;
+      if (!retryable || attempt >= 2) return res;
+      const wait = res.status === 429 ? gate.waitMs() : 500 * 2 ** attempt * (0.5 + Math.random());
+      if (wait > MAX_RETRY_WAIT_MS) return res;
+      await res.body?.cancel();
+      await sleep(wait);
+    }
+  }
+
+  const failure = (res: Response, body: unknown) =>
+    res.status === 429
+      ? appError(
+          'RATE_LIMITED',
+          `App Store Connect’s hourly limit for this key is used up. Try again in about ${Math.max(1, Math.ceil(gate.waitMs() / 60_000))} min.`,
+          true,
+        )
+      : mapError(res.status, body);
+
   async function get(url: string): Promise<unknown> {
-    const res = await request('GET', url);
+    const res = await readOnce(url);
     const body: unknown = await res.json().catch(() => null);
-    if (!res.ok) throw mapError(res.status, body);
+    if (!res.ok) throw failure(res, body);
     return body;
   }
 
   /** GET that returns null on 404 (e.g. "no availability set yet"). */
   async function getOrNull(url: string): Promise<unknown> {
-    const res = await request('GET', url);
+    const res = await readOnce(url);
     const body: unknown = await res.json().catch(() => null);
     if (res.status === 404) return null;
-    if (!res.ok) throw mapError(res.status, body);
+    if (!res.ok) throw failure(res, body);
     return body;
   }
 
@@ -195,7 +245,7 @@ export function createAscClient(
   async function patch(path: string, doc: unknown): Promise<unknown> {
     const res = await request('PATCH', `${ASC_BASE}${path}`, doc);
     const body: unknown = await res.json().catch(() => null);
-    if (!res.ok) throw mapError(res.status, body);
+    if (!res.ok) throw failure(res, body);
     return body;
   }
 
@@ -203,7 +253,7 @@ export function createAscClient(
   async function post(path: string, doc: unknown): Promise<unknown> {
     const res = await request('POST', `${ASC_BASE}${path}`, doc);
     const body: unknown = await res.json().catch(() => null);
-    if (!res.ok) throw mapError(res.status, body);
+    if (!res.ok) throw failure(res, body);
     return body;
   }
 
@@ -311,6 +361,7 @@ export * from './phased-release';
 export * from './beta-feedback';
 export * from './price-change';
 export * from './sales';
+export * from './rate-gate';
 export * from './store-status';
 export * from './analytics';
 export * from './itunes';

@@ -32,10 +32,14 @@ async function appOf(deps: RolloutToolDeps, id: string) {
 export async function rolloutsFor(
   deps: Pick<RolloutToolDeps, 'credentialDb'>,
   app: App,
+  priority: 'user' | 'background' = 'user',
 ): Promise<Rollouts> {
   const [appStore, googlePlay] = await Promise.all([
     app.ascCredentialId && app.ascAppId
-      ? readPhasedRelease(await ascClientFor(deps.credentialDb, app.ascCredentialId), app.ascAppId)
+      ? readPhasedRelease(
+          await ascClientFor(deps.credentialDb, app.ascCredentialId, { priority }),
+          app.ascAppId,
+        )
       : Promise.resolve(null),
     app.playCredentialId && app.packageName
       ? readPlayTrack(await playClientFor(deps.credentialDb, app.playCredentialId), app.packageName)

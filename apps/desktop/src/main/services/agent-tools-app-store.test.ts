@@ -47,6 +47,7 @@ function setup() {
   const interactions = makeAgentInteractions({ broadcast: vi.fn(), getPlan: vi.fn() });
   vi.spyOn(interactions, 'reviewPlan').mockResolvedValue({ status: 'waiting-for-approval' });
   const deps: AgentToolDeps = {
+    folderPlaces: { home: '/home/test', userData: '/home/test/data' },
     interactions,
     listApps: async () => [app],
     listCredentials: vi.fn(),
@@ -77,6 +78,7 @@ it('stages linked-folder images and proposes an ordered set, without a picker or
     '/linked/app',
     'APP_IPHONE_67',
     [{ id: 'existing' }, { path: 'exports/screen.png' }],
+    expect.any(Function),
   );
   expect(draftScreenshotPlan).toHaveBeenCalledWith(deps, deps.staging, {
     appId: app.id,

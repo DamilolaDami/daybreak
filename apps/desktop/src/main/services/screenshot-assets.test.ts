@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -109,5 +109,35 @@ describe('agent screenshot assets', () => {
     await expect(
       prepareScreenshotOrder(staging, null, 'APP_IPHONE_67', [{ path: 'screen.png' }]),
     ).rejects.toThrow('Link the app’s folder');
+  });
+  it('takes full paths inside a granted folder, even with no linked folder', async () => {
+    const { dir, staging } = await setup();
+    const exports = await realpath(join(dir, 'repo'));
+    const granted = async () => ({
+      folders: [{ path: exports, name: 'repo', addedAt: 0 }],
+      places: { home: '/nonexistent-home', userData: '/nonexistent-data' },
+    });
+    const order = await prepareScreenshotOrder(
+      staging,
+      null,
+      'APP_IPHONE_67',
+      [{ path: join(exports, 'screen.png') }],
+      granted,
+    );
+    expect(order).toEqual([{ stagedId: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
+    await expect(
+      prepareScreenshotOrder(
+        staging,
+        null,
+        'APP_IPHONE_67',
+        [{ path: join(await realpath(dir), 'private.png') }],
+        granted,
+      ),
+    ).rejects.toThrow(/isn’t in a folder you granted/);
+    await expect(
+      prepareScreenshotOrder(staging, null, 'APP_IPHONE_67', [
+        { path: join(exports, 'screen.png') },
+      ]),
+    ).rejects.toThrow('relative to the app’s linked folder');
   });
 });
