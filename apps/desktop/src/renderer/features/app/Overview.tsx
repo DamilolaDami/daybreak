@@ -176,7 +176,7 @@ export function Overview({ app, listing: l }: { app: App; listing: Listing }) {
           )}
 
           <Preview
-            sets={l.screenshots}
+            sets={which === 'next' && l.nextScreenshots ? l.nextScreenshots : l.screenshots}
             {...(app.ascCredentialId && app.ascAppId
               ? { onManage: () => useUi.getState().openScreenshots(app.id) }
               : {})}
