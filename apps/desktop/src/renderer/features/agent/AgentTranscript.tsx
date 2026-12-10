@@ -10,7 +10,7 @@ import { CommandCard } from './CommandCard';
 import { ProposalCard } from './ProposalCard';
 import { MemoryCard } from './MemoryCard';
 import { Markdown } from './Markdown';
-import { ToolCard } from './ToolCard';
+import { ToolActivity, ToolCard } from './ToolCard';
 import { AgentMark } from './AgentMark';
 import { engineLabel } from './agent-engine';
 import { pendingQuestions } from './question-state';
@@ -125,9 +125,7 @@ export function AgentTranscript({
                   ).map((group, i) =>
                     Array.isArray(group) ? (
                       <div key={i} className="chat-activity">
-                        {group.map((tool, j) => (
-                          <ToolCard key={j} tool={tool} />
-                        ))}
+                        <ToolActivity tools={group} />
                       </div>
                     ) : (
                       <Part

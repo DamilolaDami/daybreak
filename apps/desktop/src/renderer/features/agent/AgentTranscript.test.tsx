@@ -41,3 +41,45 @@ it('shows a readable question record once and labels the turn as waiting for inp
   expect(screen.queryByText(/is thinking/)).toBeNull();
   expect(screen.getByRole('button', { name: /^Answer$/ })).toBeTruthy();
 });
+
+it('folds repeated calls to one tool into a single row that expands to each call', async () => {
+  const tool = (id: string, name: string, status: 'done' | 'error') => ({
+    kind: 'tool' as const,
+    id,
+    name,
+    status,
+    input: { path: `/folder/${id}` },
+    output: status === 'error' ? 'Rate limited' : 'ok',
+  });
+  render(
+    <AgentTranscript
+      messages={[
+        {
+          id: 'turn',
+          role: 'assistant',
+          engine: 'claude',
+          parts: [
+            tool('a', 'search_repo', 'done'),
+            tool('b', 'search_repo', 'done'),
+            tool('c', 'get_screenshots', 'error'),
+            tool('d', 'search_repo', 'error'),
+            tool('e', 'get_screenshots', 'error'),
+          ],
+        },
+      ]}
+      pending={false}
+      engine="claude"
+      canSend
+      suggestions={[]}
+      onSuggest={() => undefined}
+    />,
+  );
+  const rows = [...document.querySelectorAll('.chat-activity > details > summary')];
+  expect(rows.map((r) => r.textContent)).toEqual([
+    'Searched your code×3· 1 failed›Show each call',
+    'Reading App Store screenshots failed×2›Show each call',
+  ]);
+  // Each call is still there, one level down, with its own details.
+  expect(rows[0]?.parentElement?.querySelectorAll(':scope > div > details')).toHaveLength(3);
+  expect(screen.getAllByText('Searching your code failed')).toHaveLength(1);
+});

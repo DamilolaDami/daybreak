@@ -166,6 +166,62 @@ export function ToolCard({ tool }: { tool: ToolPart }) {
   );
 }
 
+/**
+ * One block of back-to-back tool calls. Calls to the same tool (often run in
+ * parallel) share one row with a count, and expand to show each call.
+ */
+export function ToolActivity({ tools }: { tools: ToolPart[] }) {
+  const byName = new Map<string, ToolPart[]>();
+  for (const tool of tools) byName.set(tool.name, [...(byName.get(tool.name) ?? []), tool]);
+  return [...byName.values()].map((calls, i) =>
+    calls.length === 1 && calls[0] ? (
+      <ToolCard key={i} tool={calls[0]} />
+    ) : (
+      <ToolRun key={i} calls={calls} />
+    ),
+  );
+}
+
+function ToolRun({ calls }: { calls: ToolPart[] }) {
+  const failed = calls.filter((c) => c.status === 'error').length;
+  const status: ToolPart['status'] = calls.some((c) => c.status === 'running')
+    ? 'running'
+    : failed === calls.length
+      ? 'error'
+      : 'done';
+  const first = calls[0] as ToolPart;
+  return (
+    <details className="group/run min-w-0 py-0.5">
+      <summary className="flex cursor-pointer list-none items-center gap-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2">
+          <StatusIcon status={status} />
+          <span
+            className={cn('text-[12.5px]', status === 'error' ? 'text-danger' : 'text-fg-muted')}
+          >
+            {title({ ...first, status })}
+          </span>
+          <span className="text-[12px] text-fg-muted tabular-nums">×{calls.length}</span>
+          {status !== 'error' && failed > 0 && (
+            <span className="text-[12px] text-danger">· {failed} failed</span>
+          )}
+        </span>
+        <span
+          aria-hidden="true"
+          className="ml-1 text-[11px] text-fg-muted/70 transition-transform group-open/run:rotate-90 motion-reduce:transition-none"
+        >
+          ›
+        </span>
+        <span className="sr-only">Show each call</span>
+      </summary>
+      <div className="mt-0.5 ml-6 flex min-w-0 flex-col">
+        {calls.map((tool, i) => (
+          <ToolCard key={i} tool={tool} />
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function Block({ label, text }: { label: string; text: string }) {
   return (
     <div>
