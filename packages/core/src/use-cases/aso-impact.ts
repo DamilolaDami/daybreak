@@ -16,6 +16,7 @@ export const ASO_PLAN_KINDS = new Set([
   'app-info',
   'release',
   'ship',
+  'store-pages',
 ]);
 
 /** Days compared on each side of a change. */
@@ -35,6 +36,8 @@ const NOTES: Record<string, string> = {
   release: 'Counted from the day you applied it; App Review usually takes a day or two.',
   ship: 'Counted from the day you applied it; App Review usually takes a day or two.',
   screenshots: 'New screenshots show once the version they belong to is live.',
+  'store-pages':
+    'Applied test treatments change your page at once; events and custom product pages wait for App Review.',
 };
 
 /**

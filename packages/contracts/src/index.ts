@@ -36,3 +36,4 @@ export * from './ship';
 export * from './offers';
 export * from './markets';
 export * from './folders';
+export * from './store-pages';

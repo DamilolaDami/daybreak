@@ -37,6 +37,7 @@ import { buildPullRequestTools } from './agent-tools-pr';
 import { buildRolloutTools } from './agent-tools-rollouts';
 import { buildLocalizationTools } from './agent-tools-localization';
 import { buildOfferTools } from './agent-tools-offers';
+import { buildStorePageTools } from './agent-tools-store-pages';
 import { buildCommandSetupTools } from './agent-tools-command-setup';
 import { buildBuildTools } from './agent-tools-build';
 import { buildShipTools } from './agent-tools-ship';
@@ -221,6 +222,7 @@ export function buildAgentTools(deps: AgentToolDeps) {
     ...buildRolloutTools(deps),
     ...buildLocalizationTools(deps),
     ...buildOfferTools(deps),
+    ...buildStorePageTools(deps),
     ...buildBuildTools(deps),
     ...buildShipTools(deps),
     ...buildRejectionTools(deps),
