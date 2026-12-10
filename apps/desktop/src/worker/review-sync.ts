@@ -62,7 +62,11 @@ async function sourcesFor(
       const { issuerId, keyId } = s.meta;
       if (s.kind !== 'asc' || !issuerId || !keyId)
         throw new Error('App Store key is incomplete. Add it again.');
-      sources.push(ascReviewSource(createAscClient({ issuerId, keyId, privateKey: s.secret })));
+      sources.push(
+        ascReviewSource(
+          createAscClient({ issuerId, keyId, privateKey: s.secret }, { priority: 'background' }),
+        ),
+      );
     } catch (err) {
       const e = toAppError(err);
       errors.push({ store: 'app_store', code: e.code, message: e.message });

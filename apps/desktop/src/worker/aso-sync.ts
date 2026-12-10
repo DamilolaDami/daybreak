@@ -104,7 +104,7 @@ async function syncFunnel(app: App, deps: AsoDeps) {
     throw appError('NOT_FOUND', 'The App Store key is incomplete. Add it again.');
   const http = createAscClient(
     { issuerId, keyId, privateKey: s.secret },
-    deps.fetch ? { fetch: deps.fetch } : {},
+    { priority: 'background', ...(deps.fetch ? { fetch: deps.fetch } : {}) },
   );
   const request = await findAnalyticsRequest(http, ascAppId);
   const requested = Boolean(request && !request.stopped);

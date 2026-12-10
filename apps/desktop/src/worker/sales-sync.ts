@@ -75,7 +75,10 @@ export async function syncSales(credentialId: string, deps: Deps) {
     const { issuerId, keyId } = s.meta;
     if (s.kind !== 'asc' || !issuerId || !keyId)
       throw appError('NOT_FOUND', 'The App Store key is incomplete. Add it again.');
-    const client = createAscClient({ issuerId, keyId, privateKey: s.secret });
+    const client = createAscClient(
+      { issuerId, keyId, privateKey: s.secret },
+      { priority: 'background' },
+    );
     const skus = new Map((await client.listApps()).map((a) => [a.id, a.sku]));
     const apps = linked.flatMap((a) => {
       const sku = a.ascAppId ? skus.get(a.ascAppId) : undefined;

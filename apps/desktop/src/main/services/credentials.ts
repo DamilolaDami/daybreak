@@ -245,13 +245,18 @@ export async function secretForCredential(db: CredentialDb, credentialId: string
 }
 
 /** An App Store Connect client for a saved key (main process only). */
-export async function ascClientFor(db: CredentialDb, credentialId: string) {
+/** `background` work gives way when the key's hourly budget runs low (see rate-gate). */
+export async function ascClientFor(
+  db: CredentialDb,
+  credentialId: string,
+  opts: { priority?: 'user' | 'background' } = {},
+) {
   const c = await requireCredential(db, credentialId, 'asc');
   const privateKey = await (await secrets()).get(c.secretRef);
   const { issuerId, keyId } = c.meta;
   if (!privateKey || !issuerId || !keyId)
     throw appError('NOT_FOUND', 'This key is missing. Add it again.');
-  return createAscClient({ issuerId, keyId, privateKey });
+  return createAscClient({ issuerId, keyId, privateKey }, opts);
 }
 
 /** A saved service account, parsed (main process only; never leaves main). */
